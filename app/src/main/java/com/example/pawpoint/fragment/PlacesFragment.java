@@ -48,7 +48,7 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
     private String filter;
     private DBHelper db;
     private PlaceAdapter adapter;
-    private TextView emptyView;
+    private View emptyState;
     private String query = "";
     private String sortBy = DBHelper.SORT_NAME;
 
@@ -70,8 +70,9 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         super.onViewCreated(view, savedInstanceState);
         db = DBHelper.getInstance(requireContext());
 
-        emptyView = view.findViewById(R.id.tv_empty);
-        emptyView.setText(DBHelper.FILTER_FAVOURITES.equals(filter)
+        emptyState = view.findViewById(R.id.empty_state);
+        TextView emptyText = view.findViewById(R.id.tv_empty);
+        emptyText.setText(DBHelper.FILTER_FAVOURITES.equals(filter)
                 ? R.string.empty_favourites : R.string.empty_places);
 
         RecyclerView recycler = view.findViewById(R.id.recycler_places);
@@ -147,7 +148,7 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         }
         List<Place> places = db.getPlaces(filter, query, sortBy);
         adapter.submit(places);
-        emptyView.setVisibility(places.isEmpty() ? View.VISIBLE : View.GONE);
+        emptyState.setVisibility(places.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     // ------------------------------------------------- PlaceAdapter.Listener
@@ -162,6 +163,9 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         }
         msg.append("\n").append(getString(R.string.details_hours, hours));
         msg.append("\n").append(getString(R.string.details_rating, String.valueOf(p.getRating())));
+        if (!p.isUserAdded()) {
+            msg.append("\n\n").append(getString(R.string.details_sample));
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(p.getName())
                 .setMessage(msg.toString())

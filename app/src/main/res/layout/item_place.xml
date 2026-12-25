@@ -83,6 +83,23 @@
                     android:textColor="@color/pp_primary_dark"
                     android:textSize="12sp"
                     android:textStyle="bold" />
+
+                <!-- Sample chip: shown for built-in sample rows, hidden for user-added rows -->
+                <TextView
+                    android:id="@+id/tv_sample"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_chip_peach"
+                    android:paddingStart="10dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="2dp"
+                    android:text="@string/label_sample"
+                    android:textColor="@color/pp_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 

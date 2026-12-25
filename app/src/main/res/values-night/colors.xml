@@ -3,20 +3,32 @@
     <!-- Night-mode alternatives for the PawPoint palette -->
     <color name="pp_primary">#00B99A</color>
     <color name="pp_primary_dark">#4FD6BE</color>
+    <color name="pp_primary_edge">#007A69</color>
     <color name="pp_secondary">#DCE6F8</color>
     <color name="pp_accent_blue">#4FB4DE</color>
     <color name="pp_background">#0E1626</color>
     <color name="pp_surface">#162238</color>
     <color name="pp_surface_mint">#12332F</color>
-    <color name="pp_surface_lavender">#2A2545</color>
+    <color name="pp_mint_edge">#1C4A44</color>
     <color name="pp_text_primary">#EAF0F8</color>
     <color name="pp_text_secondary">#A5B0C2</color>
     <color name="pp_border">#2A3A55</color>
     <color name="pp_outline">#5C6B85</color>
     <color name="pp_disabled">#4A566B</color>
 
+    <color name="pp_peach">#FFB088</color>
+    <color name="pp_peach_edge">#C97A52</color>
+    <color name="pp_peach_light">#4A2C20</color>
+
+    <color name="pp_header_start">#12332F</color>
+    <color name="pp_header_end">#0E1626</color>
+
+    <color name="pp_nav_inactive">#A5B0C2</color>
+
     <color name="pp_success">#4CC38A</color>
     <color name="pp_warning">#F0B050</color>
     <color name="pp_error">#E86A6A</color>
     <color name="pp_info">#5AA9DB</color>
+
+    <color name="pp_icon_background">#0E1626</color>
 </resources>

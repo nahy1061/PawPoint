@@ -11,8 +11,8 @@
     <string name="yes">Yes</string>
 
     <!-- Login -->
-    <string name="login_title">Welcome back</string>
-    <string name="login_subtitle">Login to find vets, shops and shelters near you</string>
+    <string name="login_title">Welcome</string>
+    <string name="login_subtitle">Happy pets start here</string>
     <string name="hint_email">Email</string>
     <string name="hint_password">Password</string>
     <string name="hint_name">Full name</string>
@@ -109,8 +109,8 @@
     <string name="details_phone">Phone: %1$s</string>
     <string name="details_hours">Hours: %1$s</string>
     <string name="details_rating">Rating: %1$s</string>
-    <string name="hours_24">Open 24 hours</string>
-    <string name="hours_regular">Regular hours</string>
+    <string name="hours_24">Open 24 hours (user-reported)</string>
+    <string name="hours_regular">Regular hours (user-reported)</string>
     <string name="close">Close</string>
 
     <!-- Emergency -->
@@ -130,4 +130,62 @@
         <item>Pet Shop</item>
         <item>Shelter</item>
     </string-array>
+
+    <!-- Bottom bar, drawer and screen shells -->
+    <string name="tab_home">Home</string>
+    <string name="tab_explore">Explore</string>
+    <string name="tab_guide">Guide</string>
+    <string name="tab_community">Community</string>
+    <string name="tab_my_pets">My Pets</string>
+    <string name="title_settings">Settings</string>
+    <string name="title_about">About</string>
+    <string name="coming_soon">Coming soon</string>
+    <string name="shell_explore_title">Explore</string>
+    <string name="shell_explore_message">Places, filters, map and the price board will live here. You can open the existing place directory now.</string>
+    <string name="shell_guide_title">Guide</string>
+    <string name="shell_guide_message">Adoption readiness check, first-week checklist, cost calculator and care guides will appear here.</string>
+    <string name="shell_community_title">Community</string>
+    <string name="shell_community_message">Ask questions, share advice and read adoption stories here.</string>
+    <string name="shell_my_pets_title">My Pets</string>
+    <string name="shell_my_pets_message">Pet profiles, vaccine reminders and a spending tracker will appear here.</string>
+    <string name="explore_chip_places">Places</string>
+    <string name="explore_chip_prices">Prices</string>
+    <string name="open_places_directory">Open place directory</string>
+
+    <!-- Settings -->
+    <string name="settings_shell_title">Settings</string>
+    <string name="settings_shell_message">City, saved filters, theme and notification preferences will appear here in a later stage.</string>
+
+    <!-- About -->
+    <string name="about_tagline">Find care for every paw</string>
+    <string name="about_description">PawPoint helps pet owners in Pakistan find vets, pet shops and shelters, start affordably and keep their pets healthy.</string>
+    <string name="about_version">Version 1.0</string>
+    <string name="about_disclaimer">PawPoint is not a replacement for a vet. Place details in the app are sample data.</string>
+
+    <!-- Home (Stage 1 sample data is labelled "Sample") -->
+    <string name="home_city">Rawalpindi</string>
+    <string name="home_greeting">Hi, %1$s!</string>
+    <string name="home_prompt">What do your pets need today?</string>
+    <string name="home_search_hint">Search vets, food, shelters</string>
+    <string name="home_next_reminder">NEXT REMINDER</string>
+    <string name="home_sample_reminder_pet">Bruno\'s rabies booster</string>
+    <string name="home_sample_reminder_when">In 3 days</string>
+    <string name="home_sample">Sample</string>
+    <string name="home_emergency_title">Need a vet right now?</string>
+    <string name="home_emergency_sub">Find 24-hour vets near you</string>
+    <string name="home_quick_add_reminder">Add reminder</string>
+    <string name="home_quick_add_reminder_sub">Vaccine or deworming</string>
+    <string name="home_quick_scan">Scan card</string>
+    <string name="home_quick_scan_sub">Read vaccine dates</string>
+    <string name="home_quick_food">Cheapest food</string>
+    <string name="home_quick_food_sub">See price board</string>
+    <string name="home_quick_adopt">Adopting?</string>
+    <string name="home_quick_adopt_sub">Take the check</string>
+    <string name="home_tip_label">TIP OF THE DAY</string>
+    <string name="home_tip_text">Keep fresh water in a shaded spot, and wash the bowl every day.</string>
+    <string name="home_tip_note">Sample tip · Needs vet review</string>
+
+    <!-- Place labels -->
+    <string name="label_sample">Sample</string>
+    <string name="details_sample">Sample data: not a real place</string>
 </resources>

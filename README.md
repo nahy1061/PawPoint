@@ -31,18 +31,32 @@ Package: `com.example.pawpoint` | minSdk 24 | targetSdk 36
 - Also: Favourites screen and an Emergency screen (24-hour vets with a call button).
 
 ## Navigation flow
-Splash -> Login -> Dashboard (cards or drawer) -> Vets / Pet Shops / Shelters (tabs), Favourites, Emergency, Profile.
+Splash -> Login -> Home (bottom tabs) -> Vets / Pet Shops / Shelters (tabs), Favourites, Emergency, Profile.
 Login -> Register, Login -> Forgot password -> Reset password -> Login.
+
+## Redesign (Stage 1): shell, Home and design system
+- **Bottom navigation:** 5 tabs on `MainActivity` - Home, Explore, Guide, My Pets, Community.
+  Explore/Guide/My Pets/Community are shells for now; Explore has a button into the existing place directory.
+- **Drawer:** secondary menu (Profile, Favourites, Settings, About, Logout), opened from the Home
+  menu button or by swiping on Home. Locked on other tabs so it never fights the bottom bar.
+- **Home:** mint header, greeting with the logged-in user's first name, search pill (opens the place
+  directory for now), sample reminder card, emergency banner (opens Emergency), 4 quick actions and
+  a sample tip. Sample content is labelled "Sample"; the tip is marked "Needs vet review".
+- **Design system:** Fredoka (headings) + Nunito (body) fonts, mint/peach/navy palette in
+  `values/colors.xml` (+ `values-night`), shared styles in `values/themes.xml`, new app icon and logo.
+- **Settings** and **About** are now real screens instead of placeholder menu icons.
+- **Honest labels:** built-in directory rows show a "Sample" chip and sample details say they are
+  not real places; opening hours are marked "user-reported".
 
 ## Project structure
 ```
 com.example.pawpoint
   SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
-  ResetPasswordActivity, MainActivity (dashboard), ProfileActivity,
-  PlacesActivity, FavouritesActivity, EmergencyActivity
+  ResetPasswordActivity, MainActivity (bottom tabs + drawer), ProfileActivity,
+  PlacesActivity, FavouritesActivity, EmergencyActivity, SettingsActivity, AboutActivity
   adapter/PlaceAdapter
   data/DBHelper, data/Place
-  fragment/PlacesFragment
+  fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog
 ```
 

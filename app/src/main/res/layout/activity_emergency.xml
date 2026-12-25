@@ -15,44 +15,41 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
-        app:cardBackgroundColor="@color/pp_error"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp">
+        app:cardBackgroundColor="@color/pp_peach"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="20dp">
 
             <TextView
+                style="@style/PawPoint.CardTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/emergency_banner_title"
-                android:textColor="@color/white"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:textSize="22sp" />
 
             <TextView
+                style="@style/PawPoint.Body"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/emergency_banner_text"
-                android:textColor="@color/white" />
+                android:textColor="@color/pp_secondary" />
 
-            <com.google.android.material.button.MaterialButton
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_emergency_call"
+                style="@style/PawPoint.Button"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:backgroundTint="@color/white"
                 android:text="@string/emergency_call_button"
-                android:textAllCaps="false"
-                android:textColor="#D94B4B"
-                android:textStyle="bold"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/ic_call"
-                app:iconTint="#D94B4B" />
+                app:drawableStartCompat="@drawable/ic_call"
+                app:drawableTint="@color/pp_secondary" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

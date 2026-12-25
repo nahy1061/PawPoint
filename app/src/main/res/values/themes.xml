@@ -1,15 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- PawPoint theme. Colours switch automatically between values/colors.xml (light)
-         and values-night/colors.xml (dark). -->
+         and values-night/colors.xml (dark). Headings use Fredoka, body text uses Nunito. -->
     <style name="Base.Theme.PawPoint" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/pp_primary</item>
-        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorOnPrimary">@color/pp_secondary</item>
         <item name="colorPrimaryContainer">@color/pp_surface_mint</item>
         <item name="colorOnPrimaryContainer">@color/pp_secondary</item>
-        <item name="colorSecondary">@color/pp_accent_blue</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="colorSecondaryContainer">@color/pp_surface_lavender</item>
+        <item name="colorSecondary">@color/pp_primary_dark</item>
+        <item name="colorOnSecondary">@color/pp_secondary</item>
+        <item name="colorSecondaryContainer">@color/pp_surface_mint</item>
         <item name="colorOnSecondaryContainer">@color/pp_secondary</item>
+        <item name="colorTertiary">@color/pp_peach</item>
+        <item name="colorOnTertiary">@color/pp_secondary</item>
+        <item name="colorTertiaryContainer">@color/pp_peach_light</item>
+        <item name="colorOnTertiaryContainer">@color/pp_secondary</item>
         <item name="colorSurface">@color/pp_surface</item>
         <item name="colorOnSurface">@color/pp_text_primary</item>
         <item name="colorOnSurfaceVariant">@color/pp_text_secondary</item>
@@ -20,29 +24,165 @@
         <item name="colorOutlineVariant">@color/pp_border</item>
         <item name="colorError">@color/pp_error</item>
         <item name="android:colorBackground">@color/pp_background</item>
+        <item name="android:windowBackground">@color/pp_background</item>
         <item name="android:textColorPrimary">@color/pp_text_primary</item>
         <item name="android:textColorSecondary">@color/pp_text_secondary</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="materialButtonStyle">@style/PawPoint.Button.Material</item>
     </style>
 
     <style name="Theme.PawPoint" parent="Base.Theme.PawPoint" />
 
-    <!-- Reusable styles -->
+    <!-- Typography -->
     <style name="PawPoint.Title" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/fredoka</item>
+        <item name="fontFamily">@font/fredoka</item>
+        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+    </style>
+
+    <style name="PawPoint.Title.Screen">
+        <item name="android:textSize">30sp</item>
+    </style>
+
+    <style name="PawPoint.CardTitle" parent="PawPoint.Title">
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <!-- Rounded outlined text fields (bubbly look) -->
+    <style name="PawPoint.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">26dp</item>
+        <item name="boxCornerRadiusTopEnd">26dp</item>
+        <item name="boxCornerRadiusBottomStart">26dp</item>
+        <item name="boxCornerRadiusBottomEnd">26dp</item>
+        <item name="boxBackgroundColor">@color/pp_surface</item>
+        <item name="hintTextColor">@color/pp_primary_dark</item>
+    </style>
+
+    <style name="PawPoint.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="android:textColor">@color/pp_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="PawPoint.Body.Strong">
         <item name="android:textColor">@color/pp_secondary</item>
         <item name="android:textStyle">bold</item>
     </style>
 
-    <style name="PawPoint.Body" parent="TextAppearance.Material3.BodyMedium">
+    <style name="PawPoint.Label" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
         <item name="android:textColor">@color/pp_text_secondary</item>
+        <item name="android:textSize">12sp</item>
     </style>
 
-    <style name="PawPoint.ModuleCard" parent="Widget.Material3.CardView.Outlined">
+    <!-- Cards: 24dp radius, 1dp border, no elevation -->
+    <style name="PawPoint.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardBackgroundColor">@color/pp_surface</item>
-        <item name="cardCornerRadius">18dp</item>
+        <item name="cardCornerRadius">24dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeColor">@color/pp_border</item>
         <item name="strokeWidth">1dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+    </style>
+
+    <style name="PawPoint.ModuleCard" parent="PawPoint.Card" />
+
+    <style name="PawPoint.Card.Mint" parent="PawPoint.Card">
+        <item name="cardBackgroundColor">@color/pp_surface_mint</item>
+        <item name="strokeColor">@color/pp_surface_mint</item>
+    </style>
+
+    <!-- Buttons: fully round, thick bottom edge, navy text (see bg_btn_*.xml) -->
+    <style name="PawPoint.Button" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/bg_btn_primary</item>
+        <item name="android:fontFamily">@font/fredoka</item>
+        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Fallback for any MaterialButton (still a pill) -->
+    <style name="PawPoint.Button.Material" parent="Widget.Material3.Button">
+        <item name="android:fontFamily">@font/fredoka</item>
+        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">@color/pp_primary</item>
+        <item name="cornerRadius">28dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <style name="PawPoint.Button.Peach">
+        <item name="android:background">@drawable/bg_btn_peach</item>
+    </style>
+
+    <style name="PawPoint.Button.Soft">
+        <item name="android:background">@drawable/bg_btn_soft</item>
+    </style>
+
+    <style name="PawPoint.Button.Outlined" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:background">@drawable/bg_btn_outlined</item>
+        <item name="android:fontFamily">@font/fredoka</item>
+        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Chips and pills -->
+    <style name="PawPoint.Chip" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="android:textColor">@color/pp_text_secondary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="PawPoint.Chip.Text" parent="PawPoint.Chip">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/pp_secondary</item>
+    </style>
+
+    <!-- Bottom bar active pill -->
+    <style name="PawPoint.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/pp_surface_mint</item>
+    </style>
+
+    <style name="PawPoint.NavText" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+    </style>
+
+    <style name="PawPoint.NavText.Active" parent="PawPoint.NavText">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="PawPoint.NavText.Inactive" parent="PawPoint.NavText" />
+
+    <style name="PawPoint.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/fredoka</item>
+        <item name="fontFamily">@font/fredoka</item>
+        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">20sp</item>
     </style>
 </resources>

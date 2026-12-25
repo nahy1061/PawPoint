@@ -65,6 +65,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         h.phone.setText(p.getPhone());
         h.rating.setText(String.format(Locale.US, "%.1f", p.getRating()));
         h.badge24.setVisibility(p.isOpen24() ? View.VISIBLE : View.GONE);
+        h.sample.setVisibility(p.isUserAdded() ? View.GONE : View.VISIBLE);
         h.favourite.setVisibility(p.isFavourite() ? View.VISIBLE : View.INVISIBLE);
         h.category.setImageResource(iconFor(p.getCategory()));
 
@@ -127,6 +128,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         final TextView phone;
         final TextView rating;
         final TextView badge24;
+        final TextView sample;
 
         PlaceViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -138,6 +140,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
             phone = itemView.findViewById(R.id.tv_phone);
             rating = itemView.findViewById(R.id.tv_rating);
             badge24 = itemView.findViewById(R.id.tv_24h);
+            sample = itemView.findViewById(R.id.tv_sample);
         }
     }
 }

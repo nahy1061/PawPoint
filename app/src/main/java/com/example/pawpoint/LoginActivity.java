@@ -10,7 +10,6 @@ import com.example.pawpoint.data.DBHelper;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
 import com.example.pawpoint.util.Validators;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -40,7 +39,7 @@ public class LoginActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.et_email);
         etPassword = findViewById(R.id.et_password);
 
-        MaterialButton btnLogin = findViewById(R.id.btn_login);
+        android.widget.Button btnLogin = findViewById(R.id.btn_login);
         btnLogin.setOnClickListener(v -> attemptLogin());
 
         findViewById(R.id.tv_register).setOnClickListener(v ->

@@ -10,13 +10,29 @@
         android:clipToPadding="false"
         android:padding="12dp" />
 
-    <TextView
-        android:id="@+id/tv_empty"
-        style="@style/PawPoint.Body"
+    <!-- Shown only when the list has no places (or search found nothing) -->
+    <LinearLayout
+        android:id="@+id/empty_state"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:gravity="center"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:padding="32dp"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:contentDescription="@null"
+            android:src="@drawable/logo_mark" />
+
+        <TextView
+            android:id="@+id/tv_empty"
+            style="@style/PawPoint.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center" />
+    </LinearLayout>
 </FrameLayout>

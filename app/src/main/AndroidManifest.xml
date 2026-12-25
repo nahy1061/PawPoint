@@ -27,6 +27,8 @@
         <activity android:name=".ResetPasswordActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
         <activity android:name=".ProfileActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".AboutActivity" android:exported="false" />
         <activity android:name=".PlacesActivity" android:exported="false" />
         <activity android:name=".FavouritesActivity" android:exported="false" />
         <activity android:name=".EmergencyActivity" android:exported="false" />

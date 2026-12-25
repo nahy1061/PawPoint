@@ -10,10 +10,10 @@
 
     <ImageView
         android:id="@+id/img_logo"
-        android:layout_width="260dp"
-        android:layout_height="260dp"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
         android:contentDescription="@string/app_name"
-        android:src="@drawable/logo_pawpoint"
+        android:src="@drawable/logo_wordmark"
         app:layout_constraintBottom_toTopOf="@id/tv_tagline"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

@@ -6,5 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="?attr/actionBarSize"
     android:background="@color/pp_surface"
-    app:titleTextColor="@color/pp_secondary"
-    app:navigationIconTint="@color/pp_secondary" />
+    app:navigationIconTint="@color/pp_secondary"
+    app:titleTextAppearance="@style/PawPoint.ToolbarTitle"
+    app:titleTextColor="@color/pp_secondary" />

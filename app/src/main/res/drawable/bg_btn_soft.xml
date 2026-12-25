@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft mint pill with a thicker bottom edge -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/pp_mint_edge" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/pp_surface_mint" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+</layer-list>

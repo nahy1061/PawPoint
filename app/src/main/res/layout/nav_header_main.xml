@@ -8,24 +8,22 @@
     android:padding="20dp">
 
     <ImageView
-        android:layout_width="84dp"
-        android:layout_height="84dp"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
         android:contentDescription="@string/app_name"
-        android:src="@drawable/logo_pawpoint" />
+        android:src="@drawable/logo_mark" />
 
     <TextView
         android:id="@+id/nav_user_name"
+        style="@style/PawPoint.Body.Strong"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:textColor="@color/pp_secondary"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/nav_user_email"
+        style="@style/PawPoint.Body"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="@color/pp_text_secondary"
-        android:textSize="13sp" />
+        android:layout_height="wrap_content" />
 </LinearLayout>

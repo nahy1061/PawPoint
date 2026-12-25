@@ -1,32 +1,36 @@
 package com.example.pawpoint;
 
-import android.content.Intent;
 import android.os.Bundle;
-import android.view.Menu;
 import android.view.MenuItem;
-import android.view.View;
-import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.fragment.app.Fragment;
 
+import com.example.pawpoint.fragment.ExploreFragment;
+import com.example.pawpoint.fragment.HomeFragment;
+import com.example.pawpoint.fragment.PlaceholderFragment;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationView;
 
 /**
- * Dashboard. A2: grid of module cards. A3: navigation drawer + options menu.
+ * App shell (Stage 1): bottom bar with Home, Explore, Guide, Community and My Pets.
+ * The drawer is secondary and only opens from Home.
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final String STATE_TAB = "state_tab";
+
     private DrawerLayout drawer;
     private NavigationView navView;
+    private BottomNavigationView bottomNav;
     private SessionManager session;
+    private int currentTab = R.id.nav_home;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,41 +40,50 @@ public class MainActivity extends AppCompatActivity {
         UiUtils.applyInsets(findViewById(R.id.root));
 
         session = new SessionManager(this);
-
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.dashboard_title);
-        }
-
         drawer = findViewById(R.id.drawer_layout);
-        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
-                this, drawer, toolbar, R.string.drawer_open, R.string.drawer_close);
-        drawer.addDrawerListener(toggle);
-        toggle.syncState();
-
         navView = findViewById(R.id.nav_view);
+        bottomNav = findViewById(R.id.bottom_nav);
+
+        // Drawer header: who is logged in
+        if (navView.getHeaderView(0) != null) {
+            android.view.View header = navView.getHeaderView(0);
+            ((android.widget.TextView) header.findViewById(R.id.nav_user_name)).setText(session.getName());
+            ((android.widget.TextView) header.findViewById(R.id.nav_user_email)).setText(session.getEmail());
+        }
         navView.setNavigationItemSelectedListener(this::onDrawerItemSelected);
 
-        View header = navView.getHeaderView(0);
-        ((TextView) header.findViewById(R.id.nav_user_name)).setText(session.getName());
-        ((TextView) header.findViewById(R.id.nav_user_email)).setText(session.getEmail());
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id != currentTab) {
+                currentTab = id;
+                showTab(id);
+            } else {
+                updateDrawerLock();
+            }
+            return true;
+        });
 
-        ((TextView) findViewById(R.id.tv_greeting)).setText(getString(R.string.greeting, session.getName()));
+        if (savedInstanceState == null) {
+            currentTab = R.id.nav_home;
+            showTab(currentTab);
+        } else {
+            // The fragment manager restores the fragment; just restore the selection.
+            currentTab = savedInstanceState.getInt(STATE_TAB, R.id.nav_home);
+            MenuItem item = bottomNav.getMenu().findItem(currentTab);
+            if (item != null) {
+                item.setChecked(true);
+            }
+            updateDrawerLock();
+        }
 
-        findViewById(R.id.card_vets).setOnClickListener(v -> openPlaces(0));
-        findViewById(R.id.card_shops).setOnClickListener(v -> openPlaces(1));
-        findViewById(R.id.card_shelters).setOnClickListener(v -> openPlaces(2));
-        findViewById(R.id.card_favourites).setOnClickListener(v -> openScreen(FavouritesActivity.class));
-        findViewById(R.id.card_emergency).setOnClickListener(v -> openScreen(EmergencyActivity.class));
-        findViewById(R.id.card_profile).setOnClickListener(v -> openScreen(ProfileActivity.class));
-
-        // Back button closes the drawer first
+        // Back: close drawer first, then return to Home, then leave the app.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (drawer.isDrawerOpen(GravityCompat.START)) {
                     drawer.closeDrawer(GravityCompat.START);
+                } else if (currentTab != R.id.nav_home) {
+                    bottomNav.setSelectedItemId(R.id.nav_home);
                 } else {
                     setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
@@ -79,61 +92,71 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        navView.setCheckedItem(R.id.nav_home);
+    /** Opens the side drawer. Only Home has the menu button. */
+    public void openDrawer() {
+        if (drawer != null) {
+            drawer.openDrawer(GravityCompat.START);
+        }
     }
 
-    private void openPlaces(int tab) {
-        Intent intent = new Intent(this, PlacesActivity.class);
-        intent.putExtra(PlacesActivity.EXTRA_TAB, tab);
-        startActivity(intent);
+    /** Lets a fragment switch to another bottom-bar tab, e.g. a Home shortcut. */
+    public void selectTab(int id) {
+        bottomNav.setSelectedItemId(id);
     }
 
-    private void openScreen(Class<?> screen) {
-        startActivity(new Intent(this, screen));
+    private void showTab(int id) {
+        Fragment fragment;
+        if (id == R.id.nav_explore) {
+            fragment = new ExploreFragment();
+        } else if (id == R.id.nav_guide) {
+            fragment = PlaceholderFragment.newInstance(
+                    getString(R.string.shell_guide_title), getString(R.string.shell_guide_message));
+        } else if (id == R.id.nav_community) {
+            fragment = PlaceholderFragment.newInstance(
+                    getString(R.string.shell_community_title), getString(R.string.shell_community_message));
+        } else if (id == R.id.nav_pets) {
+            fragment = PlaceholderFragment.newInstance(
+                    getString(R.string.shell_my_pets_title), getString(R.string.shell_my_pets_message));
+        } else {
+            fragment = new HomeFragment();
+        }
+        getSupportFragmentManager().beginTransaction()
+                .replace(R.id.fragment_container, fragment)
+                .commit();
+        updateDrawerLock();
+    }
+
+    /** Drawer is secondary: only available while Home is showing. */
+    private void updateDrawerLock() {
+        boolean onHome = currentTab == R.id.nav_home;
+        drawer.setDrawerLockMode(onHome
+                ? DrawerLayout.LOCK_MODE_UNLOCKED
+                : DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+        if (!onHome && drawer.isDrawerOpen(GravityCompat.START)) {
+            drawer.closeDrawer(GravityCompat.START);
+        }
     }
 
     private boolean onDrawerItemSelected(MenuItem item) {
         int id = item.getItemId();
         drawer.closeDrawer(GravityCompat.START);
-        if (id == R.id.nav_vets) {
-            openPlaces(0);
-        } else if (id == R.id.nav_shops) {
-            openPlaces(1);
-        } else if (id == R.id.nav_shelters) {
-            openPlaces(2);
+        if (id == R.id.nav_profile) {
+            startActivity(new android.content.Intent(this, ProfileActivity.class));
         } else if (id == R.id.nav_favourites) {
-            openScreen(FavouritesActivity.class);
-        } else if (id == R.id.nav_emergency) {
-            openScreen(EmergencyActivity.class);
-        } else if (id == R.id.nav_profile) {
-            openScreen(ProfileActivity.class);
+            startActivity(new android.content.Intent(this, FavouritesActivity.class));
+        } else if (id == R.id.nav_settings) {
+            startActivity(new android.content.Intent(this, SettingsActivity.class));
+        } else if (id == R.id.nav_about) {
+            startActivity(new android.content.Intent(this, AboutActivity.class));
         } else if (id == R.id.nav_logout) {
             UiUtils.confirmLogout(this);
         }
         return true;
     }
 
-    // ---- Options menu (A3)
-
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_main, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.action_profile) {
-            openScreen(ProfileActivity.class);
-            return true;
-        } else if (id == R.id.action_logout) {
-            UiUtils.confirmLogout(this);
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, currentTab);
     }
 }
