@@ -25,7 +25,7 @@
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_avatar"
             android:gravity="center"
-            android:textColor="@color/pp_secondary"
+            android:textColor="@color/pp_on_primary"
             android:textSize="40sp"
             android:textStyle="bold" />
 

@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Night-mode alternatives for the PawPoint palette -->
-    <color name="pp_primary">#00B99A</color>
-    <color name="pp_primary_dark">#4FD6BE</color>
-    <color name="pp_primary_edge">#007A69</color>
+    <!-- Night-mode palette. Layers are kept apart on purpose:
+         background (deepest) < surface (cards) < surface_mint (headers/mint cards). -->
+    <color name="pp_primary">#00C9A8</color>
+    <color name="pp_primary_dark">#4FE0C6</color>
+    <color name="pp_primary_edge">#007F70</color>
+    <!-- Dark ink on the bright teal button stays readable in dark mode -->
+    <color name="pp_on_primary">#04231F</color>
+    <!-- Dark ink on the light peach banner/card -->
+    <color name="pp_on_peach">#102653</color>
     <color name="pp_secondary">#DCE6F8</color>
-    <color name="pp_accent_blue">#4FB4DE</color>
-    <color name="pp_background">#0E1626</color>
-    <color name="pp_surface">#162238</color>
-    <color name="pp_surface_mint">#12332F</color>
-    <color name="pp_mint_edge">#1C4A44</color>
+    <color name="pp_accent_blue">#62B8E0</color>
+    <color name="pp_background">#0B101F</color>
+    <color name="pp_surface">#131B30</color>
+    <color name="pp_surface_mint">#17332F</color>
+    <color name="pp_mint_edge">#2E6B60</color>
     <color name="pp_text_primary">#EAF0F8</color>
     <color name="pp_text_secondary">#A5B0C2</color>
     <color name="pp_border">#2A3A55</color>
@@ -18,17 +23,18 @@
 
     <color name="pp_peach">#FFB088</color>
     <color name="pp_peach_edge">#C97A52</color>
-    <color name="pp_peach_light">#4A2C20</color>
+    <color name="pp_peach_light">#5A3626</color>
 
-    <color name="pp_header_start">#12332F</color>
-    <color name="pp_header_end">#0E1626</color>
+    <color name="pp_header_start">#17332F</color>
+    <color name="pp_header_end">#0B101F</color>
 
-    <color name="pp_nav_inactive">#A5B0C2</color>
+    <color name="pp_nav_inactive">#8E9BB2</color>
 
     <color name="pp_success">#4CC38A</color>
     <color name="pp_warning">#F0B050</color>
     <color name="pp_error">#E86A6A</color>
     <color name="pp_info">#5AA9DB</color>
 
-    <color name="pp_icon_background">#0E1626</color>
+    <!-- Always white in both themes so the blue in the logo stays visible -->
+    <color name="pp_icon_background">#FFFFFF</color>
 </resources>

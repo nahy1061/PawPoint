@@ -44,6 +44,9 @@ Login -> Register, Login -> Forgot password -> Reset password -> Login.
   a sample tip. Sample content is labelled "Sample"; the tip is marked "Needs vet review".
 - **Design system:** Fredoka (headings) + Nunito (body) fonts, mint/peach/navy palette in
   `values/colors.xml` (+ `values-night`), shared styles in `values/themes.xml`, new app icon and logo.
+- **Dark mode:** separate night palette (deep navy background, teal surfaces, `pp_on_primary` /
+  `pp_on_peach` ink colours so buttons and banners keep contrast). The logo always sits on a white
+  tile and the launcher icon background is white in both themes, so the blue in the logo stays visible.
 - **Settings** and **About** are now real screens instead of placeholder menu icons.
 - **Honest labels:** built-in directory rows show a "Sample" chip and sample details say they are
   not real places; opening hours are marked "user-reported".

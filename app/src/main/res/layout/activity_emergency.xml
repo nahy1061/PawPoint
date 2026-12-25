@@ -31,6 +31,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/emergency_banner_title"
+                android:textColor="@color/pp_on_peach"
                 android:textSize="22sp" />
 
             <TextView
@@ -39,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/emergency_banner_text"
-                android:textColor="@color/pp_secondary" />
+                android:textColor="@color/pp_on_peach" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_emergency_call"
@@ -49,7 +50,7 @@
                 android:layout_marginTop="14dp"
                 android:text="@string/emergency_call_button"
                 app:drawableStartCompat="@drawable/ic_call"
-                app:drawableTint="@color/pp_secondary" />
+                app:drawableTint="@color/pp_on_primary" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

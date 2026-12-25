@@ -3,15 +3,15 @@
          and values-night/colors.xml (dark). Headings use Fredoka, body text uses Nunito. -->
     <style name="Base.Theme.PawPoint" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/pp_primary</item>
-        <item name="colorOnPrimary">@color/pp_secondary</item>
+        <item name="colorOnPrimary">@color/pp_on_primary</item>
         <item name="colorPrimaryContainer">@color/pp_surface_mint</item>
         <item name="colorOnPrimaryContainer">@color/pp_secondary</item>
         <item name="colorSecondary">@color/pp_primary_dark</item>
-        <item name="colorOnSecondary">@color/pp_secondary</item>
+        <item name="colorOnSecondary">@color/pp_on_primary</item>
         <item name="colorSecondaryContainer">@color/pp_surface_mint</item>
         <item name="colorOnSecondaryContainer">@color/pp_secondary</item>
         <item name="colorTertiary">@color/pp_peach</item>
-        <item name="colorOnTertiary">@color/pp_secondary</item>
+        <item name="colorOnTertiary">@color/pp_on_peach</item>
         <item name="colorTertiaryContainer">@color/pp_peach_light</item>
         <item name="colorOnTertiaryContainer">@color/pp_secondary</item>
         <item name="colorSurface">@color/pp_surface</item>
@@ -104,7 +104,7 @@
     <style name="PawPoint.Button" parent="Widget.AppCompat.Button">
         <item name="android:background">@drawable/bg_btn_primary</item>
         <item name="android:fontFamily">@font/fredoka</item>
-        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textColor">@color/pp_on_primary</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
@@ -118,7 +118,7 @@
     <!-- Fallback for any MaterialButton (still a pill) -->
     <style name="PawPoint.Button.Material" parent="Widget.Material3.Button">
         <item name="android:fontFamily">@font/fredoka</item>
-        <item name="android:textColor">@color/pp_secondary</item>
+        <item name="android:textColor">@color/pp_on_primary</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="backgroundTint">@color/pp_primary</item>
@@ -129,6 +129,7 @@
 
     <style name="PawPoint.Button.Peach">
         <item name="android:background">@drawable/bg_btn_peach</item>
+        <item name="android:textColor">@color/pp_on_peach</item>
     </style>
 
     <style name="PawPoint.Button.Soft">

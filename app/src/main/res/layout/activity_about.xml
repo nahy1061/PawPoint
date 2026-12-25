@@ -24,7 +24,9 @@
             <ImageView
                 android:layout_width="180dp"
                 android:layout_height="180dp"
+                android:background="@drawable/bg_logo_white"
                 android:contentDescription="@string/app_name"
+                android:padding="22dp"
                 android:src="@drawable/logo_wordmark" />
 
             <TextView

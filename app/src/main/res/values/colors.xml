@@ -7,6 +7,10 @@
     <color name="pp_primary">#00B99A</color>
     <color name="pp_primary_dark">#008F7A</color>
     <color name="pp_primary_edge">#007A69</color>
+    <!-- Text/icons drawn on a primary (teal) surface -->
+    <color name="pp_on_primary">#102653</color>
+    <!-- Text/icons drawn on a peach surface -->
+    <color name="pp_on_peach">#102653</color>
     <color name="pp_secondary">#102653</color>
     <color name="pp_accent_blue">#087FAE</color>
     <color name="pp_background">#FFFDFA</color>
@@ -37,5 +41,6 @@
     <color name="pp_error">#D94B4B</color>
     <color name="pp_info">#287FB5</color>
 
-    <color name="pp_icon_background">#FFFDFA</color>
+    <!-- Always white in both themes so the blue in the logo stays visible -->
+    <color name="pp_icon_background">#FFFFFF</color>
 </resources>
