@@ -24,9 +24,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Stage 2 sync between SQLite and Firestore.
+ * Stages 2 and 3 sync between SQLite and Firestore.
  * - users/{uid}: the signed-in user's name/email (owner only).
- * - places/{cloudId}: only user-added places (source = user). Sample rows never upload.
+ * - places/{cloudId}: signed-in users read all public user-added places (Explore discovery).
+ *   Only rows owned by the signed-in user are pushed or deleted (source = user).
  * Merge rule: last write wins using updatedAt (see SyncPolicy).
  */
 public final class SyncRepository {
@@ -75,9 +76,9 @@ public final class SyncRepository {
 
     private static void syncPlaces(Context app, String uid, @Nullable Callback cb) {
         CollectionReference placesRef = FirebaseFirestore.getInstance().collection("places");
-        // Only the signed-in user's own places are pulled in Stage 2. Public discovery
-        // (other users' places) arrives with Explore in Stage 3.
-        placesRef.whereEqualTo("ownerUid", uid).get().addOnCompleteListener(task -> {
+        // Stage 3 Explore discovery: read public user places from all accounts.
+        // Own rows are still the only ones pushed below, and sample/OSM rows never sync.
+        placesRef.get().addOnCompleteListener(task -> {
             if (!task.isSuccessful()) {
                 if (cb != null) {
                     cb.onFinished(0, 0, errorText(app, task.getException()));
@@ -92,6 +93,9 @@ public final class SyncRepository {
             // Pull: newer remote rows overwrite the local copy.
             for (QueryDocumentSnapshot doc : task.getResult()) {
                 Place remote = fromDocument(doc);
+                if (remote == null) {
+                    continue;
+                }
                 remoteUpdatedAt.put(doc.getId(), remote.getUpdatedAt());
                 Place local = db.getPlaceByCloudId(doc.getId());
                 if (local == null) {
@@ -172,6 +176,9 @@ public final class SyncRepository {
         m.put("category", p.getCategory());
         m.put("address", p.getAddress());
         m.put("phone", p.getPhone() == null ? "" : p.getPhone());
+        m.put("whatsapp", p.getWhatsapp() == null ? "" : p.getWhatsapp());
+        m.put("lat", p.getLat());
+        m.put("lng", p.getLng());
         m.put("is24h", p.isOpen24());
         m.put("rating", p.getRating());
         m.put("source", Place.SOURCE_USER);
@@ -181,12 +188,22 @@ public final class SyncRepository {
     }
 
     private static Place fromDocument(QueryDocumentSnapshot doc) {
+        String name = doc.getString("name");
+        String category = doc.getString("category");
+        if (name == null || name.trim().isEmpty() || category == null || category.isEmpty()) {
+            return null;
+        }
         Place p = new Place();
         p.setCloudId(doc.getId());
-        p.setName(doc.getString("name"));
-        p.setCategory(doc.getString("category"));
-        p.setAddress(doc.getString("address"));
-        p.setPhone(doc.getString("phone"));
+        p.setName(name);
+        p.setCategory(category);
+        p.setAddress(nullToEmpty(doc.getString("address")));
+        p.setPhone(nullToEmpty(doc.getString("phone")));
+        p.setWhatsapp(nullToEmpty(doc.getString("whatsapp")));
+        Double lat = doc.getDouble("lat");
+        Double lng = doc.getDouble("lng");
+        p.setLat(lat == null ? 0 : lat);
+        p.setLng(lng == null ? 0 : lng);
         Boolean is24h = doc.getBoolean("is24h");
         p.setOpen24(is24h != null && is24h);
         Double rating = doc.getDouble("rating");
@@ -198,6 +215,10 @@ public final class SyncRepository {
         p.setUserAdded(true);
         p.setFavourite(false);
         return p;
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private static String errorText(Context app, @Nullable Exception e) {

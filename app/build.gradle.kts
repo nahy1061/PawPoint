@@ -53,6 +53,10 @@ dependencies {
     // Google Sign-In (approved by owner): produces the ID token that Firebase Auth accepts.
     implementation(libs.play.services.auth)
 
+    // Stage 3: Overpass web service client (Retrofit + Gson converter).
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)

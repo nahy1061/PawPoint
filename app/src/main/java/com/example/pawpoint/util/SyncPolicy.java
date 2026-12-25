@@ -26,4 +26,22 @@ public final class SyncPolicy {
     public static boolean canSyncPlace(String source, String ownerUid) {
         return Place.SOURCE_USER.equals(source) && ownerUid != null && !ownerUid.isEmpty();
     }
+
+    /**
+     * Overpass cache rule: fetch again when the user asks, when the city changed,
+     * or when the saved result for this city is older than maxAgeMs (24 hours).
+     */
+    public static boolean shouldRefreshOsm(String lastCity, long lastSyncAt, String city,
+                                           long now, long maxAgeMs, boolean force) {
+        if (force) {
+            return true;
+        }
+        if (city == null || city.trim().isEmpty()) {
+            return false;
+        }
+        if (lastCity == null || lastSyncAt <= 0 || !lastCity.trim().equalsIgnoreCase(city.trim())) {
+            return true;
+        }
+        return now < lastSyncAt || now - lastSyncAt >= maxAgeMs;
+    }
 }

@@ -1,98 +1,333 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Stage 3 Explore: toolbar options menu, tabs, filter chips, list states, attribution. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/pp_background"
-    android:fillViewport="true">
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar_explore"
+        style="@style/Widget.Material3.Toolbar.Surface"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/pp_background"
+        app:title="@string/tab_explore"
+        app:titleTextAppearance="@style/PawPoint.ToolbarTitle"
+        app:titleTextColor="@color/pp_secondary" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingStart="20dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="20dp">
 
         <TextView
-            style="@style/PawPoint.Title.Screen"
+            android:id="@+id/tv_explore_city"
+            style="@style/PawPoint.Body.Strong"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_explore" />
+            tools:text="Around Rawalpindi" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/tab_places"
                 style="@style/PawPoint.Chip.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_btn_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="48dp"
                 android:paddingStart="18dp"
-                android:paddingTop="10dp"
+                android:paddingTop="8dp"
                 android:paddingEnd="18dp"
-                android:paddingBottom="12dp"
-                android:text="@string/explore_chip_places" />
+                android:paddingBottom="10dp"
+                android:text="@string/explore_chip_places"
+                android:textColor="@color/pp_on_primary"
+                android:textSize="14sp" />
 
             <TextView
+                android:id="@+id/tab_prices"
                 style="@style/PawPoint.Chip.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:background="@drawable/bg_pill_white"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="48dp"
                 android:paddingStart="18dp"
-                android:paddingTop="10dp"
+                android:paddingTop="8dp"
                 android:paddingEnd="18dp"
-                android:paddingBottom="10dp"
-                android:text="@string/explore_chip_prices" />
+                android:paddingBottom="8dp"
+                android:text="@string/explore_chip_prices"
+                android:textColor="@color/pp_secondary"
+                android:textSize="14sp" />
         </LinearLayout>
+    </LinearLayout>
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/PawPoint.Card.Mint"
+    <!-- PLACES TAB -->
+    <LinearLayout
+        android:id="@+id/places_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:clickable="false"
-            android:focusable="false">
+            android:layout_marginTop="12dp"
+            android:scrollbars="none">
 
             <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp">
+
+                <TextView
+                    android:id="@+id/chip_all"
+                    style="@style/PawPoint.Chip.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_btn_primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/filter_all"
+                    android:textColor="@color/pp_on_primary" />
+
+                <TextView
+                    android:id="@+id/chip_vet"
+                    style="@style/PawPoint.Chip.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/tab_vets"
+                    android:textColor="@color/pp_secondary" />
+
+                <TextView
+                    android:id="@+id/chip_shop"
+                    style="@style/PawPoint.Chip.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/tab_shops"
+                    android:textColor="@color/pp_secondary" />
+
+                <TextView
+                    android:id="@+id/chip_shelter"
+                    style="@style/PawPoint.Chip.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/tab_shelters"
+                    android:textColor="@color/pp_secondary" />
+
+                <TextView
+                    android:id="@+id/chip_24h"
+                    style="@style/PawPoint.Chip.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/filter_24h"
+                    android:textColor="@color/pp_secondary" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Loading state: a small progress row above the cached list -->
+        <LinearLayout
+            android:id="@+id/progress_loading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:indeterminateTint="@color/pp_primary_dark" />
+
+            <TextView
+                style="@style/PawPoint.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/places_loading" />
+        </LinearLayout>
+
+        <!-- Offline / error / info banner with optional Retry -->
+        <LinearLayout
+            android:id="@+id/status_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_chip_peach"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_status"
+                style="@style/PawPoint.Body.Strong"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_retry"
+                style="@style/PawPoint.Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/retry"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_result_count"
+            style="@style/PawPoint.Label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="20dp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_explore"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="12dp" />
+
+            <!-- Empty state: no places match the current filters/search -->
+            <LinearLayout
+                android:id="@+id/empty_state"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:padding="24dp">
+                android:padding="32dp"
+                android:visibility="gone">
 
                 <ImageView
                     android:layout_width="96dp"
                     android:layout_height="96dp"
-                    android:contentDescription="@string/app_name"
+                    android:contentDescription="@null"
                     android:src="@drawable/logo_mark" />
 
                 <TextView
-                    style="@style/PawPoint.Body.Strong"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/shell_explore_title"
-                    android:textSize="18sp" />
-
-                <TextView
+                    android:id="@+id/tv_empty"
                     style="@style/PawPoint.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:text="@string/shell_explore_message" />
+                    android:text="@string/empty_places" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_open_places"
-            style="@style/PawPoint.Button"
+        <TextView
+            android:id="@+id/tv_attribution"
+            style="@style/PawPoint.Label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/open_places_directory" />
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:padding="10dp"
+            android:text="@string/places_attribution" />
     </LinearLayout>
-</ScrollView>
+
+    <!-- PRICES TAB (price board is Stage 7; honest placeholder, no fake prices) -->
+    <LinearLayout
+        android:id="@+id/prices_placeholder"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:contentDescription="@null"
+            android:src="@drawable/logo_mark" />
+
+        <TextView
+            style="@style/PawPoint.CardTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/prices_placeholder_title" />
+
+        <TextView
+            style="@style/PawPoint.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/prices_placeholder_message" />
+    </LinearLayout>
+</LinearLayout>

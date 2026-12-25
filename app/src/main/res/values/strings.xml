@@ -93,11 +93,54 @@
     <string name="hint_place_name">Place name</string>
     <string name="hint_place_address">Address or area</string>
     <string name="hint_place_phone">Phone (optional)</string>
+    <string name="hint_place_whatsapp">WhatsApp number (optional, uses phone if empty)</string>
+    <string name="error_whatsapp">Enter a valid WhatsApp number or leave it empty</string>
+    <string name="error_place_not_owner">You can only edit places you added.</string>
+    <string name="more_actions">More actions</string>
     <string name="hint_category">Category</string>
     <string name="open_24_hours">Open 24 hours</string>
     <string name="label_24h">24 hours</string>
     <string name="call">Call</string>
+    <string name="whatsapp">WhatsApp</string>
     <string name="directions">Directions</string>
+    <string name="no_whatsapp">No WhatsApp number saved for this place</string>
+    <string name="report_place">Report wrong info</string>
+    <string name="report_title">Report wrong info</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sent">Report sent. Thank you.</string>
+    <string name="error_report_signin">Please login again to send a report.</string>
+    <string name="error_report_failed">Could not send the report. Please try again.</string>
+    <string-array name="report_reasons">
+        <item>Wrong phone number</item>
+        <item>Wrong address or location</item>
+        <item>Place is closed or moved</item>
+        <item>Other wrong information</item>
+    </string-array>
+
+    <!-- Explore (Stage 3): filters, Overpass data and states -->
+    <string name="explore_city_label">Around %1$s</string>
+    <string name="filter_all">All</string>
+    <string name="filter_24h">Open 24h</string>
+    <string name="sort_distance">Sort by distance</string>
+    <string name="refresh_places">Refresh places</string>
+    <string name="places_found">Showing %1$d places around %2$s</string>
+    <string name="places_loading">Refreshing places from OpenStreetMap\u2026</string>
+    <string name="places_offline">Offline: showing saved places.</string>
+    <string name="places_no_osm_results">OpenStreetMap has no more places around %1$s. You can add one yourself.</string>
+    <string name="places_empty_filtered">No places match your search or filters.</string>
+    <string name="places_attribution">Place data \u00A9 OpenStreetMap contributors</string>
+    <string name="label_osm">OSM</string>
+    <string name="distance_away">%1$.1f km away</string>
+    <string name="details_whatsapp">WhatsApp: %1$s</string>
+    <string name="details_osm_source">Source: OpenStreetMap community data</string>
+    <string name="osm_address_fallback">Near %1$s (OpenStreetMap)</string>
+    <string name="prices_placeholder_title">Price board</string>
+    <string name="prices_placeholder_message">Price reports will appear here in a later stage. No prices are shown yet.</string>
+    <string name="retry">Retry</string>
+    <string name="error_places_network">Could not reach OpenStreetMap. Check your internet and try again.</string>
+    <string name="error_places_busy">OpenStreetMap is busy right now. Please try again in a minute.</string>
+    <string name="error_places_server">OpenStreetMap returned an error. Showing saved places.</string>
+    <string name="error_places_city">Choose a city in Settings first, then try again.</string>
     <string name="add_favourite">Add to favourites</string>
     <string name="remove_favourite">Remove from favourites</string>
     <string name="empty_places">No places found</string>
@@ -160,7 +203,7 @@
     <!-- Settings -->
     <string name="settings_city_label">Your city</string>
     <string name="settings_city_hint">City</string>
-    <string name="settings_city_helper">Shown on Home and used for nearby places later.</string>
+    <string name="settings_city_helper">Shown on Home and used to find nearby places in Explore.</string>
     <string name="settings_theme_label">Appearance</string>
     <string name="settings_theme_system">Same as my phone</string>
     <string name="settings_theme_light">Light</string>

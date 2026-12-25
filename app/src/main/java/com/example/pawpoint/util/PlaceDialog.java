@@ -19,7 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-/** Add / edit dialog for a place. */
+/** Add / edit dialog for a place (Stage 3 adds optional WhatsApp). */
 public final class PlaceDialog {
 
     private PlaceDialog() {
@@ -32,13 +32,21 @@ public final class PlaceDialog {
      */
     public static void show(Context context, @Nullable Place existing, String defaultCategory,
                             Runnable onSaved) {
+        // Only the owner can edit a user-added place. Sample and OpenStreetMap rows are read-only.
+        if (existing != null
+                && !existing.isOwnedBy(new SessionManager(context).getUid())) {
+            Toast.makeText(context, R.string.error_place_not_owner, Toast.LENGTH_SHORT).show();
+            return;
+        }
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_place, null);
         TextInputLayout tilName = view.findViewById(R.id.til_place_name);
         TextInputLayout tilAddress = view.findViewById(R.id.til_place_address);
         TextInputLayout tilPhone = view.findViewById(R.id.til_place_phone);
+        TextInputLayout tilWhatsApp = view.findViewById(R.id.til_place_whatsapp);
         TextInputEditText etName = view.findViewById(R.id.et_place_name);
         TextInputEditText etAddress = view.findViewById(R.id.et_place_address);
         TextInputEditText etPhone = view.findViewById(R.id.et_place_phone);
+        TextInputEditText etWhatsApp = view.findViewById(R.id.et_place_whatsapp);
         Spinner spinner = view.findViewById(R.id.spinner_category);
         CheckBox cbOpen24 = view.findViewById(R.id.cb_open24);
 
@@ -49,6 +57,7 @@ public final class PlaceDialog {
             etName.setText(existing.getName());
             etAddress.setText(existing.getAddress());
             etPhone.setText(existing.getPhone());
+            etWhatsApp.setText(existing.getWhatsapp());
             spinner.setSelection(Place.categoryIndex(existing.getCategory()));
             cbOpen24.setChecked(existing.isOpen24());
         } else {
@@ -67,10 +76,12 @@ public final class PlaceDialog {
             tilName.setError(null);
             tilAddress.setError(null);
             tilPhone.setError(null);
+            tilWhatsApp.setError(null);
 
             String name = UiUtils.text(etName);
             String address = UiUtils.text(etAddress);
             String phone = UiUtils.text(etPhone);
+            String whatsapp = UiUtils.text(etWhatsApp);
 
             boolean ok = true;
             if (!Validators.isValidName(name)) {
@@ -85,6 +96,10 @@ public final class PlaceDialog {
                 tilPhone.setError(context.getString(R.string.error_phone));
                 ok = false;
             }
+            if (!Validators.isValidOptionalPhone(whatsapp)) {
+                tilWhatsApp.setError(context.getString(R.string.error_whatsapp));
+                ok = false;
+            }
             if (!ok) {
                 return;
             }
@@ -94,6 +109,7 @@ public final class PlaceDialog {
             p.setName(name);
             p.setAddress(address);
             p.setPhone(phone);
+            p.setWhatsapp(whatsapp);
             p.setCategory(Place.CATEGORIES[spinner.getSelectedItemPosition()]);
             p.setOpen24(cbOpen24.isChecked());
             if (existing == null) {
@@ -101,6 +117,9 @@ public final class PlaceDialog {
                 p.setSource(Place.SOURCE_USER);
                 p.setOwnerUid(new SessionManager(context).getUid());
                 p.setUpdatedAt(System.currentTimeMillis());
+                // Coordinates come from the map pin in Stage 4.
+                p.setLat(0);
+                p.setLng(0);
                 db.insertPlace(p);
             } else {
                 // Stage 2: bump updatedAt so the sync knows this row changed.
@@ -109,8 +128,10 @@ public final class PlaceDialog {
             }
             Toast.makeText(context, R.string.place_saved, Toast.LENGTH_SHORT).show();
             dialog.dismiss();
-            onSaved.run();
-            // Upload the change in the background when signed in.
+            if (onSaved != null) {
+                onSaved.run();
+            }
+            // Upload the change and refresh public places in the background.
             SyncRepository.syncIfSignedIn(context);
         });
     }

@@ -16,6 +16,8 @@ public class AppPrefs {
     private static final String KEY_THEME = "theme";
     private static final String KEY_ONBOARDING_DONE = "onboarding_done";
     private static final String KEY_SAVED_FILTERS = "saved_filters";
+    private static final String KEY_OSM_SYNC_CITY = "osm_sync_city";
+    private static final String KEY_OSM_SYNC_AT = "osm_sync_at";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -84,5 +86,23 @@ public class AppPrefs {
 
     public void setSavedFilters(String value) {
         prefs.edit().putString(KEY_SAVED_FILTERS, value == null ? "" : value).apply();
+    }
+
+    // ------------------------------------------------------- Overpass cache state
+
+    /** City for the last successful Overpass fetch (so changing city fetches again). */
+    public String getOsmSyncCity() {
+        return prefs.getString(KEY_OSM_SYNC_CITY, "");
+    }
+
+    public long getOsmSyncAt() {
+        return prefs.getLong(KEY_OSM_SYNC_AT, 0L);
+    }
+
+    public void setOsmSync(String city, long timestamp) {
+        prefs.edit()
+                .putString(KEY_OSM_SYNC_CITY, city == null ? "" : city.trim())
+                .putLong(KEY_OSM_SYNC_AT, timestamp)
+                .apply();
     }
 }

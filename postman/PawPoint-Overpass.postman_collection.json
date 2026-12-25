@@ -1,0 +1,229 @@
+﻿{
+  "info": {
+    "_postman_id": "5f4a3c2e-3a7f-4a1e-9d2e-1234567890ab",
+    "name": "PawPoint - Overpass API (Stage 3)",
+    "description": "Test the free Overpass API used by PawPoint Explore. No API key or login is needed. Requests identify the app with a User-Agent header and ask for vets, animal shelters and pet shops in OpenStreetMap JSON. Please do not spam the public Overpass servers.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "overpassBase",
+      "value": "overpass-api.de"
+    },
+    {
+      "key": "userAgent",
+      "value": "PawPoint/1.0 (com.example.pawpoint; Android student project)"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Rawalpindi places (around 20 km)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "{{userAgent}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "data",
+              "value": "[out:json][timeout:25];(nwr[\"amenity\"=\"veterinary\"](around:20000,33.5651,73.0169);nwr[\"amenity\"=\"animal_shelter\"](around:20000,33.5651,73.0169);nwr[\"shop\"=\"pet\"](around:20000,33.5651,73.0169););out center tags;",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "https://{{overpassBase}}/api/interpreter",
+          "protocol": "https",
+          "host": ["{{overpassBase}}"],
+          "path": ["api", "interpreter"]
+        },
+        "description": "POST to /api/interpreter with form field data = Overpass QL. Same query the app builds for Rawalpindi."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response is Overpass JSON with an elements array', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('elements');",
+              "    pm.expect(body.elements).to.be.an('array');",
+              "});",
+              "pm.test('Each element has tags and a type', function () {",
+              "    const body = pm.response.json();",
+              "    body.elements.forEach(function (el) {",
+              "        pm.expect(el).to.have.property('tags');",
+              "        pm.expect(el).to.have.property('type');",
+              "    });",
+              "    console.log('Rawalpindi elements:', body.elements.length);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Lahore places (around 20 km)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "{{userAgent}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "data",
+              "value": "[out:json][timeout:25];(nwr[\"amenity\"=\"veterinary\"](around:20000,31.5204,74.3587);nwr[\"amenity\"=\"animal_shelter\"](around:20000,31.5204,74.3587);nwr[\"shop\"=\"pet\"](around:20000,31.5204,74.3587););out center tags;",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "https://{{overpassBase}}/api/interpreter",
+          "protocol": "https",
+          "host": ["{{overpassBase}}"],
+          "path": ["api", "interpreter"]
+        },
+        "description": "Lahore usually has more OpenStreetMap entries than Rawalpindi. Change the coordinates to test any city."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Found at least one place in Lahore', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.elements).to.be.an('array');",
+              "    pm.expect(body.elements.length).to.be.above(0);",
+              "});",
+              "pm.test('Elements have names in tags', function () {",
+              "    const body = pm.response.json();",
+              "    body.elements.forEach(function (el) {",
+              "        pm.expect(el.tags).to.have.property('name');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Islamabad places (around 20 km)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "{{userAgent}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "data",
+              "value": "[out:json][timeout:25];(nwr[\"amenity\"=\"veterinary\"](around:20000,33.6844,73.0479);nwr[\"amenity\"=\"animal_shelter\"](around:20000,33.6844,73.0479);nwr[\"shop\"=\"pet\"](around:20000,33.6844,73.0479););out center tags;",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "https://{{overpassBase}}/api/interpreter",
+          "protocol": "https",
+          "host": ["{{overpassBase}}"],
+          "path": ["api", "interpreter"]
+        },
+        "description": "Same query for Islamabad city centre."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response has an elements array', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.elements).to.be.an('array');",
+              "    console.log('Islamabad elements:', body.elements.length);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Overpass server status (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "{{userAgent}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "https://{{overpassBase}}/api/status",
+          "protocol": "https",
+          "host": ["{{overpassBase}}"],
+          "path": ["api", "status"]
+        },
+        "description": "Simple GET request that checks whether the Overpass API is reachable and not busy."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Status text mentions connected servers', function () {",
+              "    pm.expect(pm.response.text()).to.include('Connected');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

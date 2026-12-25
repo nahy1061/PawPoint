@@ -58,4 +58,48 @@ public class SyncPolicyTest {
         assertEquals(R.string.error_email_not_found, AuthErrorMapper.resetResForCode("ERROR_USER_NOT_FOUND"));
         assertEquals(R.string.error_network, AuthErrorMapper.resetResForCode("ERROR_NETWORK_REQUEST_FAILED"));
     }
+
+    @Test
+    public void osmCacheRefreshesOnForceMissingOrNewCity() {
+        long now = 1_000_000_000_000L;
+        long day = 24L * 60 * 60 * 1000;
+
+        assertTrue(SyncPolicy.shouldRefreshOsm("Rawalpindi", now - 1000, "Rawalpindi", now, day, true));
+        assertFalse(SyncPolicy.shouldRefreshOsm("Rawalpindi", now - 1000, "Rawalpindi", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm("", 0, "Rawalpindi", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm(null, 0, "Rawalpindi", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm("Rawalpindi", 0, "Rawalpindi", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm("Lahore", now - 1000, "Rawalpindi", now, day, false));
+        assertFalse(SyncPolicy.shouldRefreshOsm("  rawalpindi ", now - 1000, "RAWALPINDI", now, day, false));
+        assertFalse(SyncPolicy.shouldRefreshOsm("Rawalpindi", now - 1000, "", now, day, false));
+    }
+
+    @Test
+    public void osmCacheExpiresAfterMaxAgeAndHandlesClockGoingBack() {
+        long now = 1_000_000_000_000L;
+        long day = 24L * 60 * 60 * 1000;
+
+        assertFalse(SyncPolicy.shouldRefreshOsm("Lahore", now - day + 1, "Lahore", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm("Lahore", now - day, "Lahore", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm("Lahore", now - day - 1, "Lahore", now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm("Lahore", now + 1000, "Lahore", now, day, false));
+    }
+
+    @Test
+    public void onlyTheOwnerOfAUserPlaceCanEditOrDeleteIt() {
+        Place p = new Place();
+        p.setSource(Place.SOURCE_USER);
+        p.setOwnerUid("uid-1");
+        assertTrue(p.isOwnedBy("uid-1"));
+        assertFalse(p.isOwnedBy("uid-2"));
+        assertFalse(p.isOwnedBy(null));
+        assertFalse(p.isOwnedBy(""));
+
+        p.setSource(Place.SOURCE_SAMPLE);
+        assertFalse(p.isOwnedBy("uid-1"));
+
+        p.setSource(Place.SOURCE_USER);
+        p.setOwnerUid(null);
+        assertFalse(p.isOwnedBy("uid-1"));
+    }
 }

@@ -4,9 +4,15 @@
         android:id="@+id/popup_call"
         android:title="@string/call" />
     <item
+        android:id="@+id/popup_whatsapp"
+        android:title="@string/whatsapp" />
+    <item
         android:id="@+id/popup_directions"
         android:title="@string/directions" />
     <item
         android:id="@+id/popup_favourite"
         android:title="@string/add_favourite" />
+    <item
+        android:id="@+id/popup_report"
+        android:title="@string/report_place" />
 </menu>

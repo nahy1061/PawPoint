@@ -15,11 +15,13 @@ import java.util.List;
  * Stage 2: sync columns on every syncable row (cloud id, updatedAt, ownerUid, source),
  * a favourites table, and empty tables ready for pets, reminders, expenses and checklist.
  * Accounts moved to Firebase Auth, so the old local users table is removed in version 2.
+ * Stage 3: places gain OpenStreetMap coordinates, WhatsApp, osm id and cached city,
+ * and OpenStreetMap results are cached in the same places table (source = osm).
  */
 public class DBHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "pawpoint.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     // Special filters used by the places screens (besides the real categories)
     public static final String FILTER_FAVOURITES = "Favourites";
@@ -27,6 +29,7 @@ public class DBHelper extends SQLiteOpenHelper {
 
     public static final String SORT_NAME = "name";
     public static final String SORT_RATING = "rating";
+    public static final String SORT_DISTANCE = "distance";
 
     private static final String T_PLACES = "places";
     private static final String T_FAVOURITES = "favourites";
@@ -39,7 +42,8 @@ public class DBHelper extends SQLiteOpenHelper {
     private static final String PLACE_COLUMNS =
             "p.id, p.name, p.category, p.address, p.phone, p.open24, p.rating, "
                     + "EXISTS(SELECT 1 FROM " + T_FAVOURITES + " f WHERE f.place_id = p.id), "
-                    + "p.user_added, p.cloud_id, p.updated_at, p.owner_uid, p.source";
+                    + "p.user_added, p.cloud_id, p.updated_at, p.owner_uid, p.source, "
+                    + "p.lat, p.lng, p.whatsapp, p.osm_id, p.city";
 
     private static DBHelper instance;
 
@@ -62,13 +66,19 @@ public class DBHelper extends SQLiteOpenHelper {
                 + "category TEXT NOT NULL, "
                 + "address TEXT, "
                 + "phone TEXT, "
+                + "whatsapp TEXT, "
+                + "lat REAL NOT NULL DEFAULT 0, "
+                + "lng REAL NOT NULL DEFAULT 0, "
                 + "open24 INTEGER NOT NULL DEFAULT 0, "
                 + "rating REAL NOT NULL DEFAULT 0, "
                 + "user_added INTEGER NOT NULL DEFAULT 0, "
                 + "cloud_id TEXT, "
                 + "updated_at INTEGER NOT NULL DEFAULT 0, "
                 + "owner_uid TEXT, "
-                + "source TEXT NOT NULL DEFAULT '" + Place.SOURCE_SAMPLE + "')");
+                + "source TEXT NOT NULL DEFAULT '" + Place.SOURCE_SAMPLE + "', "
+                + "osm_id TEXT, "
+                + "city TEXT)");
+        createPlaceIndexes(db);
 
         createStage2Tables(db);
         seedPlaces(db);
@@ -94,6 +104,20 @@ public class DBHelper extends SQLiteOpenHelper {
             db.execSQL("INSERT OR IGNORE INTO " + T_FAVOURITES + " (place_id, updated_at) "
                     + "SELECT id, 0 FROM " + T_PLACES + " WHERE favourite = 1");
         }
+        if (oldVersion < 3) {
+            // Stage 3: new place columns. Existing rows keep safe defaults.
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN whatsapp TEXT");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN lat REAL NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN lng REAL NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN osm_id TEXT");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN city TEXT");
+            createPlaceIndexes(db);
+        }
+    }
+
+    private void createPlaceIndexes(SQLiteDatabase db) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_places_osm_id ON " + T_PLACES + " (osm_id)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_places_city ON " + T_PLACES + " (city)");
     }
 
     /** Tables added in Stage 2. Each syncable row carries cloud id + updatedAt (+ owner). */
@@ -144,6 +168,8 @@ public class DBHelper extends SQLiteOpenHelper {
     // ----------------------------------------------------------------- places
 
     /**
+     * List used by the old A3 screens, Favourites and Emergency.
+     *
      * @param filter Place.VET / SHOP / SHELTER, or FILTER_FAVOURITES / FILTER_EMERGENCY
      * @param query  text to search in name or address (may be empty)
      * @param sortBy SORT_NAME or SORT_RATING
@@ -186,6 +212,33 @@ public class DBHelper extends SQLiteOpenHelper {
         return result;
     }
 
+    /**
+     * Stage 3 Explore list: sample rows, user-added rows and cached OpenStreetMap rows
+     * for the chosen city. The actual category, 24-hour, search and distance filtering
+     * happens in PlaceFilter so it can be unit tested.
+     */
+    public List<Place> getExplorePlaces(String city) {
+        List<Place> result = new ArrayList<>();
+        String where;
+        String[] args;
+        if (city != null && !city.trim().isEmpty()) {
+            where = "(p.source <> ? OR LOWER(p.city) = LOWER(?))";
+            args = new String[]{Place.SOURCE_OSM, city.trim()};
+        } else {
+            where = "p.source <> ?";
+            args = new String[]{Place.SOURCE_OSM};
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES + " p WHERE " + where
+                        + " ORDER BY p.name COLLATE NOCASE ASC",
+                args)) {
+            while (c.moveToNext()) {
+                result.add(readPlace(c));
+            }
+        }
+        return result;
+    }
+
     /** Used by sync: find the local copy of a Firestore document. */
     public Place getPlaceByCloudId(String cloudId) {
         if (cloudId == null) {
@@ -215,11 +268,61 @@ public class DBHelper extends SQLiteOpenHelper {
         return result;
     }
 
+    /**
+     * Saves OpenStreetMap results in SQLite. Rows are matched by osm_id so a refresh
+     * updates the same local row and keeps the user's favourite flag.
+     *
+     * @return how many rows were saved
+     */
+    public int cacheOsmPlaces(String city, List<Place> fetched) {
+        if (fetched == null || fetched.isEmpty() || city == null || city.trim().isEmpty()) {
+            return 0;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        int saved = 0;
+        db.beginTransaction();
+        try {
+            long now = System.currentTimeMillis();
+            for (Place p : fetched) {
+                if (p.getOsmId() == null || p.getOsmId().isEmpty()) {
+                    continue;
+                }
+                p.setCity(city.trim());
+                p.setSource(Place.SOURCE_OSM);
+                p.setUserAdded(false);
+                p.setUpdatedAt(now);
+                Place existing = findOsmPlace(db, p.getOsmId());
+                if (existing == null) {
+                    db.insert(T_PLACES, null, toValues(p));
+                } else {
+                    p.setId(existing.getId());
+                    db.update(T_PLACES, toValues(p), "id = ?",
+                            new String[]{String.valueOf(existing.getId())});
+                }
+                saved++;
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return saved;
+    }
+
+    private static Place findOsmPlace(SQLiteDatabase db, String osmId) {
+        try (Cursor c = db.rawQuery(
+                "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES + " p WHERE p.osm_id = ? LIMIT 1",
+                new String[]{osmId})) {
+            return c.moveToFirst() ? readPlace(c) : null;
+        }
+    }
+
     private static Place readPlace(Cursor c) {
         return new Place(
                 c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4),
+                c.getString(15), c.getDouble(13), c.getDouble(14),
                 c.getInt(5) == 1, c.getDouble(6), c.getInt(7) == 1, c.getInt(8) == 1,
-                c.getString(9), c.getLong(10), c.getString(11), c.getString(12));
+                c.getString(9), c.getLong(10), c.getString(11), c.getString(12),
+                c.getString(16), c.getString(17));
     }
 
     public long insertPlace(Place p) {
@@ -264,6 +367,9 @@ public class DBHelper extends SQLiteOpenHelper {
         v.put("category", p.getCategory());
         v.put("address", p.getAddress());
         v.put("phone", p.getPhone());
+        v.put("whatsapp", p.getWhatsapp());
+        v.put("lat", p.getLat());
+        v.put("lng", p.getLng());
         v.put("open24", p.isOpen24() ? 1 : 0);
         v.put("rating", p.getRating());
         v.put("user_added", p.isUserAdded() ? 1 : 0);
@@ -271,6 +377,8 @@ public class DBHelper extends SQLiteOpenHelper {
         v.put("updated_at", p.getUpdatedAt());
         v.put("owner_uid", p.getOwnerUid());
         v.put("source", p.getSource() == null ? Place.SOURCE_SAMPLE : p.getSource());
+        v.put("osm_id", p.getOsmId());
+        v.put("city", p.getCity());
         return v;
     }
 

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_search"
+        android:icon="@drawable/ic_search"
+        android:title="@string/search_hint"
+        app:actionViewClass="androidx.appcompat.widget.SearchView"
+        app:showAsAction="ifRoom|collapseActionView" />
+    <item
+        android:id="@+id/action_add_place"
+        android:icon="@drawable/ic_add"
+        android:title="@string/add_place"
+        app:showAsAction="ifRoom" />
+    <group
+        android:id="@+id/group_sort"
+        android:checkableBehavior="single">
+        <item
+            android:id="@+id/action_sort_distance"
+            android:title="@string/sort_distance"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/action_sort_name"
+            android:title="@string/sort_name"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/action_sort_rating"
+            android:title="@string/sort_rating"
+            app:showAsAction="never" />
+    </group>
+    <item
+        android:id="@+id/action_refresh"
+        android:title="@string/refresh_places"
+        app:showAsAction="never" />
+</menu>

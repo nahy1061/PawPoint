@@ -26,7 +26,10 @@ import com.example.pawpoint.data.Place;
 import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.util.PlaceActions;
+import com.example.pawpoint.util.PlaceDetailsDialog;
 import com.example.pawpoint.util.PlaceDialog;
+import com.example.pawpoint.util.ReportDialog;
+import com.example.pawpoint.util.SessionManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -84,6 +87,7 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         RecyclerView recycler = view.findViewById(R.id.recycler_places);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new PlaceAdapter(this);
+        adapter.setCurrentUid(new SessionManager(requireContext()).getUid());
         recycler.setAdapter(adapter);
 
         // Options menu (A3). Only the visible fragment contributes its menu.
@@ -163,31 +167,26 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
 
     @Override
     public void onPlaceClick(Place p) {
-        String hours = getString(p.isOpen24() ? R.string.hours_24 : R.string.hours_regular);
-        StringBuilder msg = new StringBuilder();
-        msg.append(getString(R.string.details_address, p.getAddress()));
-        if (p.getPhone() != null && !p.getPhone().isEmpty()) {
-            msg.append("\n").append(getString(R.string.details_phone, p.getPhone()));
-        }
-        msg.append("\n").append(getString(R.string.details_hours, hours));
-        msg.append("\n").append(getString(R.string.details_rating, String.valueOf(p.getRating())));
-        if (!p.isUserAdded()) {
-            msg.append("\n\n").append(getString(R.string.details_sample));
-        }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(p.getName())
-                .setMessage(msg.toString())
-                .setPositiveButton(R.string.close, null)
-                .show();
+        PlaceDetailsDialog.show(requireContext(), p);
+    }
+
+    private String currentUid() {
+        return new SessionManager(requireContext()).getUid();
     }
 
     @Override
     public void onEdit(Place p) {
+        if (!p.isOwnedBy(currentUid())) {
+            return;
+        }
         PlaceDialog.show(requireContext(), p, p.getCategory(), this::load);
     }
 
     @Override
     public void onDelete(Place p) {
+        if (!p.isOwnedBy(currentUid())) {
+            return;
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.delete_place_title)
                 .setMessage(getString(R.string.delete_place_message, p.getName()))
@@ -208,8 +207,18 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
     }
 
     @Override
+    public void onWhatsApp(Place p) {
+        PlaceActions.whatsApp(requireContext(), p);
+    }
+
+    @Override
     public void onDirections(Place p) {
         PlaceActions.directions(requireContext(), p);
+    }
+
+    @Override
+    public void onReport(Place p) {
+        ReportDialog.show(requireContext(), p);
     }
 
     @Override

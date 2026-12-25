@@ -150,6 +150,33 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- Compact card action button (Call / WhatsApp / Directions) -->
+    <style name="PawPoint.CardAction" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/bg_pill_white</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="android:textColor">@color/pp_primary_dark</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Small outlined button for inline actions such as Retry -->
+    <style name="PawPoint.Button.Small" parent="PawPoint.Button.Outlined">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+    </style>
+
     <!-- Chips and pills -->
     <style name="PawPoint.Chip" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:fontFamily">@font/nunito</item>

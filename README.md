@@ -74,6 +74,47 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Tests:** `util/SyncPolicyTest` covers sync merge rules, place sync eligibility and auth error
   code mapping.
 
+## Stage 3: Explore, Overpass, places and reports
+- **Explore (`fragment/ExploreFragment`, `fragment_explore.xml`):** the Places tab is live; the
+  Prices tab is an honest placeholder because the price board arrives in Stage 7. Filter chips
+  (All / Vets / Pet Shops / Shelters / 24 hours), search (name or address), sort by distance, name
+  or rating, and manual refresh. Shows loading, offline, retry/error, informational and empty
+  states. The OpenStreetMap attribution opens `openstreetmap.org/copyright`.
+- **Data shown:** fictional sample rows (labelled "Sample"), cached OpenStreetMap rows (labelled
+  "OSM") around the city chosen in Settings, and public user-added places from Firestore. OSM
+  ratings are never invented (rating 0 is hidden); missing phones stay empty. Known major cities
+  use a 20 km radius around built-in city-centre coordinates (`CityCoords`); other city names use
+  an Overpass area-name fallback (`OverpassQuery`).
+- **Overpass + Retrofit + Gson:** `data/remote/OverpassApi` POSTs the Overpass QL as form field
+  `data` to `https://overpass-api.de/api/interpreter` with a descriptive `User-Agent` and no API
+  key. `OverpassClient` builds Retrofit; `OverpassResponse`/`OverpassElement` are Gson models;
+  `OverpassMapper` converts elements to `Place` (node coordinates or `out center` for ways/relations).
+- **Cache and SQLite v3 (`DBHelper`):** places gained `whatsapp`, `lat`, `lng`, `osm_id`, `city`.
+  Existing databases migrate in `onUpgrade`; OSM rows are matched by `osm_id` so refreshing
+  updates rows and keeps favourites. Cached rows stay available offline. The cache refreshes after
+  24 hours, when the city changes, on Refresh, or on Retry (`SyncPolicy.shouldRefreshOsm`).
+- **Cards and menus (`PlaceAdapter`):** Call, WhatsApp (saved WhatsApp number or phone, local
+  `03...` converted to `923...` for `wa.me`), Directions (coordinates or name + address), and
+  Favourite. Three-dot popup: call, WhatsApp, directions, favourite, report wrong info. Long-press
+  context menu: Edit / Delete only for the signed-in owner's own user-added places. Details use
+  `PlaceDetailsDialog`. `PlacesFragment` (Vets / Shops / Shelters / Favourites / Emergency) uses
+  the same adapter actions and ownership guards.
+- **Own places and reports:** the add/edit dialog has an optional WhatsApp field
+  (`PlaceDialog`). Other users' places are read-only. `SyncRepository` now pulls all public user
+  places for discovery and still pushes/deletes only the signed-in user's own rows. Reports
+  (`ReportDialog`, `PlaceReportRepository`) go to `placeReports/{uid}_{placeKey}` with a reason from
+  a fixed list, so one user has one report per place and the owner reviews them in the console.
+- **Security rules (`firestore.rules`):** Stage 3 place fields are optional in `validPlace` and
+  latitude/longitude are range-checked. New `placeReports` rules allow a signed-in user to create
+  or update only their own report id and fields, read only their own reports, and never delete.
+  Publish the updated rules in the Firebase console before testing reports.
+- **Postman:** import `postman/PawPoint-Overpass.postman_collection.json` to test Overpass without
+  the app (Rawalpindi, Lahore and Islamabad POST queries, plus a GET status check).
+- **Tests:** `OverpassQueryTest`, `OverpassMapperTest`, `PlaceFilterTest`, `GeoUtilsTest`,
+  `PlaceReportRepositoryTest` and extra `SyncPolicyTest` cases cover query building, JSON mapping,
+  filtering/sorting, distances, WhatsApp numbers, cache refresh, ownership and report ids.
+  Run `.\gradlew.bat testDebugUnitTest --console=plain`.
+
 ## Project structure
 ```
 com.example.pawpoint
@@ -83,9 +124,13 @@ com.example.pawpoint
   adapter/PlaceAdapter
   data/DBHelper, data/Place
   data/local/AppPrefs
-  data/repo/AuthRepository, data/repo/SyncRepository
+  data/remote/OverpassApi, OverpassClient, OverpassResponse, OverpassElement, OverpassCenter, OverpassMapper
+  data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
-  util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, AuthErrorMapper, SyncPolicy
+  util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
+       ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, GeoUtils, NetworkUtils,
+       OverpassQuery, PlaceFilter
+postman/PawPoint-Overpass.postman_collection.json
 ```
 
 ## Note on data
@@ -94,5 +139,5 @@ Sample rows are stored locally and are never uploaded to Firestore.
 Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list (explore already exists; next: map, directory features,
-image/text tools, pets, reminders, community and prices).
+`docs/STAGES.md` holds the stage list (Stages 0-3 are done; next: Stage 4 map, location, bottom
+card, Emergency and WebView; later directory features, OCR, pets, reminders, community and prices).
