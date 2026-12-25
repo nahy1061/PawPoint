@@ -6,11 +6,15 @@ import androidx.annotation.Nullable;
 
 import com.example.pawpoint.R;
 import com.example.pawpoint.util.AuthErrorMapper;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +29,12 @@ public class AuthRepository {
         void onSuccess(String uid, String name);
 
         /** @param message friendly text, @param code Firebase error code (may be null) */
+        void onError(String message, String code);
+    }
+
+    public interface GoogleCallback {
+        void onSuccess(String uid, String name, String email);
+
         void onError(String message, String code);
     }
 
@@ -114,6 +124,48 @@ public class AuthRepository {
                         // profile is written again on the next sync.
                         cb.onSuccess(uid, name);
                     });
+        });
+    }
+
+    /** Exchanges the Google ID token for a Firebase session, then saves users/{uid}. */
+    public void signInWithGoogleToken(String idToken, GoogleCallback cb) {
+        AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
+        Task<com.google.firebase.auth.AuthResult> task = auth.signInWithCredential(credential);
+        task.addOnCompleteListener(completed -> {
+            if (!completed.isSuccessful()) {
+                Exception e = completed.getException();
+                cb.onError(failureMessage(e), errorCode(e));
+                return;
+            }
+            FirebaseUser user = task.getResult().getUser();
+            if (user == null) {
+                cb.onError(appContext.getString(R.string.error_auth_generic), null);
+                return;
+            }
+            String email = user.getEmail() == null ? "" : user.getEmail();
+            String name = user.getDisplayName();
+            if (name == null || name.trim().isEmpty()) {
+                name = nameFromEmail(email);
+            }
+            boolean isNewUser = task.getResult().getAdditionalUserInfo() != null
+                    && task.getResult().getAdditionalUserInfo().isNewUser();
+
+            long now = System.currentTimeMillis();
+            // Merge: keep createdAt on old accounts; only add it for brand new ones.
+            Map<String, Object> profile = new HashMap<>();
+            profile.put("name", name);
+            profile.put("updatedAt", now);
+            if (isNewUser) {
+                profile.put("email", email);
+                profile.put("createdAt", now);
+            }
+            final String finalName = name;
+            firestore.collection("users").document(user.getUid())
+                    .set(profile, SetOptions.merge())
+                    .addOnCompleteListener(docTask ->
+                            // Even if the profile write failed, the Firebase login already worked;
+                            // SyncRepository writes the profile again on the next sync.
+                            cb.onSuccess(user.getUid(), finalName, email));
         });
     }
 

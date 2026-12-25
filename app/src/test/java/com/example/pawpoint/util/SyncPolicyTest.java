@@ -48,6 +48,8 @@ public class SyncPolicyTest {
         assertEquals(R.string.error_network, AuthErrorMapper.resForCode("ERROR_NETWORK_REQUEST_FAILED"));
         assertEquals(R.string.error_auth_provider_disabled, AuthErrorMapper.resForCode("ERROR_OPERATION_NOT_ALLOWED"));
         assertEquals(R.string.error_auth_generic, AuthErrorMapper.resForCode("SOMETHING_NEW"));
+        assertEquals(R.string.error_google_email_exists,
+                AuthErrorMapper.resForCode("ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"));
         assertEquals(R.string.error_auth_generic, AuthErrorMapper.resForCode(null));
     }
 

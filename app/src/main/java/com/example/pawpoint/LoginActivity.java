@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.AuthRepository;
+import com.example.pawpoint.util.GoogleAuthHelper;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
 import com.example.pawpoint.util.Validators;
@@ -50,9 +51,13 @@ public class LoginActivity extends AppCompatActivity {
                 startActivity(new Intent(this, RegisterActivity.class)));
         findViewById(R.id.tv_forgot).setOnClickListener(v ->
                 startActivity(new Intent(this, ForgotPasswordActivity.class)));
-        // UI placeholder until Google sign-in is connected.
-        findViewById(R.id.btn_google).setOnClickListener(v ->
-                Toast.makeText(this, R.string.google_coming_soon, Toast.LENGTH_SHORT).show());
+        // Google Sign-In: same result as a normal login (session + open Home).
+        new GoogleAuthHelper(this, (Button) findViewById(R.id.btn_google), auth,
+                (uid, name, email) -> {
+                    session.saveLogin(uid, name, email);
+                    new AppPrefs(LoginActivity.this).setOnboardingDone(true);
+                    goToHome();
+                });
     }
 
     private void attemptLogin() {
@@ -86,9 +91,7 @@ public class LoginActivity extends AppCompatActivity {
                 btnLogin.setEnabled(true);
                 session.saveLogin(uid, name, email);
                 new AppPrefs(LoginActivity.this).setOnboardingDone(true);
-                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(intent);
+                goToHome();
             }
 
             @Override
@@ -100,5 +103,11 @@ public class LoginActivity extends AppCompatActivity {
                 Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void goToHome() {
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
     }
 }

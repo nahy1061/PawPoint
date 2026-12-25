@@ -14,7 +14,8 @@ Package: `com.example.pawpoint` | minSdk 24 | targetSdk 36
 | Profile + Logout | `ProfileActivity` | LinearLayout |
 
 - Input validation: `util/Validators.java` (name, email, password rules, confirm match, phone).
-- Accounts use Firebase Authentication (email + password). Reset emails are sent by Firebase; there is no in-app reset screen any more.
+- Accounts use Firebase Authentication (email + password, and Google Sign-In). Forgot password sends a real Firebase reset email.
+- Google Sign-In uses `play-services-auth` (`GoogleAuthHelper` + `AuthRepository.signInWithGoogleToken`). It needs the debug SHA-1 added in Firebase and the updated `google-services.json` in `app/`.
 - Firebase error codes are turned into friendly messages by `util/AuthErrorMapper.java`.
 - Register creates the account and a `users/{uid}` profile, then signs out so the user logs in from the Login screen.
 - Resources: `strings.xml`, default colours in `values/colors.xml` and night-mode colours in `values-night/colors.xml`.

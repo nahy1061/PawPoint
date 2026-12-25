@@ -49,6 +49,9 @@ public final class AuthErrorMapper {
                 return R.string.error_invalid_credentials;
             case "ERROR_EMAIL_ALREADY_IN_USE":
                 return R.string.error_email_taken;
+            case "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL":
+            case "ERROR_CREDENTIAL_ALREADY_IN_USE":
+                return R.string.error_google_email_exists;
             case "ERROR_WEAK_PASSWORD":
                 return R.string.error_password_rule;
             case "ERROR_NETWORK_REQUEST_FAILED":

@@ -23,7 +23,8 @@
     <string name="no_account">New to PawPoint?</string>
     <string name="or_divider">or</string>
     <string name="btn_google">Continue with Google</string>
-    <string name="google_coming_soon">Google sign-in is not connected yet</string>
+    <string name="error_google_config">Google sign-in is not set up. Add the app SHA-1 in Firebase, download the updated google-services.json and rebuild.</string>
+    <string name="error_google_email_exists">This email is already registered with a password. Login with your password instead.</string>
 
     <!-- Register -->
     <string name="register_title">Create account</string>
