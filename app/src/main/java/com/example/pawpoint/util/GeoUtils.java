@@ -29,6 +29,28 @@ public final class GeoUtils {
         return distanceKm(lat, lng, place.getLat(), place.getLng());
     }
 
+    /** True when the place has a phone number (not null and not only spaces). */
+    public static boolean hasPhone(Place place) {
+        return place != null && place.getPhone() != null && !place.getPhone().trim().isEmpty();
+    }
+
+    /** The saved WhatsApp number, or the normal phone number when WhatsApp is empty. */
+    public static String whatsappNumber(Place place) {
+        if (place == null) {
+            return null;
+        }
+        String whatsapp = place.getWhatsapp();
+        if (whatsapp != null && !whatsapp.trim().isEmpty()) {
+            return whatsapp;
+        }
+        return place.getPhone();
+    }
+
+    /** True when the place has a usable number for a WhatsApp chat. */
+    public static boolean hasWhatsApp(Place place) {
+        return !whatsappDigits(whatsappNumber(place)).isEmpty();
+    }
+
     /**
      * Turns a user-typed phone number into digits for wa.me.
      * Pakistani local mobile numbers (03xxxxxxxxx) become 923xxxxxxxxx.

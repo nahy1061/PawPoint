@@ -128,8 +128,13 @@
     <string name="places_offline">Offline: showing saved places.</string>
     <string name="places_no_osm_results">OpenStreetMap has no more places around %1$s. You can add one yourself.</string>
     <string name="places_empty_filtered">No places match your search or filters.</string>
+    <string name="places_empty_none">No places loaded yet. Tap Refresh in the menu or + to add one.</string>
     <string name="places_attribution">Place data \u00A9 OpenStreetMap contributors</string>
     <string name="label_osm">OSM</string>
+    <string name="category_vet">Vet</string>
+    <string name="category_shop">Pet shop</string>
+    <string name="category_shelter">Shelter</string>
+    <string name="details_no_contact">Phone/WhatsApp: not listed for this place.</string>
     <string name="distance_away">%1$.1f km away</string>
     <string name="details_whatsapp">WhatsApp: %1$s</string>
     <string name="details_osm_source">Source: OpenStreetMap community data</string>
@@ -216,7 +221,7 @@
     <string name="about_tagline">Find care for every paw</string>
     <string name="about_description">PawPoint helps pet owners in Pakistan find vets, pet shops and shelters, start affordably and keep their pets healthy.</string>
     <string name="about_version">Version 1.0</string>
-    <string name="about_disclaimer">PawPoint is not a replacement for a vet. Place details in the app are sample data.</string>
+    <string name="about_disclaimer">PawPoint is not a replacement for a vet. Place details come from OpenStreetMap and app users, so they can be incomplete. The sample reminder and tip on Home are labelled \'Sample\' and \'Needs vet review\'.</string>
 
     <!-- Home (Stage 1 sample data is labelled "Sample") -->
     <string name="home_city">Rawalpindi</string>

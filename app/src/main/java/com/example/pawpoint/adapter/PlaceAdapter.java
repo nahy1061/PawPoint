@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
@@ -82,9 +83,10 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
 
         h.name.setText(p.getName());
         h.address.setText(p.getAddress());
-        boolean hasPhone = p.getPhone() != null && !p.getPhone().trim().isEmpty();
+        boolean hasPhone = GeoUtils.hasPhone(p);
         h.phone.setVisibility(hasPhone ? View.VISIBLE : View.GONE);
         h.phone.setText(p.getPhone());
+        boolean hasWhatsApp = GeoUtils.hasWhatsApp(p);
 
         boolean hasOrigin = originLat != 0 || originLng != 0;
         double distance = hasOrigin ? GeoUtils.distanceKm(originLat, originLng, p) : -1;
@@ -107,15 +109,16 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
             h.sample.setVisibility(View.VISIBLE);
             h.sample.setText(R.string.label_sample);
             h.sample.setBackgroundResource(R.drawable.bg_chip_peach);
-            h.sample.setTextColor(ContextCompat.getColor(ctx, R.color.pp_secondary));
+            h.sample.setTextColor(ContextCompat.getColor(ctx, R.color.pp_peach_text));
         } else if (Place.SOURCE_OSM.equals(p.getSource())) {
             h.sample.setVisibility(View.VISIBLE);
             h.sample.setText(R.string.label_osm);
-            h.sample.setBackgroundResource(R.drawable.bg_chip);
-            h.sample.setTextColor(ContextCompat.getColor(ctx, R.color.pp_primary_dark));
+            h.sample.setBackgroundResource(R.drawable.bg_chip_blue);
+            h.sample.setTextColor(ContextCompat.getColor(ctx, R.color.pp_blue_text));
         } else {
             h.sample.setVisibility(View.GONE);
         }
+        bindCategory(h, ctx, p.getCategory());
 
         boolean favourite = p.isFavourite();
         h.favourite.setImageResource(favourite
@@ -125,8 +128,6 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         h.favourite.setContentDescription(ctx.getString(favourite
                 ? R.string.remove_favourite : R.string.add_favourite));
         h.favourite.setOnClickListener(v -> listener.onToggleFavourite(p));
-
-        h.category.setImageResource(iconFor(p.getCategory()));
 
         h.itemView.setOnClickListener(v -> listener.onPlaceClick(p));
 
@@ -147,7 +148,22 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
             h.itemView.setOnCreateContextMenuListener(null);
         }
 
-        // Card quick actions
+        // Card quick actions. Hide Call / WhatsApp when the place has no such number
+        // (very common for OpenStreetMap shops), and keep the gaps tidy.
+        h.call.setVisibility(hasPhone ? View.VISIBLE : View.GONE);
+        h.whatsApp.setVisibility(hasWhatsApp ? View.VISIBLE : View.GONE);
+
+        int gap = Math.round(8 * ctx.getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams callLp = (LinearLayout.LayoutParams) h.call.getLayoutParams();
+        callLp.setMarginStart(0);
+        h.call.setLayoutParams(callLp);
+        LinearLayout.LayoutParams waLp = (LinearLayout.LayoutParams) h.whatsApp.getLayoutParams();
+        waLp.setMarginStart(hasPhone ? gap : 0);
+        h.whatsApp.setLayoutParams(waLp);
+        LinearLayout.LayoutParams dirLp = (LinearLayout.LayoutParams) h.directions.getLayoutParams();
+        dirLp.setMarginStart(hasPhone || hasWhatsApp ? gap : 0);
+        h.directions.setLayoutParams(dirLp);
+
         h.call.setOnClickListener(v -> listener.onCall(p));
         h.whatsApp.setOnClickListener(v -> listener.onWhatsApp(p));
         h.directions.setOnClickListener(v -> listener.onDirections(p));
@@ -156,6 +172,8 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         h.more.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(ctx, v);
             popup.inflate(R.menu.menu_place_popup);
+            popup.getMenu().findItem(R.id.popup_call).setVisible(hasPhone);
+            popup.getMenu().findItem(R.id.popup_whatsapp).setVisible(hasWhatsApp);
             popup.getMenu().findItem(R.id.popup_favourite).setTitle(
                     favourite ? R.string.remove_favourite : R.string.add_favourite);
             popup.getMenu().findItem(R.id.popup_report).setVisible(!owned);
@@ -183,13 +201,30 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         return items.size();
     }
 
-    private static int iconFor(String category) {
+    /** Gives each category its own icon colour and text badge. */
+    private static void bindCategory(PlaceViewHolder h, Context ctx, String category) {
         if (Place.SHOP.equals(category)) {
-            return R.drawable.ic_store;
+            h.category.setImageResource(R.drawable.ic_store);
+            h.category.setBackgroundResource(R.drawable.bg_icon_circle_peach);
+            h.category.setColorFilter(ContextCompat.getColor(ctx, R.color.pp_peach_text));
+            h.categoryBadge.setText(R.string.category_shop);
+            h.categoryBadge.setBackgroundResource(R.drawable.bg_chip_peach);
+            h.categoryBadge.setTextColor(ContextCompat.getColor(ctx, R.color.pp_peach_text));
         } else if (Place.SHELTER.equals(category)) {
-            return R.drawable.ic_home;
+            h.category.setImageResource(R.drawable.ic_home);
+            h.category.setBackgroundResource(R.drawable.bg_icon_circle_blue);
+            h.category.setColorFilter(ContextCompat.getColor(ctx, R.color.pp_blue_text));
+            h.categoryBadge.setText(R.string.category_shelter);
+            h.categoryBadge.setBackgroundResource(R.drawable.bg_chip_blue);
+            h.categoryBadge.setTextColor(ContextCompat.getColor(ctx, R.color.pp_blue_text));
+        } else {
+            h.category.setImageResource(R.drawable.ic_vet);
+            h.category.setBackgroundResource(R.drawable.bg_icon_circle);
+            h.category.setColorFilter(ContextCompat.getColor(ctx, R.color.pp_mint_text));
+            h.categoryBadge.setText(R.string.category_vet);
+            h.categoryBadge.setBackgroundResource(R.drawable.bg_chip);
+            h.categoryBadge.setTextColor(ContextCompat.getColor(ctx, R.color.pp_mint_text));
         }
-        return R.drawable.ic_vet;
     }
 
     static class PlaceViewHolder extends RecyclerView.ViewHolder {
@@ -200,6 +235,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         final TextView address;
         final TextView phone;
         final TextView distance;
+        final TextView categoryBadge;
         final TextView rating;
         final TextView badge24;
         final TextView sample;
@@ -216,6 +252,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
             address = itemView.findViewById(R.id.tv_address);
             phone = itemView.findViewById(R.id.tv_phone);
             distance = itemView.findViewById(R.id.tv_distance);
+            categoryBadge = itemView.findViewById(R.id.tv_category);
             rating = itemView.findViewById(R.id.tv_rating);
             badge24 = itemView.findViewById(R.id.tv_24h);
             sample = itemView.findViewById(R.id.tv_sample);

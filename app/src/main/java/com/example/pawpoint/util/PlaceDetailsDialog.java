@@ -17,11 +17,16 @@ public final class PlaceDetailsDialog {
         StringBuilder msg = new StringBuilder();
         msg.append(context.getString(R.string.details_address,
                 p.getAddress() == null ? "" : p.getAddress()));
-        if (p.getPhone() != null && !p.getPhone().isEmpty()) {
+        boolean hasPhone = GeoUtils.hasPhone(p);
+        boolean hasWhatsApp = GeoUtils.hasWhatsApp(p);
+        if (hasPhone) {
             msg.append("\n").append(context.getString(R.string.details_phone, p.getPhone()));
         }
         if (p.getWhatsapp() != null && !p.getWhatsapp().isEmpty()) {
             msg.append("\n").append(context.getString(R.string.details_whatsapp, p.getWhatsapp()));
+        }
+        if (!hasPhone && !hasWhatsApp) {
+            msg.append("\n").append(context.getString(R.string.details_no_contact));
         }
         msg.append("\n").append(context.getString(R.string.details_hours, hours));
         if (p.getRating() > 0) {

@@ -17,11 +17,13 @@ import java.util.List;
  * Accounts moved to Firebase Auth, so the old local users table is removed in version 2.
  * Stage 3: places gain OpenStreetMap coordinates, WhatsApp, osm id and cached city,
  * and OpenStreetMap results are cached in the same places table (source = osm).
+ * Version 4 removes the old fictional sample places now that Explore loads real
+ * OpenStreetMap data and user places.
  */
 public class DBHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "pawpoint.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
 
     // Special filters used by the places screens (besides the real categories)
     public static final String FILTER_FAVOURITES = "Favourites";
@@ -81,7 +83,6 @@ public class DBHelper extends SQLiteOpenHelper {
         createPlaceIndexes(db);
 
         createStage2Tables(db);
-        seedPlaces(db);
     }
 
     @Override
@@ -112,6 +113,12 @@ public class DBHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN osm_id TEXT");
             db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN city TEXT");
             createPlaceIndexes(db);
+        }
+        if (oldVersion < 4) {
+            // Stage 3 follow-up: remove the fictional sample places (and their favourites).
+            db.execSQL("DELETE FROM " + T_FAVOURITES + " WHERE place_id IN (SELECT id FROM "
+                    + T_PLACES + " WHERE source = '" + Place.SOURCE_SAMPLE + "')");
+            db.execSQL("DELETE FROM " + T_PLACES + " WHERE source = '" + Place.SOURCE_SAMPLE + "'");
         }
     }
 
@@ -213,9 +220,9 @@ public class DBHelper extends SQLiteOpenHelper {
     }
 
     /**
-     * Stage 3 Explore list: sample rows, user-added rows and cached OpenStreetMap rows
-     * for the chosen city. The actual category, 24-hour, search and distance filtering
-     * happens in PlaceFilter so it can be unit tested.
+     * Stage 3 Explore list: user-added rows and cached OpenStreetMap rows for the chosen
+     * city. (Built-in sample rows were removed in version 4.) The actual category, 24-hour,
+     * search and distance filtering happens in PlaceFilter so it can be unit tested.
      */
     public List<Place> getExplorePlaces(String city) {
         List<Place> result = new ArrayList<>();
@@ -380,46 +387,5 @@ public class DBHelper extends SQLiteOpenHelper {
         v.put("osm_id", p.getOsmId());
         v.put("city", p.getCity());
         return v;
-    }
-
-    // ------------------------------------------------------------------- seed
-
-    /**
-     * SAMPLE DATA ONLY. These names and phone numbers are fictional placeholders so the
-     * app has something to show. Replace them with real, verified places before real use.
-     * Sample rows stay on the phone (source = sample) and are never uploaded.
-     */
-    private void seedPlaces(SQLiteDatabase db) {
-        Object[][] rows = {
-                // name, category, address, phone, open24, rating
-                {"Green Paw Veterinary Clinic", Place.VET, "Satellite Town, Rawalpindi", "0300-0000001", 0, 4.6},
-                {"City Pet Hospital", Place.VET, "F-7 Markaz, Islamabad", "0300-0000002", 1, 4.8},
-                {"Happy Tails Animal Clinic", Place.VET, "Bahria Town Phase 4, Rawalpindi", "0300-0000003", 0, 4.3},
-                {"Night Owl Emergency Vets", Place.VET, "Saddar, Rawalpindi", "0300-0000004", 1, 4.4},
-                {"Care & Cure Pet Clinic", Place.VET, "G-9 Markaz, Islamabad", "0300-0000005", 0, 4.1},
-                {"Rapid Response Animal Hospital", Place.VET, "I-8 Markaz, Islamabad", "0300-0000006", 1, 4.7},
-
-                {"Furry Friends Pet Mart", Place.SHOP, "Commercial Market, Rawalpindi", "0300-0000007", 0, 4.2},
-                {"Pet Palace Supplies", Place.SHOP, "F-10 Markaz, Islamabad", "0300-0000008", 0, 4.5},
-                {"The Pet Corner", Place.SHOP, "DHA Phase 2, Islamabad", "0300-0000009", 0, 4.0},
-                {"Bird & Fish World", Place.SHOP, "Raja Bazaar, Rawalpindi", "0300-0000010", 0, 3.9},
-                {"Paws Pantry Pet Food", Place.SHOP, "Chaklala Scheme 3, Rawalpindi", "0300-0000011", 0, 4.4},
-
-                {"Safe Haven Animal Shelter", Place.SHELTER, "Westridge, Rawalpindi", "0300-0000012", 0, 4.7},
-                {"Second Chance Rescue", Place.SHELTER, "Tarnol, Islamabad", "0300-0000013", 0, 4.5},
-                {"Whisker Home Cat Shelter", Place.SHELTER, "G-11, Islamabad", "0300-0000014", 0, 4.3},
-                {"Hope for Strays", Place.SHELTER, "Gulzar-e-Quaid, Rawalpindi", "0300-0000015", 0, 4.6},
-        };
-        for (Object[] r : rows) {
-            ContentValues v = new ContentValues();
-            v.put("name", (String) r[0]);
-            v.put("category", (String) r[1]);
-            v.put("address", (String) r[2]);
-            v.put("phone", (String) r[3]);
-            v.put("open24", (Integer) r[4]);
-            v.put("rating", (Double) r[5]);
-            v.put("source", Place.SOURCE_SAMPLE);
-            db.insert(T_PLACES, null, v);
-        }
     }
 }

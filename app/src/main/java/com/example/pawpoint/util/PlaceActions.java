@@ -30,11 +30,7 @@ public final class PlaceActions {
      * when no separate WhatsApp number was saved.
      */
     public static void whatsApp(Context context, Place place) {
-        String raw = place.getWhatsapp();
-        if (raw == null || raw.trim().isEmpty()) {
-            raw = place.getPhone();
-        }
-        String digits = GeoUtils.whatsappDigits(raw);
+        String digits = GeoUtils.whatsappDigits(GeoUtils.whatsappNumber(place));
         if (digits.isEmpty()) {
             Toast.makeText(context, R.string.no_whatsapp, Toast.LENGTH_SHORT).show();
             return;

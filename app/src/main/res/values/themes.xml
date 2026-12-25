@@ -169,6 +169,22 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- Colour-coded card actions: mint = Call, peach = WhatsApp, blue = Directions -->
+    <style name="PawPoint.CardAction.Call" parent="PawPoint.CardAction">
+        <item name="android:background">@drawable/bg_card_action_mint</item>
+        <item name="android:textColor">@color/pp_mint_text</item>
+    </style>
+
+    <style name="PawPoint.CardAction.WhatsApp" parent="PawPoint.CardAction">
+        <item name="android:background">@drawable/bg_card_action_peach</item>
+        <item name="android:textColor">@color/pp_peach_text</item>
+    </style>
+
+    <style name="PawPoint.CardAction.Directions" parent="PawPoint.CardAction">
+        <item name="android:background">@drawable/bg_card_action_blue</item>
+        <item name="android:textColor">@color/pp_blue_text</item>
+    </style>
+
     <!-- Small outlined button for inline actions such as Retry -->
     <style name="PawPoint.Button.Small" parent="PawPoint.Button.Outlined">
         <item name="android:minHeight">48dp</item>

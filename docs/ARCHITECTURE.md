@@ -27,7 +27,7 @@ Deny by default. One like and one report per user. Counts change by exactly 1, o
 
 ## Web services
 Overpass API for places (amenity=veterinary, amenity=animal_shelter, shop=pet). Test the queries in Postman and save the collection in postman/.
-OpenStreetMap coverage in Pakistan may be thin, so keep user submissions and a hand-checked seed file.
+OpenStreetMap coverage in Pakistan may be thin, so keep user submissions. Do not fabricate places, phone numbers or WhatsApp numbers; hide unavailable contact actions instead. There is no built-in fictional place seed (removed in SQLite v4).
 Follow OSM usage policies: identify the app in the User-Agent, show attribution, cache, no bulk tile downloads.
 
 ## Other

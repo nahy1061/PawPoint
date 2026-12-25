@@ -1,6 +1,7 @@
 package com.example.pawpoint.util;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -57,6 +58,41 @@ public class GeoUtilsTest {
         assertEquals("", GeoUtils.whatsappDigits("no digits here"));
         assertEquals("", GeoUtils.whatsappDigits("12345"));
         assertEquals("", GeoUtils.whatsappDigits("1234567890123456"));
+    }
+
+    @Test
+    public void placesWithoutPhoneOrWhatsAppHaveNoContactActions() {
+        Place empty = new Place();
+        empty.setPhone("  ");
+        empty.setWhatsapp("");
+        assertFalse(GeoUtils.hasPhone(empty));
+        assertFalse(GeoUtils.hasWhatsApp(empty));
+        assertFalse(GeoUtils.hasPhone(null));
+        assertFalse(GeoUtils.hasWhatsApp(null));
+    }
+
+    @Test
+    public void phoneCanBeUsedForWhatsAppWhenWhatsAppIsEmpty() {
+        Place phoneOnly = new Place();
+        phoneOnly.setPhone("0300-1234567");
+        assertTrue(GeoUtils.hasPhone(phoneOnly));
+        assertTrue(GeoUtils.hasWhatsApp(phoneOnly));
+        assertEquals("0300-1234567", GeoUtils.whatsappNumber(phoneOnly));
+        assertEquals("923001234567", GeoUtils.whatsappDigits(GeoUtils.whatsappNumber(phoneOnly)));
+    }
+
+    @Test
+    public void savedWhatsAppNumberIsPreferredOverPhone() {
+        Place both = new Place();
+        both.setPhone("0300-1234567");
+        both.setWhatsapp("+92 300 7654321");
+        assertTrue(GeoUtils.hasWhatsApp(both));
+        assertEquals("+92 300 7654321", GeoUtils.whatsappNumber(both));
+
+        Place whatsAppOnly = new Place();
+        whatsAppOnly.setWhatsapp("0300 7654321");
+        assertFalse(GeoUtils.hasPhone(whatsAppOnly));
+        assertTrue(GeoUtils.hasWhatsApp(whatsAppOnly));
     }
 
     @Test

@@ -51,8 +51,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Logos:** the original transparent logos are shown directly with no background tile, as designed.
   The launcher icon keeps a white background in both themes.
 - **Settings** and **About** are now real screens instead of placeholder menu icons.
-- **Honest labels:** built-in directory rows show a "Sample" chip and sample details say they are
-  not real places; opening hours are marked "user-reported".
+- **Honest labels:** Home's sample reminder, quick actions and tip keep their "Sample" and
+  "Needs vet review" labels. Directory places now come from OpenStreetMap or users; a place with
+  no phone/WhatsApp hides those buttons, and its details say the number is not listed.
 
 ## Stage 2: Firebase Auth, SQLite, SharedPreferences, sync and security rules
 - **Firebase Auth:** email/password login, register and emailed password reset. Session
@@ -64,7 +65,8 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   upgrade (the old local `users` table is dropped). There is no sample/demo account in SQLite.
 - **Sync (`data/repo/SyncRepository`, `util/SyncPolicy`):** signed-in users get a `users/{uid}`
   profile and their own user-added places pushed/pulled from Firestore. Missing or newer remote
-  rows update the phone; newer local edits are uploaded; sample rows never leave the phone.
+  rows update the phone; newer local edits are uploaded; OpenStreetMap rows never leave the phone.
+  Database version 4 deletes the old fictional sample directory rows.
   Merge rule is last write wins on `updatedAt` (`SyncPolicy` is pure Java and unit tested).
 - **Security rules (`firestore.rules`):** deny by default; users own their profile, pets,
   reminders and expenses; places/prices are signed-in read with creator-owned writes; posts,
@@ -80,25 +82,35 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   (All / Vets / Pet Shops / Shelters / 24 hours), search (name or address), sort by distance, name
   or rating, and manual refresh. Shows loading, offline, retry/error, informational and empty
   states. The OpenStreetMap attribution opens `openstreetmap.org/copyright`.
-- **Data shown:** fictional sample rows (labelled "Sample"), cached OpenStreetMap rows (labelled
-  "OSM") around the city chosen in Settings, and public user-added places from Firestore. OSM
-  ratings are never invented (rating 0 is hidden); missing phones stay empty. Known major cities
+- **Data shown:** cached OpenStreetMap rows (labelled "OSM") around the city chosen in Settings
+  and public user-added places from Firestore. Built-in fictional sample places were removed in
+  SQLite v4. OSM ratings are never invented (rating 0 is hidden); when OSM has no phone or
+  WhatsApp number the app hides those buttons instead of showing fake contacts. Known major cities
   use a 20 km radius around built-in city-centre coordinates (`CityCoords`); other city names use
   an Overpass area-name fallback (`OverpassQuery`).
 - **Overpass + Retrofit + Gson:** `data/remote/OverpassApi` POSTs the Overpass QL as form field
   `data` to `https://overpass-api.de/api/interpreter` with a descriptive `User-Agent` and no API
   key. `OverpassClient` builds Retrofit; `OverpassResponse`/`OverpassElement` are Gson models;
   `OverpassMapper` converts elements to `Place` (node coordinates or `out center` for ways/relations).
-- **Cache and SQLite v3 (`DBHelper`):** places gained `whatsapp`, `lat`, `lng`, `osm_id`, `city`.
+- **Cache and SQLite v4 (`DBHelper`):** places gained `whatsapp`, `lat`, `lng`, `osm_id`, `city`.
   Existing databases migrate in `onUpgrade`; OSM rows are matched by `osm_id` so refreshing
-  updates rows and keeps favourites. Cached rows stay available offline. The cache refreshes after
-  24 hours, when the city changes, on Refresh, or on Retry (`SyncPolicy.shouldRefreshOsm`).
+  updates rows and keeps favourites. Version 4 removes fictional sample places and their
+  favourites on upgrade, and new installs start with an empty directory table. Cached rows stay
+  available offline. The cache refreshes after 24 hours, when the city changes, on Refresh, or
+  on Retry (`SyncPolicy.shouldRefreshOsm`).
 - **Cards and menus (`PlaceAdapter`):** Call, WhatsApp (saved WhatsApp number or phone, local
   `03...` converted to `923...` for `wa.me`), Directions (coordinates or name + address), and
-  Favourite. Three-dot popup: call, WhatsApp, directions, favourite, report wrong info. Long-press
-  context menu: Edit / Delete only for the signed-in owner's own user-added places. Details use
-  `PlaceDetailsDialog`. `PlacesFragment` (Vets / Shops / Shelters / Favourites / Emergency) uses
+  Favourite. Call/WhatsApp buttons and popup items are hidden when that contact is missing;
+  Directions always stays. Three-dot popup: call, WhatsApp, directions, favourite, report wrong
+  info. Long-press context menu: Edit / Delete only for the signed-in owner's own user-added
+  places. Details use `PlaceDetailsDialog` and add "Phone/WhatsApp: not listed for this place."
+  when both are missing. `PlacesFragment` (Vets / Shops / Shelters / Favourites / Emergency) uses
   the same adapter actions and ownership guards.
+- **Colour roles:** green/mint stays primary (and marks Category: Vet); peach marks Pet shop,
+  soft blue marks Shelter/Directions/OSM, and warm sun marks 24-hour/ratings. Each category has a
+  matching icon circle and badge. Colours are defined for light (`values/colors.xml`) and dark
+  (`values-night/colors.xml`); Explore's header uses the mint gradient and its tabs/chips keep
+  their colour family when selected or unselected.
 - **Own places and reports:** the add/edit dialog has an optional WhatsApp field
   (`PlaceDialog`). Other users' places are read-only. `SyncRepository` now pulls all public user
   places for discovery and still pushes/deletes only the signed-in user's own rows. Reports
@@ -108,12 +120,22 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   latitude/longitude are range-checked. New `placeReports` rules allow a signed-in user to create
   or update only their own report id and fields, read only their own reports, and never delete.
   Publish the updated rules in the Firebase console before testing reports.
-- **Postman:** import `postman/PawPoint-Overpass.postman_collection.json` to test Overpass without
-  the app (Rawalpindi, Lahore and Islamabad POST queries, plus a GET status check).
-- **Tests:** `OverpassQueryTest`, `OverpassMapperTest`, `PlaceFilterTest`, `GeoUtilsTest`,
-  `PlaceReportRepositoryTest` and extra `SyncPolicyTest` cases cover query building, JSON mapping,
-  filtering/sorting, distances, WhatsApp numbers, cache refresh, ownership and report ids.
-  Run `.\gradlew.bat testDebugUnitTest --console=plain`.
+- **Postman:** `postman/PawPoint-Overpass.postman_collection.json` has Rawalpindi, Lahore and
+  Islamabad POST queries plus a GET status check. Either use **Import → Files** and choose that
+  JSON file, or make a request by hand:
+  1. Method `POST`, URL `https://overpass-api.de/api/interpreter`.
+  2. Header `User-Agent` = `PawPoint/1.0 (com.example.pawpoint; Android student project)`.
+  3. Body → `x-www-form-urlencoded`, key `data`, value the Overpass query below, then Send.
+  4. Expect JSON with an `elements` list.
+  The URL field only takes a web address, not a local file path like
+  `postman/PawPoint-Overpass.postman_collection.json`.
+  Rawalpindi query:
+  `[out:json][timeout:25];(nwr["amenity"="veterinary"](around:20000,33.5651,73.0169);nwr["amenity"="animal_shelter"](around:20000,33.5651,73.0169);nwr["shop"="pet"](around:20000,33.5651,73.0169););out center tags;`
+- **Tests:** 54 local JUnit tests pass (including Overpass query building/mapping, filters,
+  distances, WhatsApp numbers, contact availability, cache refresh, ownership and report ids).
+  `OverpassQueryTest`, `OverpassMapperTest`, `PlaceFilterTest`, `GeoUtilsTest`,
+  `PlaceReportRepositoryTest` and `SyncPolicyTest` are in `app/src/test`. Run
+  `.\gradlew.bat testDebugUnitTest --console=plain`.
 
 ## Project structure
 ```
@@ -134,8 +156,10 @@ postman/PawPoint-Overpass.postman_collection.json
 ```
 
 ## Note on data
-The 15 places in the database are fictional sample data (names and phone numbers) used only for demonstration.
-Sample rows are stored locally and are never uploaded to Firestore.
+There are no built-in fictional places in the directory. Explore shows real OpenStreetMap data
+(around the chosen city, cached locally) and user-added places from Firestore. Many OSM places in
+Pakistan have no phone or WhatsApp number, so the app hides those actions and does not invent
+numbers. Home still has clearly labelled "Sample" reminder/quick-action content from Stage 1.
 Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never commit it.
 
 ## Planned (next stages)
