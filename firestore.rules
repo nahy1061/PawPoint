@@ -40,7 +40,6 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         // The account email stays tied to the Auth user; block swapping it to someone else.
         && request.resource.data.email == resource.data.email;
-      deny delete;
 
       match /pets/{docId} {
         allow read, create, update: if isSameUser(uid);
@@ -200,7 +199,6 @@ service cloud.firestore {
         allow delete: if isSameUser(uid)
           && getAfter(/databases/$(database)/documents/posts/$(postId)).data.likeCount
              == get(/databases/$(database)/documents/posts/$(postId)).data.likeCount - 1;
-        deny update;
       }
 
       // One report per user. 3 reports hide the post until the owner reviews it.
@@ -216,8 +214,7 @@ service cloud.firestore {
              == get(/databases/$(database)/documents/posts/$(postId)).data.reportCount + 1
           && (getAfter(/databases/$(database)/documents/posts/$(postId)).data.reportCount < 3
               || getAfter(/databases/$(database)/documents/posts/$(postId)).data.hidden == true);
-        // Users cannot delete or edit reports; the owner reviews them in the console.
-        deny update, delete;
+        // Updates and deletes are not allowed: users cannot edit or remove reports.
       }
 
       match /comments/{commentId} {

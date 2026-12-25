@@ -21,6 +21,9 @@
     <string name="btn_register">Register</string>
     <string name="forgot_password">Forgot password?</string>
     <string name="no_account">New to PawPoint?</string>
+    <string name="or_divider">or</string>
+    <string name="btn_google">Continue with Google</string>
+    <string name="google_coming_soon">Google sign-in is not connected yet</string>
 
     <!-- Register -->
     <string name="register_title">Create account</string>

@@ -50,6 +50,9 @@ public class LoginActivity extends AppCompatActivity {
                 startActivity(new Intent(this, RegisterActivity.class)));
         findViewById(R.id.tv_forgot).setOnClickListener(v ->
                 startActivity(new Intent(this, ForgotPasswordActivity.class)));
+        // UI placeholder until Google sign-in is connected.
+        findViewById(R.id.btn_google).setOnClickListener(v ->
+                Toast.makeText(this, R.string.google_coming_soon, Toast.LENGTH_SHORT).show());
     }
 
     private void attemptLogin() {

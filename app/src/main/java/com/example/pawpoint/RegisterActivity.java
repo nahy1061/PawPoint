@@ -47,6 +47,9 @@ public class RegisterActivity extends AppCompatActivity {
         etConfirm = findViewById(R.id.et_confirm);
 
         findViewById(R.id.btn_register).setOnClickListener(v -> attemptRegister());
+        // UI placeholder until Google sign-in is connected.
+        findViewById(R.id.btn_google).setOnClickListener(v ->
+                Toast.makeText(this, R.string.google_coming_soon, Toast.LENGTH_SHORT).show());
     }
 
     private void attemptRegister() {
