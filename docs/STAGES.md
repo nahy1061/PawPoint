@@ -1,0 +1,12 @@
+# Build stages (one at a time)
+0. Commit current work, tag a3-submission, create branch redesign. Report what already exists.
+1. Theme, fonts, logo, bottom bar, drawer, screen shells, Home with sample data.
+2. Firebase Auth, SQLite, SharedPreferences, sync, security rules.
+3. Explore list, filters, menus, Overpass + Retrofit + Postman, add/report place.
+4. Map, location, bottom card, Emergency, WebView.
+5. My Pets, reminders, notifications, OCR, spending.
+6. Guide and rule-based plan.
+7. Community and price board, with rules.
+8. Animations, dark mode, tests, README, release APK.
+
+Done for every stage: builds, runs on a phone, survives rotation, committed.

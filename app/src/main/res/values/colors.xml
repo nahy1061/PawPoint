@@ -2,4 +2,27 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- PawPoint brand palette (light mode) -->
+    <color name="pp_primary">#00B99A</color>
+    <color name="pp_primary_dark">#008F7A</color>
+    <color name="pp_secondary">#102653</color>
+    <color name="pp_accent_blue">#087FAE</color>
+    <color name="pp_background">#FFFDFA</color>
+    <color name="pp_surface">#FFFFFF</color>
+    <color name="pp_surface_mint">#DDF4EE</color>
+    <color name="pp_surface_lavender">#EAE2FA</color>
+    <color name="pp_text_primary">#17243B</color>
+    <color name="pp_text_secondary">#667085</color>
+    <color name="pp_border">#E6EAE8</color>
+    <color name="pp_outline">#9AA5B1</color>
+    <color name="pp_disabled">#B8C4C2</color>
+
+    <!-- Status colours -->
+    <color name="pp_success">#218A62</color>
+    <color name="pp_warning">#D99027</color>
+    <color name="pp_error">#D94B4B</color>
+    <color name="pp_info">#287FB5</color>
+
+    <color name="pp_icon_background">#FFFDFA</color>
 </resources>

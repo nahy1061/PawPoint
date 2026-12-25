@@ -1,3 +1,133 @@
 <resources>
     <string name="app_name">PawPoint</string>
+    <string name="tagline">Find care for every paw</string>
+
+    <!-- Common -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="logout">Logout</string>
+    <string name="yes">Yes</string>
+
+    <!-- Login -->
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Login to find vets, shops and shelters near you</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_name">Full name</string>
+    <string name="hint_confirm_password">Confirm password</string>
+    <string name="hint_new_password">New password</string>
+    <string name="btn_login">Login</string>
+    <string name="btn_register">Register</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="no_account">New to PawPoint?</string>
+    <string name="login_demo_hint">Demo account: demo@pawpoint.com / Demo@123</string>
+
+    <!-- Register -->
+    <string name="register_title">Create account</string>
+    <string name="register_subtitle">Join PawPoint in a few seconds</string>
+    <string name="register_success">Account created. Please login.</string>
+
+    <!-- Forgot / reset -->
+    <string name="forgot_title">Forgot password</string>
+    <string name="forgot_subtitle">Enter your email and we will send a recovery link</string>
+    <string name="btn_send_link">Send recovery link</string>
+    <string name="recovery_sent">Recovery link sent to %1$s (simulated)</string>
+    <string name="reset_title">Reset password</string>
+    <string name="reset_subtitle">Choose a new password for your account</string>
+    <string name="btn_reset">Reset password</string>
+    <string name="reset_success">Password updated. Please login.</string>
+
+    <!-- Validation -->
+    <string name="error_name">Enter your name (at least 2 characters)</string>
+    <string name="error_email">Enter a valid email address</string>
+    <string name="error_password_required">Enter your password</string>
+    <string name="error_password_rule">Use at least 6 characters with a letter and a number</string>
+    <string name="error_password_match">Passwords do not match</string>
+    <string name="error_invalid_credentials">Incorrect email or password</string>
+    <string name="error_email_taken">An account with this email already exists</string>
+    <string name="error_email_not_found">No account found with this email</string>
+    <string name="error_place_name">Enter a place name (at least 2 characters)</string>
+    <string name="error_place_address">Enter the address or area</string>
+    <string name="error_phone">Enter a valid phone number or leave it empty</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">PawPoint</string>
+    <string name="greeting">Hello, %1$s</string>
+    <string name="greeting_sub">What do you need for your pet today?</string>
+    <string name="module_vets">Vets</string>
+    <string name="module_vets_sub">Clinics and hospitals</string>
+    <string name="module_shops">Pet Shops</string>
+    <string name="module_shops_sub">Food and supplies</string>
+    <string name="module_shelters">Shelters</string>
+    <string name="module_shelters_sub">Adopt or help</string>
+    <string name="module_favourites">Favourites</string>
+    <string name="module_favourites_sub">Your saved places</string>
+    <string name="module_emergency">Emergency</string>
+    <string name="module_emergency_sub">24-hour vets</string>
+    <string name="module_profile">Profile</string>
+    <string name="module_profile_sub">Your account</string>
+    <string name="drawer_open">Open navigation drawer</string>
+    <string name="drawer_close">Close navigation drawer</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_profile">Profile</string>
+
+    <!-- Places -->
+    <string name="title_places">Places</string>
+    <string name="title_favourites">Favourites</string>
+    <string name="title_emergency">Emergency</string>
+    <string name="tab_vets">Vets</string>
+    <string name="tab_shops">Pet Shops</string>
+    <string name="tab_shelters">Shelters</string>
+    <string name="search_hint">Search by name or area</string>
+    <string name="sort_name">Sort by name</string>
+    <string name="sort_rating">Sort by rating</string>
+    <string name="add_place">Add place</string>
+    <string name="edit_place">Edit place</string>
+    <string name="hint_place_name">Place name</string>
+    <string name="hint_place_address">Address or area</string>
+    <string name="hint_place_phone">Phone (optional)</string>
+    <string name="hint_category">Category</string>
+    <string name="open_24_hours">Open 24 hours</string>
+    <string name="label_24h">24 hours</string>
+    <string name="call">Call</string>
+    <string name="directions">Directions</string>
+    <string name="add_favourite">Add to favourites</string>
+    <string name="remove_favourite">Remove from favourites</string>
+    <string name="empty_places">No places found</string>
+    <string name="empty_favourites">No favourites yet. Tap the three dots on a place and choose Add to favourites.</string>
+    <string name="delete_place_title">Delete place?</string>
+    <string name="delete_place_message">%1$s will be removed from the list.</string>
+    <string name="place_saved">Place saved</string>
+    <string name="place_deleted">Place deleted</string>
+    <string name="favourite_added">Added to favourites</string>
+    <string name="favourite_removed">Removed from favourites</string>
+    <string name="no_phone">No phone number saved for this place</string>
+    <string name="no_app_found">No app found to complete this action</string>
+    <string name="details_address">Address: %1$s</string>
+    <string name="details_phone">Phone: %1$s</string>
+    <string name="details_hours">Hours: %1$s</string>
+    <string name="details_rating">Rating: %1$s</string>
+    <string name="hours_24">Open 24 hours</string>
+    <string name="hours_regular">Regular hours</string>
+    <string name="close">Close</string>
+
+    <!-- Emergency -->
+    <string name="emergency_banner_title">Pet in danger?</string>
+    <string name="emergency_banner_text">Call a 24-hour vet right now. If the situation is life-threatening, do not wait.</string>
+    <string name="emergency_call_button">Call top-rated 24-hour vet</string>
+    <string name="emergency_none">No 24-hour vets saved yet</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_favourites">Saved places: %1$d</string>
+    <string name="logout_title">Logout?</string>
+    <string name="logout_message">You will need to login again.</string>
+
+    <string-array name="category_labels">
+        <item>Vet</item>
+        <item>Pet Shop</item>
+        <item>Shelter</item>
+    </string-array>
 </resources>
