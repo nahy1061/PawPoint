@@ -1,7 +1,7 @@
 package com.example.pawpoint.util;
 
 import android.content.Intent;
-import android.widget.Button;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -30,13 +30,13 @@ public class GoogleAuthHelper {
     }
 
     private final AppCompatActivity activity;
-    private final Button button;
+    private final View button;
     private final AuthRepository auth;
     private final OnSignedIn onSignedIn;
     private final ActivityResultLauncher<Intent> launcher;
     private GoogleSignInClient client;
 
-    public GoogleAuthHelper(AppCompatActivity activity, Button button, AuthRepository auth,
+    public GoogleAuthHelper(AppCompatActivity activity, View button, AuthRepository auth,
                             OnSignedIn onSignedIn) {
         this.activity = activity;
         this.button = button;

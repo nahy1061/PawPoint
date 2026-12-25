@@ -122,18 +122,39 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/btn_login" />
 
-        <androidx.appcompat.widget.AppCompatButton
+        <LinearLayout
             android:id="@+id/btn_google"
-            style="@style/PawPoint.Button.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:drawablePadding="10dp"
-            android:text="@string/btn_google"
-            app:drawableStartCompat="@drawable/ic_google_g"
+            android:background="@drawable/bg_btn_outlined"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="52dp"
+            android:orientation="horizontal"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tv_or" />
+            app:layout_constraintTop_toBottomOf="@id/tv_or">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_google_g" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="@font/fredoka"
+                android:text="@string/btn_google"
+                android:textColor="@color/pp_secondary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_no_account"

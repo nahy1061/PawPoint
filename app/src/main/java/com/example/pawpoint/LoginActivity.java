@@ -52,7 +52,7 @@ public class LoginActivity extends AppCompatActivity {
         findViewById(R.id.tv_forgot).setOnClickListener(v ->
                 startActivity(new Intent(this, ForgotPasswordActivity.class)));
         // Google Sign-In: same result as a normal login (session + open Home).
-        new GoogleAuthHelper(this, (Button) findViewById(R.id.btn_google), auth,
+        new GoogleAuthHelper(this, findViewById(R.id.btn_google), auth,
                 (uid, name, email) -> {
                     session.saveLogin(uid, name, email);
                     new AppPrefs(LoginActivity.this).setOnboardingDone(true);
