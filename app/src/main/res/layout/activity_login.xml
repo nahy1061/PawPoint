@@ -128,7 +128,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:drawablePadding="10dp"
             android:text="@string/btn_google"
+            app:drawableStartCompat="@drawable/ic_google_g"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tv_or" />
