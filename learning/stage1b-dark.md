@@ -1,5 +1,9 @@
 # Stage 1b learning notes: dark mode polish + white logo background
 
+> Update after review: the white logo tile and white launcher background were removed at the owner's
+> request. The original transparent logo images are used directly again. The dark-mode palette and
+> ink-colour fixes from this stage are kept. The white-tile notes below are only history.
+
 ## What this change did
 - Reworked `values-night/colors.xml` so dark-mode layers are clearly separated:
   background `#0B101F` < surface `#131B30` < mint surface `#17332F`.

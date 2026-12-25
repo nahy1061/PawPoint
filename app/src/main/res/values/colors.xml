@@ -41,6 +41,5 @@
     <color name="pp_error">#D94B4B</color>
     <color name="pp_info">#287FB5</color>
 
-    <!-- Always white in both themes so the blue in the logo stays visible -->
-    <color name="pp_icon_background">#FFFFFF</color>
+    <color name="pp_icon_background">#FFFDFA</color>
 </resources>

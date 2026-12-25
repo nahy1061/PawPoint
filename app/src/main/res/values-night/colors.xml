@@ -35,6 +35,5 @@
     <color name="pp_error">#E86A6A</color>
     <color name="pp_info">#5AA9DB</color>
 
-    <!-- Always white in both themes so the blue in the logo stays visible -->
-    <color name="pp_icon_background">#FFFFFF</color>
+    <color name="pp_icon_background">#0E1626</color>
 </resources>

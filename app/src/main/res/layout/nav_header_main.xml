@@ -10,9 +10,7 @@
     <ImageView
         android:layout_width="64dp"
         android:layout_height="64dp"
-        android:background="@drawable/bg_logo_white"
         android:contentDescription="@string/app_name"
-        android:padding="8dp"
         android:src="@drawable/logo_mark" />
 
     <TextView
