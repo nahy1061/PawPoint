@@ -3,13 +3,14 @@ Original identity. References are inspiration only.
 
 ## Colours
 primary #00B99A, primary-dark #008F7A, navy #102653, text #17243B, secondary text #667085, background #FFFDFA, surface #FFFFFF, mint #DDF4EE, border #E6EAE8.
-Colour rule: stay inside the green family for interactive elements. Teal (`pp_primary`) is for
+Colour rule: interactive elements stay inside the green family. Teal (`pp_primary`) is for
 active tabs/chips/primary buttons; white pills are inactive; soft mint (`pp_surface_mint` /
-`pp_mint_edge`) with `pp_mint_text` is for badges, category icons and card actions. Do not add a
-second strong cool hue (for example blue) next to the teal in Explore, because the two fight each
-other in light mode. Categories use icon + text label (Vet / Pet shop / Shelter) instead of
-different hues. The existing small peach accent on Home and warm star for ratings are separate
-from Explore and can stay. Error stays #D94B4B.
+`pp_mint_edge`) with `pp_mint_text` is for card actions and icons. Do not add a second strong
+cool hue (for example blue) next to the teal in Explore, because the two fight each other in
+light mode. Small tags may use gentle warm/green accents: Vet = mint, Pet shop = peach,
+Shelter = rose, 24 hours = honey, OSM = sage (Sample rows = peach). Each tag has a matching
+readable ink in `colors.xml` and `values-night/colors.xml`. The existing peach accent on Home
+and warm star for ratings are separate from Explore and can stay. Error stays #D94B4B.
 Map pins: vets teal + cross, shelters navy + house, shops peach + bag.
 Text on teal buttons is navy. Put colours in colors.xml, with a values-night set; drawables
 reference `@color/...` so light and dark switch together.

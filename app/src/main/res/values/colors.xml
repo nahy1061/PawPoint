@@ -27,8 +27,18 @@
     <color name="pp_peach">#FF9F6E</color>
     <color name="pp_peach_edge">#E27C4B</color>
     <color name="pp_peach_light">#FFE1D6</color>
+    <color name="pp_peach_text">#8A3F19</color>
     <!-- Readable green ink for text/icons on soft mint backgrounds -->
     <color name="pp_mint_text">#006B5C</color>
+
+    <!-- Soft tag colours (light mode). They only colour small badges;
+         interactive tabs, chips and buttons stay green. -->
+    <color name="pp_rose_soft">#FFE3EA</color>
+    <color name="pp_rose_text">#8C3652</color>
+    <color name="pp_sun_soft">#FFF0CF</color>
+    <color name="pp_sun_text">#75510A</color>
+    <color name="pp_sage_soft">#E8F0DF</color>
+    <color name="pp_sage_text">#476329</color>
 
     <!-- Home header gradient -->
     <color name="pp_header_start">#DDF4EE</color>

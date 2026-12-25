@@ -19,10 +19,11 @@
 - The old fictional sample places were removed in database version 4. No fake place, phone
   number or WhatsApp number is inserted anywhere. (Home's separate Stage 1 reminder, quick
   actions and tip still keep their "Sample" / "Needs vet review" labels.)
-- Explore stays inside the app's green family: teal active tabs/chips, white inactive pills,
-  soft mint badges/card actions with `pp_mint_text`, and category icons + labels. Each colour has
-  a light and a night value. (We first tried blue/peach/sun roles, then removed them because the
-  blue clashed with the green theme in light mode.)
+- Explore stays inside the app's green family for interactive controls: teal active tabs/chips,
+  white inactive pills, soft mint card actions with `pp_mint_text`. Small tags have gentle
+  accent colours: Vet mint, Pet shop peach, Shelter rose, 24 hours honey, OSM sage. (We first
+  tried strong blue/peach/sun roles, then removed them because the blue clashed with the green
+  theme in light mode; the soft tags came later and avoid blue completely.)
 - `postman/PawPoint-Overpass.postman_collection.json` lets you test the same Overpass requests in
   Postman. `.idea/` IDE files are no longer tracked by Git.
 
@@ -37,7 +38,7 @@
 | SQLite versioning and cleanup | `DBHelper.DB_VERSION = 4`, `onUpgrade` | New columns (`whatsapp`, `lat`, `lng`, `osm_id`, `city`) are added to existing phones without losing old rows. Upgrade step 4 removes old fictional sample places and their favourites, while keeping user-added and OSM rows. |
 | Green colour family + night mode | `res/values/colors.xml`, `res/values-night/colors.xml`, `bg_btn_primary`, `bg_pill_white`, `bg_chip`, `bg_icon_circle`, `bg_card_action_mint`, `pp_mint_text` | Staying inside one colour family looks calmer than mixing strong blue and green. Teal marks active controls, soft mint marks quiet surfaces; `pp_mint_text` keeps small text readable on mint. Drawables point at `@color/...`, so Android swaps light/night values automatically when the same colour name exists in both files. |
 | Active/inactive toggles | `ExploreFragment.styleToggle`, `updateTabStyles`, `updateChips` | A selected chip/tab uses the bright teal button (`bg_btn_primary`) with `pp_on_primary` text; an unselected one uses a white pill (`bg_pill_white`) with navy text. One small method styles all tabs and chips. |
-| Category styling | `PlaceAdapter.bindCategory` | The category picks the icon and text label (Vet / Pet shop / Shelter), while XML keeps the same mint circle/badge style. Information shows the category without adding more hues. |
+| Category and tag colours | `util/PlaceBadges`, `PlaceAdapter.bindCategory` is gone (now `PlaceBadges.bindCategory`) | The category picks both the icon/label and a soft tag colour: Vet = mint, Pet shop = peach, Shelter = rose. `bind24h` makes the 24-hour tag honey and `bindSource` makes OSM sage (Sample peach). Keeping the rules in one tiny helper means the list card and the Stage 4 map bottom card colour tags the same way. |
 | Honest contact actions | `GeoUtils.hasPhone`, `whatsappNumber`, `hasWhatsApp`; `PlaceAdapter`; `PlaceDetailsDialog` | OSM data often has no phone or WhatsApp. Pure helper methods decide what is usable; the card hides missing buttons, the popup hides matching items and details say "not listed". No number is invented, and the helper logic is unit tested. |
 | Local cache + TTL | `DBHelper.cacheOsmPlaces`, `AppPrefs` OSM sync keys, `SyncPolicy.shouldRefreshOsm`, `ExploreFragment` | A network list should still show something offline. Rows are matched by `osm_id` so refreshing updates them and keeps favourites. Refresh happens after 24 hours, on city change, or when the user taps Refresh/Retry. |
 | Loading / offline / error / empty states | `ExploreFragment`, `fragment_explore.xml`, `strings.xml` | Network calls can be slow or fail. The screen shows loading, an offline/error banner with Retry, an informational banner when a city has no OSM results, or an empty message. |
@@ -75,9 +76,10 @@
   Soft mint (`pp_surface_mint`, `pp_mint_edge`) is for badges, category icon circles and card
   action buttons (`bg_card_action_mint`). `pp_mint_text` is a darker green ink for small text on
   mint, so it is easier to read than bright teal on mint.
-- Category identity comes from the **icon and text badge** (Vet / Pet shop / Shelter), chosen in
-  `PlaceAdapter.bindCategory()`. The XML sets one mint style on `tv_category` and
-  `img_category`, so code only swaps the drawable and label, not colours.
+- Category identity came first from the **icon and text badge** (Vet / Pet shop / Shelter) inside
+  one mint style. A later follow-up added colour without bringing back the clash: `PlaceBadges`
+  gives each small tag a soft background + readable ink (mint for Vet, peach for Pet shop, rose
+  for Shelter, honey for 24 hours, sage for OSM). Tabs, chips and buttons are still green only.
 - `values/colors.xml` and `values-night/colors.xml` still define the same names with different
   values. Android picks the night file when dark mode is on, including when the user chooses
   Dark in Settings. All drawables use `@color/...`, so changing a colour token updates both the

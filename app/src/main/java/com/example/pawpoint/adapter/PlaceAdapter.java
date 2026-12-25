@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.pawpoint.R;
 import com.example.pawpoint.data.Place;
 import com.example.pawpoint.util.GeoUtils;
+import com.example.pawpoint.util.PlaceBadges;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,18 +104,11 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
             h.rating.setText(String.format(Locale.US, "%.1f", p.getRating()));
         }
         h.badge24.setVisibility(p.isOpen24() ? View.VISIBLE : View.GONE);
+        PlaceBadges.bind24h(h.badge24);
 
-        // Source badge: Sample for legacy rows, OSM for OpenStreetMap rows.
-        if (Place.SOURCE_SAMPLE.equals(p.getSource())) {
-            h.sample.setVisibility(View.VISIBLE);
-            h.sample.setText(R.string.label_sample);
-        } else if (Place.SOURCE_OSM.equals(p.getSource())) {
-            h.sample.setVisibility(View.VISIBLE);
-            h.sample.setText(R.string.label_osm);
-        } else {
-            h.sample.setVisibility(View.GONE);
-        }
-        bindCategory(h, p.getCategory());
+        // Soft coloured tags: Vet/Shop/Shelter, 24h, and OSM or Sample source.
+        PlaceBadges.bindSource(h.sample, p.getSource());
+        PlaceBadges.bindCategory(h.categoryBadge, h.category, p.getCategory());
 
         boolean favourite = p.isFavourite();
         h.favourite.setImageResource(favourite
@@ -195,20 +189,6 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
     @Override
     public int getItemCount() {
         return items.size();
-    }
-
-    /** The icon and text label show the category inside the same green style. */
-    private static void bindCategory(PlaceViewHolder h, String category) {
-        if (Place.SHOP.equals(category)) {
-            h.category.setImageResource(R.drawable.ic_store);
-            h.categoryBadge.setText(R.string.category_shop);
-        } else if (Place.SHELTER.equals(category)) {
-            h.category.setImageResource(R.drawable.ic_home);
-            h.categoryBadge.setText(R.string.category_shelter);
-        } else {
-            h.category.setImageResource(R.drawable.ic_vet);
-            h.categoryBadge.setText(R.string.category_vet);
-        }
     }
 
     static class PlaceViewHolder extends RecyclerView.ViewHolder {
