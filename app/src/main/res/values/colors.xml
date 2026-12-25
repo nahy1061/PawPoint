@@ -41,5 +41,6 @@
     <color name="pp_error">#D94B4B</color>
     <color name="pp_info">#287FB5</color>
 
-    <color name="pp_icon_background">#FFFDFA</color>
+    <!-- Always white in both themes for the launcher icon (owner's choice). -->
+    <color name="pp_icon_background">#FFFFFF</color>
 </resources>

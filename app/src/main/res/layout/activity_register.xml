@@ -117,22 +117,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/btn_register" />
-
-            <TextView
-                style="@style/PawPoint.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="16dp"
-                android:text="@string/or_divider" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_google"
-                style="@style/PawPoint.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/btn_google" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

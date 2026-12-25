@@ -49,6 +49,7 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Dark mode:** separate night palette (deep navy background, teal surfaces, `pp_on_primary` /
   `pp_on_peach` ink colours so buttons and banners keep contrast).
 - **Logos:** the original transparent logos are shown directly with no background tile, as designed.
+  The launcher icon keeps a white background in both themes.
 - **Settings** and **About** are now real screens instead of placeholder menu icons.
 - **Honest labels:** built-in directory rows show a "Sample" chip and sample details say they are
   not real places; opening hours are marked "user-reported".

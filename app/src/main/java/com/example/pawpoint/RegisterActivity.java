@@ -1,18 +1,13 @@
 package com.example.pawpoint;
 
-import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.AuthRepository;
-import com.example.pawpoint.util.GoogleAuthHelper;
-import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
 import com.example.pawpoint.util.Validators;
 import com.google.android.material.textfield.TextInputEditText;
@@ -52,15 +47,6 @@ public class RegisterActivity extends AppCompatActivity {
         etConfirm = findViewById(R.id.et_confirm);
 
         findViewById(R.id.btn_register).setOnClickListener(v -> attemptRegister());
-        // Google Sign-In creates the account on first use and logs in immediately.
-        new GoogleAuthHelper(this, (Button) findViewById(R.id.btn_google), auth,
-                (uid, name, email) -> {
-                    new SessionManager(this).saveLogin(uid, name, email);
-                    new AppPrefs(this).setOnboardingDone(true);
-                    Intent intent = new Intent(this, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                });
     }
 
     private void attemptRegister() {
