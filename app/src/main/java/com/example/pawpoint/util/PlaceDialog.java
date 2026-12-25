@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.example.pawpoint.R;
 import com.example.pawpoint.data.DBHelper;
 import com.example.pawpoint.data.Place;
+import com.example.pawpoint.data.repo.SyncRepository;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -97,13 +98,20 @@ public final class PlaceDialog {
             p.setOpen24(cbOpen24.isChecked());
             if (existing == null) {
                 p.setUserAdded(true);
+                p.setSource(Place.SOURCE_USER);
+                p.setOwnerUid(new SessionManager(context).getUid());
+                p.setUpdatedAt(System.currentTimeMillis());
                 db.insertPlace(p);
             } else {
+                // Stage 2: bump updatedAt so the sync knows this row changed.
+                p.setUpdatedAt(System.currentTimeMillis());
                 db.updatePlace(p);
             }
             Toast.makeText(context, R.string.place_saved, Toast.LENGTH_SHORT).show();
             dialog.dismiss();
             onSaved.run();
+            // Upload the change in the background when signed in.
+            SyncRepository.syncIfSignedIn(context);
         });
     }
 }

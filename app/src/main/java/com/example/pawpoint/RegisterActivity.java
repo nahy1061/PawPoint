@@ -7,11 +7,13 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-import com.example.pawpoint.data.DBHelper;
+import com.example.pawpoint.data.repo.AuthRepository;
 import com.example.pawpoint.util.UiUtils;
 import com.example.pawpoint.util.Validators;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+
+import java.util.Locale;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -23,7 +25,7 @@ public class RegisterActivity extends AppCompatActivity {
     private TextInputEditText etEmail;
     private TextInputEditText etPassword;
     private TextInputEditText etConfirm;
-    private DBHelper db;
+    private AuthRepository auth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,7 +35,7 @@ public class RegisterActivity extends AppCompatActivity {
         UiUtils.applyInsets(findViewById(R.id.root));
         UiUtils.setupBackToolbar(this, (Toolbar) findViewById(R.id.toolbar), R.string.register_title);
 
-        db = DBHelper.getInstance(this);
+        auth = new AuthRepository(this);
 
         tilName = findViewById(R.id.til_name);
         tilEmail = findViewById(R.id.til_email);
@@ -54,7 +56,7 @@ public class RegisterActivity extends AppCompatActivity {
         tilConfirm.setError(null);
 
         String name = UiUtils.text(etName);
-        String email = UiUtils.text(etEmail);
+        String email = UiUtils.text(etEmail).toLowerCase(Locale.ROOT);
         String password = UiUtils.rawText(etPassword);
         String confirm = UiUtils.rawText(etConfirm);
 
@@ -79,14 +81,32 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        if (db.emailExists(email)) {
-            tilEmail.setError(getString(R.string.error_email_taken));
-            return;
-        }
+        // Firebase Auth creates the account and Firestore stores users/{uid}.
+        auth.register(name, email, password, new AuthRepository.AuthCallback() {
+            @Override
+            public void onSuccess(String uid, String registeredName) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(RegisterActivity.this, R.string.register_success, Toast.LENGTH_SHORT).show();
+                finish(); // back to Login
+            }
 
-        if (db.registerUser(name, email, password)) {
-            Toast.makeText(this, R.string.register_success, Toast.LENGTH_SHORT).show();
-            finish(); // back to Login
-        }
+            @Override
+            public void onError(String message, String code) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if ("ERROR_EMAIL_ALREADY_IN_USE".equals(code)) {
+                    tilEmail.setError(message);
+                } else if ("ERROR_WEAK_PASSWORD".equals(code)) {
+                    tilPassword.setError(message);
+                } else if ("ERROR_INVALID_EMAIL".equals(code)) {
+                    tilEmail.setError(message);
+                } else {
+                    Toast.makeText(RegisterActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 }

@@ -9,16 +9,17 @@ Package: `com.example.pawpoint` | minSdk 24 | targetSdk 36
 | Splash (logo, then Login) | `SplashActivity` | ConstraintLayout |
 | Login | `LoginActivity` | ConstraintLayout |
 | Register (name, email, password, confirm) | `RegisterActivity` | LinearLayout |
-| Forgot password (simulated recovery) | `ForgotPasswordActivity` | LinearLayout |
-| Reset password (new + confirm) | `ResetPasswordActivity` | LinearLayout |
+| Forgot password (Firebase emailed reset link) | `ForgotPasswordActivity` | LinearLayout |
 | Dashboard (module cards) | `MainActivity` | GridLayout (2 columns) |
 | Profile + Logout | `ProfileActivity` | LinearLayout |
 
 - Input validation: `util/Validators.java` (name, email, password rules, confirm match, phone).
-- Accounts are stored locally in SQLite (passwords are stored as SHA-256 hashes, no backend).
+- Accounts use Firebase Authentication (email + password). Reset emails are sent by Firebase; there is no in-app reset screen any more.
+- Firebase error codes are turned into friendly messages by `util/AuthErrorMapper.java`.
+- Register creates the account and a `users/{uid}` profile, then signs out so the user logs in from the Login screen.
 - Resources: `strings.xml`, default colours in `values/colors.xml` and night-mode colours in `values-night/colors.xml`.
 - Navigation uses explicit Intents between Activities.
-- Demo account: `demo@pawpoint.com` / `Demo@123`
+- There is no built-in demo account. Create one with Register (or add a user in the Firebase console).
 
 ## Assignment 3: adapters, data, menus and navigation
 - **Adapter:** `adapter/PlaceAdapter.java` (custom RecyclerView adapter).
@@ -32,7 +33,7 @@ Package: `com.example.pawpoint` | minSdk 24 | targetSdk 36
 
 ## Navigation flow
 Splash -> Login -> Home (bottom tabs) -> Vets / Pet Shops / Shelters (tabs), Favourites, Emergency, Profile.
-Login -> Register, Login -> Forgot password -> Reset password -> Login.
+Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> back to Login.
 
 ## Redesign (Stage 1): shell, Home and design system
 - **Bottom navigation:** 5 tabs on `MainActivity` - Home, Explore, Guide, My Pets, Community.
@@ -51,20 +52,45 @@ Login -> Register, Login -> Forgot password -> Reset password -> Login.
 - **Honest labels:** built-in directory rows show a "Sample" chip and sample details say they are
   not real places; opening hours are marked "user-reported".
 
+## Stage 2: Firebase Auth, SQLite, SharedPreferences, sync and security rules
+- **Firebase Auth:** email/password login, register and emailed password reset. Session
+  (`SessionManager`) stores uid, name and email. After login `MainActivity` opens.
+- **SharedPreferences (`data/local/AppPrefs`):** city, saved place filters, onboarding flag and
+  theme (System / Light / Dark). Theme is applied in `PawPointApp` before any screen is created.
+- **SQLite v2 (`DBHelper`):** places gained `cloudId`, `updatedAt`, `ownerUid`, `source`; new tables
+  `favourites`, `pets`, `reminders`, `expenses`, `checklist`. Version 1 databases are migrated on
+  upgrade (the old local `users` table is dropped). There is no sample/demo account in SQLite.
+- **Sync (`data/repo/SyncRepository`, `util/SyncPolicy`):** signed-in users get a `users/{uid}`
+  profile and their own user-added places pushed/pulled from Firestore. Missing or newer remote
+  rows update the phone; newer local edits are uploaded; sample rows never leave the phone.
+  Merge rule is last write wins on `updatedAt` (`SyncPolicy` is pure Java and unit tested).
+- **Security rules (`firestore.rules`):** deny by default; users own their profile, pets,
+  reminders and expenses; places/prices are signed-in read with creator-owned writes; posts,
+  comments, likes and reports have one like and one report per user, counter changes of ±1 tied to
+  the matching document, and a post hides at 3 reports. `vetVerified` can only be set in the
+  Firebase console. Remember to publish these rules in the Firebase console.
+- **Tests:** `util/SyncPolicyTest` covers sync merge rules, place sync eligibility and auth error
+  code mapping.
+
 ## Project structure
 ```
 com.example.pawpoint
-  SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
-  ResetPasswordActivity, MainActivity (bottom tabs + drawer), ProfileActivity,
-  PlacesActivity, FavouritesActivity, EmergencyActivity, SettingsActivity, AboutActivity
+  PawPointApp, SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
+  MainActivity (bottom tabs + drawer), ProfileActivity, PlacesActivity, FavouritesActivity,
+  EmergencyActivity, SettingsActivity, AboutActivity
   adapter/PlaceAdapter
   data/DBHelper, data/Place
+  data/local/AppPrefs
+  data/repo/AuthRepository, data/repo/SyncRepository
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
-  util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog
+  util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, AuthErrorMapper, SyncPolicy
 ```
 
 ## Note on data
 The 15 places in the database are fictional sample data (names and phone numbers) used only for demonstration.
+Sample rows are stored locally and are never uploaded to Firestore.
+Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never commit it.
 
-## Planned (Assignment 4)
-Cloud sync, web service + Postman testing, WebView, map, reminders/notifications, OCR.
+## Planned (next stages)
+`docs/STAGES.md` holds the stage list (explore already exists; next: map, directory features,
+image/text tools, pets, reminders, community and prices).

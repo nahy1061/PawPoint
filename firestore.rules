@@ -1,0 +1,251 @@
+rules_version = '2';
+
+// PawPoint Firestore security rules (Stage 2).
+// Deny by default. Nothing here is test mode.
+// NOTE: the Firebase console (owner) bypasses these rules, so staff-only flags
+// such as vetVerified must only be set there, never from the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSameUser(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isTimestampOrNumber(value) {
+      return value is timestamp || value is number;
+    }
+
+    function noVetVerified(data) {
+      return !('vetVerified' in data) || data.vetVerified == false;
+    }
+
+    // ---------------------------------------------------------------
+    // users/{uid} and private subcollections (owner only)
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      function validProfile(data) {
+        return data.keys().hasAll(['name', 'email', 'updatedAt'])
+          && data.name is string && data.name.size() <= 80
+          && data.email is string && data.email.size() <= 120
+          && data.updatedAt is number;
+      }
+
+      allow read: if isSameUser(uid);
+      allow create: if isSameUser(uid) && validProfile(request.resource.data);
+      allow update: if isSameUser(uid)
+        && validProfile(request.resource.data)
+        // The account email stays tied to the Auth user; block swapping it to someone else.
+        && request.resource.data.email == resource.data.email;
+      deny delete;
+
+      match /pets/{docId} {
+        allow read, create, update: if isSameUser(uid);
+        allow delete: if isSameUser(uid);
+      }
+      match /reminders/{docId} {
+        allow read, create, update: if isSameUser(uid);
+        allow delete: if isSameUser(uid);
+      }
+      match /expenses/{docId} {
+        allow read, create, update: if isSameUser(uid);
+        allow delete: if isSameUser(uid);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // places/{placeId}: signed-in read; creator owns edits/deletes.
+    // Client rows must be user submissions with ownerUid = auth uid.
+    // vetVerified is console-only. Sample rows never leave the phone.
+    // ---------------------------------------------------------------
+    match /places/{placeId} {
+      function validPlace(data) {
+        return data.keys().hasAll(['name', 'category', 'address', 'phone',
+              'is24h', 'rating', 'source', 'ownerUid', 'updatedAt'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.category is string && data.category.size() > 0
+          && data.address is string
+          && data.phone is string
+          && data.is24h is bool
+          && data.rating is number
+          && data.source == 'user'
+          && data.updatedAt is number
+          && noVetVerified(data);
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validPlace(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && validPlace(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------------
+    // prices/{priceId}: signed-in read; creator owns edits/deletes.
+    // (Client code arrives in Stage 7; shape kept small and owner-checked.)
+    // ---------------------------------------------------------------
+    match /prices/{priceId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && noVetVerified(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && noVetVerified(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------------
+    // Community: posts, comments, likes, reports (used from Stage 7;
+    // rules are in place now so we never run in test mode).
+    // Post fields: authorUid, username, text, likeCount, commentCount,
+    // reportCount, hidden, createdAt.
+    // ---------------------------------------------------------------
+    match /posts/{postId} {
+      function postUnchangedExceptCounts(before, after) {
+        return before.authorUid == after.authorUid
+          && before.username == after.username
+          && before.text == after.text
+          && before.createdAt == after.createdAt;
+      }
+
+      function isAuthorEdit(before, after) {
+        return before.authorUid == request.auth.uid
+          && after.text is string && after.text.size() > 0 && after.text.size() <= 1000
+          && before.likeCount == after.likeCount
+          && before.commentCount == after.commentCount
+          && before.reportCount == after.reportCount
+          && before.hidden == after.hidden;
+      }
+
+      function likeDocPath() {
+        return /databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid);
+      }
+
+      function reportDocPath() {
+        return /databases/$(database)/documents/posts/$(postId)/reports/$(request.auth.uid);
+      }
+
+      function likeDelta(before, after) {
+        return before.likeCount + 1 == after.likeCount
+            && !exists(likeDocPath()) && existsAfter(likeDocPath())
+          || before.likeCount - 1 == after.likeCount
+            && exists(likeDocPath()) && !existsAfter(likeDocPath());
+      }
+
+      function reportDelta(before, after) {
+        return before.reportCount + 1 == after.reportCount
+            && !exists(reportDocPath()) && existsAfter(reportDocPath())
+            && (after.reportCount < 3 || after.hidden == true);
+      }
+
+      function commentDelta(before, after) {
+        return before.commentCount + 1 == after.commentCount
+          || before.commentCount - 1 == after.commentCount;
+      }
+
+      allow read: if isSignedIn()
+        && (resource.data.get('hidden', false) == false
+            || resource.data.authorUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.username is string
+        && request.resource.data.username.size() > 0
+        && request.resource.data.username.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.likeCount == 0
+        && request.resource.data.commentCount == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.hidden == false
+        && noVetVerified(request.resource.data);
+
+      allow update: if isSignedIn() && (
+        // Author edits their own text; counters and hidden cannot be changed directly.
+        isAuthorEdit(resource.data, request.resource.data)
+        // Or a counter changes by exactly 1 in the same transaction/batch as
+        // the matching like/report/comment document.
+        || (postUnchangedExceptCounts(resource.data, request.resource.data)
+            && resource.data.hidden == request.resource.data.hidden
+            && likeDelta(resource.data, request.resource.data))
+        || (postUnchangedExceptCounts(resource.data, request.resource.data)
+            && (request.resource.data.hidden == resource.data.hidden
+                || request.resource.data.hidden == true)
+            && reportDelta(resource.data, request.resource.data))
+        || (postUnchangedExceptCounts(resource.data, request.resource.data)
+            && resource.data.hidden == request.resource.data.hidden
+            && commentDelta(resource.data, request.resource.data))
+      );
+
+      allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+
+      // One like per user: document id is the user's uid.
+      match /likes/{uid} {
+        allow read: if isSignedIn();
+        allow create: if isSameUser(uid)
+          && request.resource.data.uid == request.auth.uid
+          && isTimestampOrNumber(request.resource.data.createdAt)
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.likeCount
+             == get(/databases/$(database)/documents/posts/$(postId)).data.likeCount + 1;
+        allow delete: if isSameUser(uid)
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.likeCount
+             == get(/databases/$(database)/documents/posts/$(postId)).data.likeCount - 1;
+        deny update;
+      }
+
+      // One report per user. 3 reports hide the post until the owner reviews it.
+      match /reports/{uid} {
+        allow read: if isSignedIn();
+        allow create: if isSameUser(uid)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() > 0
+          && request.resource.data.reason.size() <= 500
+          && isTimestampOrNumber(request.resource.data.createdAt)
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.reportCount
+             == get(/databases/$(database)/documents/posts/$(postId)).data.reportCount + 1
+          && (getAfter(/databases/$(database)/documents/posts/$(postId)).data.reportCount < 3
+              || getAfter(/databases/$(database)/documents/posts/$(postId)).data.hidden == true);
+        // Users cannot delete or edit reports; the owner reviews them in the console.
+        deny update, delete;
+      }
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.username is string
+          && request.resource.data.username.size() > 0
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && isTimestampOrNumber(request.resource.data.createdAt)
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.commentCount
+             == get(/databases/$(database)/documents/posts/$(postId)).data.commentCount + 1;
+        allow update: if isSameUser(resource.data.authorUid)
+          && request.resource.data.authorUid == resource.data.authorUid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
+        allow delete: if isSameUser(resource.data.authorUid)
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.commentCount
+             == get(/databases/$(database)/documents/posts/$(postId)).data.commentCount - 1;
+      }
+    }
+
+    // Explicit catch-all: anything not matched above stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

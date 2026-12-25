@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.pawpoint.LoginActivity;
 import com.example.pawpoint.R;
+import com.example.pawpoint.data.repo.AuthRepository;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -63,6 +64,8 @@ public final class UiUtils {
                 .setMessage(R.string.logout_message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.logout, (d, which) -> {
+                    // Sign out of Firebase Auth too, then clear the local session cache.
+                    new AuthRepository(activity).signOut();
                     new SessionManager(activity).logout();
                     Intent i = new Intent(activity, LoginActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

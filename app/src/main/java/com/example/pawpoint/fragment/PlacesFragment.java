@@ -23,6 +23,8 @@ import com.example.pawpoint.R;
 import com.example.pawpoint.adapter.PlaceAdapter;
 import com.example.pawpoint.data.DBHelper;
 import com.example.pawpoint.data.Place;
+import com.example.pawpoint.data.local.AppPrefs;
+import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.util.PlaceActions;
 import com.example.pawpoint.util.PlaceDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -70,6 +72,10 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         super.onViewCreated(view, savedInstanceState);
         db = DBHelper.getInstance(requireContext());
 
+        // Restore the last sort choice from SharedPreferences (Stage 2).
+        String savedSort = new AppPrefs(requireContext()).getSavedFilters();
+        sortBy = DBHelper.SORT_RATING.equals(savedSort) ? DBHelper.SORT_RATING : DBHelper.SORT_NAME;
+
         emptyState = view.findViewById(R.id.empty_state);
         TextView emptyText = view.findViewById(R.id.tv_empty);
         emptyText.setText(DBHelper.FILTER_FAVOURITES.equals(filter)
@@ -116,10 +122,12 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
                 int id = item.getItemId();
                 if (id == R.id.action_sort_name) {
                     sortBy = DBHelper.SORT_NAME;
+                    new AppPrefs(requireContext()).setSavedFilters(sortBy);
                     load();
                     return true;
                 } else if (id == R.id.action_sort_rating) {
                     sortBy = DBHelper.SORT_RATING;
+                    new AppPrefs(requireContext()).setSavedFilters(sortBy);
                     load();
                     return true;
                 } else if (id == R.id.action_add_place) {
@@ -186,6 +194,8 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (d, which) -> {
                     db.deletePlace(p.getId());
+                    // Also remove the owner's cloud copy, if there is one.
+                    SyncRepository.deleteRemotePlace(requireContext(), p);
                     Toast.makeText(requireContext(), R.string.place_deleted, Toast.LENGTH_SHORT).show();
                     load();
                 })

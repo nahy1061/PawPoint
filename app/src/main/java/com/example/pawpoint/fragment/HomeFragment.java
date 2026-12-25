@@ -16,6 +16,7 @@ import com.example.pawpoint.MainActivity;
 import com.example.pawpoint.PlacesActivity;
 import com.example.pawpoint.ProfileActivity;
 import com.example.pawpoint.R;
+import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.util.SessionManager;
 
 /**
@@ -23,6 +24,8 @@ import com.example.pawpoint.util.SessionManager;
  * 2x2 quick actions and tip of the day. Sample data is labelled "Sample".
  */
 public class HomeFragment extends Fragment {
+
+    private TextView tvCity;
 
     @Nullable
     @Override
@@ -38,6 +41,7 @@ public class HomeFragment extends Fragment {
 
         ((TextView) view.findViewById(R.id.tv_greeting))
                 .setText(getString(R.string.home_greeting, firstName(session.getName())));
+        tvCity = view.findViewById(R.id.tv_city);
 
         MainActivity main = (MainActivity) requireActivity();
 
@@ -67,6 +71,15 @@ public class HomeFragment extends Fragment {
                 main.selectTab(R.id.nav_explore));
         view.findViewById(R.id.card_adopt).setOnClickListener(v ->
                 main.selectTab(R.id.nav_guide));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // City can be changed in Settings, so refresh it every time Home is shown.
+        if (tvCity != null) {
+            tvCity.setText(new AppPrefs(requireContext()).getCity());
+        }
     }
 
     /** "Demo User" becomes "Demo" for a friendly greeting. */

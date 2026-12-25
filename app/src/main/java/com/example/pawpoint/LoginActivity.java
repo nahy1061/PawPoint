@@ -2,11 +2,14 @@ package com.example.pawpoint;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.pawpoint.data.DBHelper;
+import com.example.pawpoint.data.local.AppPrefs;
+import com.example.pawpoint.data.repo.AuthRepository;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
 import com.example.pawpoint.util.Validators;
@@ -21,7 +24,8 @@ public class LoginActivity extends AppCompatActivity {
     private TextInputLayout tilPassword;
     private TextInputEditText etEmail;
     private TextInputEditText etPassword;
-    private DBHelper db;
+    private Button btnLogin;
+    private AuthRepository auth;
     private SessionManager session;
 
     @Override
@@ -31,7 +35,7 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(R.layout.activity_login);
         UiUtils.applyInsets(findViewById(R.id.root));
 
-        db = DBHelper.getInstance(this);
+        auth = new AuthRepository(this);
         session = new SessionManager(this);
 
         tilEmail = findViewById(R.id.til_email);
@@ -39,7 +43,7 @@ public class LoginActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.et_email);
         etPassword = findViewById(R.id.et_password);
 
-        android.widget.Button btnLogin = findViewById(R.id.btn_login);
+        btnLogin = findViewById(R.id.btn_login);
         btnLogin.setOnClickListener(v -> attemptLogin());
 
         findViewById(R.id.tv_register).setOnClickListener(v ->
@@ -52,7 +56,7 @@ public class LoginActivity extends AppCompatActivity {
         tilEmail.setError(null);
         tilPassword.setError(null);
 
-        String email = UiUtils.text(etEmail);
+        String email = UiUtils.text(etEmail).toLowerCase(Locale.ROOT);
         String password = UiUtils.rawText(etPassword);
 
         boolean ok = true;
@@ -68,15 +72,30 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        String name = db.checkLogin(email, password);
-        if (name == null) {
-            tilPassword.setError(getString(R.string.error_invalid_credentials));
-            return;
-        }
+        // Firebase Auth (Stage 2). Disable the button while the request is running.
+        btnLogin.setEnabled(false);
+        auth.signIn(email, password, new AuthRepository.AuthCallback() {
+            @Override
+            public void onSuccess(String uid, String name) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                btnLogin.setEnabled(true);
+                session.saveLogin(uid, name, email);
+                new AppPrefs(LoginActivity.this).setOnboardingDone(true);
+                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+            }
 
-        session.saveLogin(name, email.toLowerCase(Locale.ROOT));
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+            @Override
+            public void onError(String message, String code) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                btnLogin.setEnabled(true);
+                Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 }

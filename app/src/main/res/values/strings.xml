@@ -17,27 +17,21 @@
     <string name="hint_password">Password</string>
     <string name="hint_name">Full name</string>
     <string name="hint_confirm_password">Confirm password</string>
-    <string name="hint_new_password">New password</string>
     <string name="btn_login">Login</string>
     <string name="btn_register">Register</string>
     <string name="forgot_password">Forgot password?</string>
     <string name="no_account">New to PawPoint?</string>
-    <string name="login_demo_hint">Demo account: demo@pawpoint.com / Demo@123</string>
 
     <!-- Register -->
     <string name="register_title">Create account</string>
     <string name="register_subtitle">Join PawPoint in a few seconds</string>
     <string name="register_success">Account created. Please login.</string>
 
-    <!-- Forgot / reset -->
+    <!-- Forgot password (emailed reset link) -->
     <string name="forgot_title">Forgot password</string>
-    <string name="forgot_subtitle">Enter your email and we will send a recovery link</string>
+    <string name="forgot_subtitle">Enter your email and we will send you a reset link</string>
     <string name="btn_send_link">Send recovery link</string>
-    <string name="recovery_sent">Recovery link sent to %1$s (simulated)</string>
-    <string name="reset_title">Reset password</string>
-    <string name="reset_subtitle">Choose a new password for your account</string>
-    <string name="btn_reset">Reset password</string>
-    <string name="reset_success">Password updated. Please login.</string>
+    <string name="recovery_sent">If an account exists for %1$s, a reset link has been emailed.</string>
 
     <!-- Validation -->
     <string name="error_name">Enter your name (at least 2 characters)</string>
@@ -48,6 +42,13 @@
     <string name="error_invalid_credentials">Incorrect email or password</string>
     <string name="error_email_taken">An account with this email already exists</string>
     <string name="error_email_not_found">No account found with this email</string>
+    <!-- Firebase Auth / Firestore errors (Stage 2) -->
+    <string name="error_network">No internet connection. Check your connection and try again.</string>
+    <string name="error_permission_denied">Firebase refused this action. Check your Firestore security rules.</string>
+    <string name="error_auth_too_many">Too many attempts. Please wait a moment and try again.</string>
+    <string name="error_auth_disabled">This account has been disabled.</string>
+    <string name="error_auth_provider_disabled">Email/password login is not enabled in Firebase. Turn it on in the Firebase console.</string>
+    <string name="error_auth_generic">Something went wrong. Please try again.</string>
     <string name="error_place_name">Enter a place name (at least 2 characters)</string>
     <string name="error_place_address">Enter the address or area</string>
     <string name="error_phone">Enter a valid phone number or leave it empty</string>
@@ -153,8 +154,16 @@
     <string name="open_places_directory">Open place directory</string>
 
     <!-- Settings -->
-    <string name="settings_shell_title">Settings</string>
-    <string name="settings_shell_message">City, saved filters, theme and notification preferences will appear here in a later stage.</string>
+    <string name="settings_city_label">Your city</string>
+    <string name="settings_city_hint">City</string>
+    <string name="settings_city_helper">Shown on Home and used for nearby places later.</string>
+    <string name="settings_theme_label">Appearance</string>
+    <string name="settings_theme_system">Same as my phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_save">Save changes</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="error_city">Enter your city (at least 2 characters)</string>
 
     <!-- About -->
     <string name="about_tagline">Find care for every paw</string>

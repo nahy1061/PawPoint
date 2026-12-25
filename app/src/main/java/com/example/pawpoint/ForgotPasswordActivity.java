@@ -1,6 +1,5 @@
 package com.example.pawpoint;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -8,18 +7,20 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-import com.example.pawpoint.data.DBHelper;
+import com.example.pawpoint.data.repo.AuthRepository;
 import com.example.pawpoint.util.UiUtils;
 import com.example.pawpoint.util.Validators;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-/** Simulated password recovery: checks the email exists, then opens the reset screen. */
+import java.util.Locale;
+
+/** Sends a real password reset email through Firebase Auth. */
 public class ForgotPasswordActivity extends AppCompatActivity {
 
     private TextInputLayout tilEmail;
     private TextInputEditText etEmail;
-    private DBHelper db;
+    private AuthRepository auth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,7 +30,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         UiUtils.applyInsets(findViewById(R.id.root));
         UiUtils.setupBackToolbar(this, (Toolbar) findViewById(R.id.toolbar), R.string.forgot_title);
 
-        db = DBHelper.getInstance(this);
+        auth = new AuthRepository(this);
         tilEmail = findViewById(R.id.til_email);
         etEmail = findViewById(R.id.et_email);
 
@@ -38,21 +39,36 @@ public class ForgotPasswordActivity extends AppCompatActivity {
 
     private void sendLink() {
         tilEmail.setError(null);
-        String email = UiUtils.text(etEmail);
+        String email = UiUtils.text(etEmail).toLowerCase(Locale.ROOT);
 
         if (!Validators.isValidEmail(email)) {
             tilEmail.setError(getString(R.string.error_email));
             return;
         }
-        if (!db.emailExists(email)) {
-            tilEmail.setError(getString(R.string.error_email_not_found));
-            return;
-        }
 
-        Toast.makeText(this, getString(R.string.recovery_sent, email), Toast.LENGTH_LONG).show();
-        Intent intent = new Intent(this, ResetPasswordActivity.class);
-        intent.putExtra(ResetPasswordActivity.EXTRA_EMAIL, email);
-        startActivity(intent);
-        finish();
+        auth.sendPasswordReset(email, new AuthRepository.SimpleCallback() {
+            @Override
+            public void onDone() {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                // The same message is shown whether or not the email exists.
+                Toast.makeText(ForgotPasswordActivity.this,
+                        getString(R.string.recovery_sent, email), Toast.LENGTH_LONG).show();
+                finish();
+            }
+
+            @Override
+            public void onError(String message, String code) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if ("ERROR_USER_NOT_FOUND".equals(code)) {
+                    tilEmail.setError(message);
+                } else {
+                    Toast.makeText(ForgotPasswordActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 }

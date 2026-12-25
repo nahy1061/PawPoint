@@ -6,21 +6,20 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Local SQLite data source (A3).
- * Tables: users (login/register/reset) and places (vets, shops, shelters).
+ * Local SQLite data source.
+ * Stage 1 (A3): places (vets, shops, shelters).
+ * Stage 2: sync columns on every syncable row (cloud id, updatedAt, ownerUid, source),
+ * a favourites table, and empty tables ready for pets, reminders, expenses and checklist.
+ * Accounts moved to Firebase Auth, so the old local users table is removed in version 2.
  */
 public class DBHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "pawpoint.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     // Special filters used by the places screens (besides the real categories)
     public static final String FILTER_FAVOURITES = "Favourites";
@@ -29,8 +28,18 @@ public class DBHelper extends SQLiteOpenHelper {
     public static final String SORT_NAME = "name";
     public static final String SORT_RATING = "rating";
 
-    private static final String T_USERS = "users";
     private static final String T_PLACES = "places";
+    private static final String T_FAVOURITES = "favourites";
+    private static final String T_PETS = "pets";
+    private static final String T_REMINDERS = "reminders";
+    private static final String T_EXPENSES = "expenses";
+    private static final String T_CHECKLIST = "checklist";
+
+    /** Column list shared by every place query so the cursor mapping stays in one place. */
+    private static final String PLACE_COLUMNS =
+            "p.id, p.name, p.category, p.address, p.phone, p.open24, p.rating, "
+                    + "EXISTS(SELECT 1 FROM " + T_FAVOURITES + " f WHERE f.place_id = p.id), "
+                    + "p.user_added, p.cloud_id, p.updated_at, p.owner_uid, p.source";
 
     private static DBHelper instance;
 
@@ -47,12 +56,6 @@ public class DBHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE " + T_USERS + " ("
-                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                + "name TEXT NOT NULL, "
-                + "email TEXT NOT NULL UNIQUE, "
-                + "password_hash TEXT NOT NULL)");
-
         db.execSQL("CREATE TABLE " + T_PLACES + " ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + "name TEXT NOT NULL, "
@@ -61,72 +64,81 @@ public class DBHelper extends SQLiteOpenHelper {
                 + "phone TEXT, "
                 + "open24 INTEGER NOT NULL DEFAULT 0, "
                 + "rating REAL NOT NULL DEFAULT 0, "
-                + "favourite INTEGER NOT NULL DEFAULT 0, "
-                + "user_added INTEGER NOT NULL DEFAULT 0)");
+                + "user_added INTEGER NOT NULL DEFAULT 0, "
+                + "cloud_id TEXT, "
+                + "updated_at INTEGER NOT NULL DEFAULT 0, "
+                + "owner_uid TEXT, "
+                + "source TEXT NOT NULL DEFAULT '" + Place.SOURCE_SAMPLE + "')");
 
-        seedDemoUser(db);
+        createStage2Tables(db);
         seedPlaces(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + T_PLACES);
-        db.execSQL("DROP TABLE IF EXISTS " + T_USERS);
-        onCreate(db);
-    }
+        if (oldVersion < 2) {
+            // Accounts are now in Firebase Auth.
+            db.execSQL("DROP TABLE IF EXISTS users");
 
-    // ------------------------------------------------------------------ users
+            // Keep existing places, add the sync columns.
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN cloud_id TEXT");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN owner_uid TEXT");
+            db.execSQL("ALTER TABLE " + T_PLACES + " ADD COLUMN source TEXT NOT NULL DEFAULT '"
+                    + Place.SOURCE_SAMPLE + "'");
+            db.execSQL("UPDATE " + T_PLACES + " SET source = '" + Place.SOURCE_USER
+                    + "' WHERE user_added = 1");
 
-    public boolean registerUser(String name, String email, String password) {
-        String e = normalise(email);
-        ContentValues v = new ContentValues();
-        v.put("name", name.trim());
-        v.put("email", e);
-        v.put("password_hash", hash(e, password));
-        return getWritableDatabase().insert(T_USERS, null, v) != -1;
-    }
-
-    public boolean emailExists(String email) {
-        try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT 1 FROM " + T_USERS + " WHERE email = ?", new String[]{normalise(email)})) {
-            return c.moveToFirst();
+            createStage2Tables(db);
+            // Copy old favourite flags into the new favourites table (column kept for old data).
+            db.execSQL("INSERT OR IGNORE INTO " + T_FAVOURITES + " (place_id, updated_at) "
+                    + "SELECT id, 0 FROM " + T_PLACES + " WHERE favourite = 1");
         }
     }
 
-    /** Returns the user's name if the credentials are correct, otherwise null. */
-    public String checkLogin(String email, String password) {
-        String e = normalise(email);
-        try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT name FROM " + T_USERS + " WHERE email = ? AND password_hash = ?",
-                new String[]{e, hash(e, password)})) {
-            return c.moveToFirst() ? c.getString(0) : null;
-        }
-    }
+    /** Tables added in Stage 2. Each syncable row carries cloud id + updatedAt (+ owner). */
+    private void createStage2Tables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + T_FAVOURITES + " ("
+                + "place_id INTEGER PRIMARY KEY, "
+                + "cloud_id TEXT, "
+                + "updated_at INTEGER NOT NULL DEFAULT 0)");
 
-    public boolean updatePassword(String email, String newPassword) {
-        String e = normalise(email);
-        ContentValues v = new ContentValues();
-        v.put("password_hash", hash(e, newPassword));
-        return getWritableDatabase().update(T_USERS, v, "email = ?", new String[]{e}) > 0;
-    }
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + T_PETS + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "cloud_id TEXT, "
+                + "name TEXT NOT NULL, "
+                + "type TEXT, "
+                + "breed TEXT, "
+                + "birth_date TEXT, "
+                + "photo_uri TEXT, "
+                + "owner_uid TEXT, "
+                + "updated_at INTEGER NOT NULL DEFAULT 0)");
 
-    private static String normalise(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + T_REMINDERS + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "cloud_id TEXT, "
+                + "pet_id INTEGER, "
+                + "title TEXT NOT NULL, "
+                + "due_date INTEGER, "
+                + "repeat_days TEXT, "
+                + "done INTEGER NOT NULL DEFAULT 0, "
+                + "owner_uid TEXT, "
+                + "updated_at INTEGER NOT NULL DEFAULT 0)");
 
-    /** SHA-256 of "email:password" so plain passwords are never stored. (Coursework level security.) */
-    private static String hash(String email, String password) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = md.digest((email + ":" + password).getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : bytes) {
-                sb.append(String.format(Locale.ROOT, "%02x", b));
-            }
-            return sb.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + T_EXPENSES + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "cloud_id TEXT, "
+                + "pet_id INTEGER, "
+                + "label TEXT, "
+                + "amount REAL NOT NULL DEFAULT 0, "
+                + "date INTEGER, "
+                + "owner_uid TEXT, "
+                + "updated_at INTEGER NOT NULL DEFAULT 0)");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + T_CHECKLIST + " ("
+                + "item_key TEXT PRIMARY KEY, "
+                + "done INTEGER NOT NULL DEFAULT 0, "
+                + "updated_at INTEGER NOT NULL DEFAULT 0)");
     }
 
     // ----------------------------------------------------------------- places
@@ -141,38 +153,73 @@ public class DBHelper extends SQLiteOpenHelper {
         List<String> args = new ArrayList<>();
 
         if (FILTER_FAVOURITES.equals(filter)) {
-            where.append(" AND favourite = 1");
+            where.append(" AND EXISTS(SELECT 1 FROM ").append(T_FAVOURITES)
+                    .append(" f WHERE f.place_id = p.id)");
         } else if (FILTER_EMERGENCY.equals(filter)) {
-            where.append(" AND category = ? AND open24 = 1");
+            where.append(" AND p.category = ? AND p.open24 = 1");
             args.add(Place.VET);
         } else {
-            where.append(" AND category = ?");
+            where.append(" AND p.category = ?");
             args.add(filter);
         }
 
         if (query != null && !query.trim().isEmpty()) {
-            where.append(" AND (name LIKE ? OR address LIKE ?)");
+            where.append(" AND (p.name LIKE ? OR p.address LIKE ?)");
             String like = "%" + query.trim() + "%";
             args.add(like);
             args.add(like);
         }
 
         String order = SORT_RATING.equals(sortBy)
-                ? "rating DESC, name COLLATE NOCASE ASC"
-                : "name COLLATE NOCASE ASC";
+                ? "p.rating DESC, p.name COLLATE NOCASE ASC"
+                : "p.name COLLATE NOCASE ASC";
 
         List<Place> result = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT id, name, category, address, phone, open24, rating, favourite, user_added FROM "
-                        + T_PLACES + " WHERE " + where + " ORDER BY " + order,
+                "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES + " p WHERE " + where
+                        + " ORDER BY " + order,
                 args.toArray(new String[0]))) {
             while (c.moveToNext()) {
-                result.add(new Place(
-                        c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4),
-                        c.getInt(5) == 1, c.getDouble(6), c.getInt(7) == 1, c.getInt(8) == 1));
+                result.add(readPlace(c));
             }
         }
         return result;
+    }
+
+    /** Used by sync: find the local copy of a Firestore document. */
+    public Place getPlaceByCloudId(String cloudId) {
+        if (cloudId == null) {
+            return null;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES + " p WHERE p.cloud_id = ?",
+                new String[]{cloudId})) {
+            return c.moveToFirst() ? readPlace(c) : null;
+        }
+    }
+
+    /** User-added places owned by this account (the rows that may sync to Firestore). */
+    public List<Place> getUserPlaces(String ownerUid) {
+        List<Place> result = new ArrayList<>();
+        if (ownerUid == null) {
+            return result;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES
+                        + " p WHERE p.source = ? AND p.owner_uid = ? ORDER BY p.updated_at ASC",
+                new String[]{Place.SOURCE_USER, ownerUid})) {
+            while (c.moveToNext()) {
+                result.add(readPlace(c));
+            }
+        }
+        return result;
+    }
+
+    private static Place readPlace(Cursor c) {
+        return new Place(
+                c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4),
+                c.getInt(5) == 1, c.getDouble(6), c.getInt(7) == 1, c.getInt(8) == 1,
+                c.getString(9), c.getLong(10), c.getString(11), c.getString(12));
     }
 
     public long insertPlace(Place p) {
@@ -185,18 +232,28 @@ public class DBHelper extends SQLiteOpenHelper {
     }
 
     public int deletePlace(long id) {
-        return getWritableDatabase().delete(T_PLACES, "id = ?", new String[]{String.valueOf(id)});
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(T_FAVOURITES, "place_id = ?", new String[]{String.valueOf(id)});
+        return db.delete(T_PLACES, "id = ?", new String[]{String.valueOf(id)});
     }
 
     public void setFavourite(long id, boolean favourite) {
         ContentValues v = new ContentValues();
-        v.put("favourite", favourite ? 1 : 0);
-        getWritableDatabase().update(T_PLACES, v, "id = ?", new String[]{String.valueOf(id)});
+        v.put("place_id", id);
+        v.put("updated_at", System.currentTimeMillis());
+        if (favourite) {
+            getWritableDatabase().insertWithOnConflict(T_FAVOURITES, null, v,
+                    SQLiteDatabase.CONFLICT_REPLACE);
+        } else {
+            getWritableDatabase().delete(T_FAVOURITES, "place_id = ?",
+                    new String[]{String.valueOf(id)});
+        }
     }
 
     public int countFavourites() {
         try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + T_PLACES + " WHERE favourite = 1", null)) {
+                "SELECT COUNT(*) FROM " + T_FAVOURITES + " f JOIN " + T_PLACES
+                        + " p ON p.id = f.place_id", null)) {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
     }
@@ -209,25 +266,20 @@ public class DBHelper extends SQLiteOpenHelper {
         v.put("phone", p.getPhone());
         v.put("open24", p.isOpen24() ? 1 : 0);
         v.put("rating", p.getRating());
-        v.put("favourite", p.isFavourite() ? 1 : 0);
         v.put("user_added", p.isUserAdded() ? 1 : 0);
+        v.put("cloud_id", p.getCloudId());
+        v.put("updated_at", p.getUpdatedAt());
+        v.put("owner_uid", p.getOwnerUid());
+        v.put("source", p.getSource() == null ? Place.SOURCE_SAMPLE : p.getSource());
         return v;
     }
 
     // ------------------------------------------------------------------- seed
 
-    /** Demo account so the app can be tested without registering. */
-    private void seedDemoUser(SQLiteDatabase db) {
-        ContentValues v = new ContentValues();
-        v.put("name", "Demo User");
-        v.put("email", "demo@pawpoint.com");
-        v.put("password_hash", hash("demo@pawpoint.com", "Demo@123"));
-        db.insert(T_USERS, null, v);
-    }
-
     /**
      * SAMPLE DATA ONLY. These names and phone numbers are fictional placeholders so the
      * app has something to show. Replace them with real, verified places before real use.
+     * Sample rows stay on the phone (source = sample) and are never uploaded.
      */
     private void seedPlaces(SQLiteDatabase db) {
         Object[][] rows = {
@@ -258,6 +310,7 @@ public class DBHelper extends SQLiteOpenHelper {
             v.put("phone", (String) r[3]);
             v.put("open24", (Integer) r[4]);
             v.put("rating", (Double) r[5]);
+            v.put("source", Place.SOURCE_SAMPLE);
             db.insert(T_PLACES, null, v);
         }
     }

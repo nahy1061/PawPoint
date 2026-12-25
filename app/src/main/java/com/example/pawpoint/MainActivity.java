@@ -10,6 +10,7 @@ import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 
+import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.fragment.ExploreFragment;
 import com.example.pawpoint.fragment.HomeFragment;
 import com.example.pawpoint.fragment.PlaceholderFragment;
@@ -75,6 +76,9 @@ public class MainActivity extends AppCompatActivity {
             }
             updateDrawerLock();
         }
+
+        // Stage 2: sync the profile and user-added places with Firestore (best effort).
+        SyncRepository.syncIfSignedIn(getApplicationContext());
 
         // Back: close drawer first, then return to Home, then leave the app.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
