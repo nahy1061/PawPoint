@@ -21,7 +21,7 @@
             android:layout_height="190dp"
             android:layout_marginTop="8dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/logo_wordmark"
+            android:src="@drawable/logo_wordmark2"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
