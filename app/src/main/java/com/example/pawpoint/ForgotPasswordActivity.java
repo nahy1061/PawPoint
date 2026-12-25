@@ -1,6 +1,7 @@
 package com.example.pawpoint;
 
 import android.os.Bundle;
+import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -20,6 +21,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
 
     private TextInputLayout tilEmail;
     private TextInputEditText etEmail;
+    private Button btnSend;
     private AuthRepository auth;
 
     @Override
@@ -34,7 +36,8 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         tilEmail = findViewById(R.id.til_email);
         etEmail = findViewById(R.id.et_email);
 
-        findViewById(R.id.btn_send).setOnClickListener(v -> sendLink());
+        btnSend = findViewById(R.id.btn_send);
+        btnSend.setOnClickListener(v -> sendLink());
     }
 
     private void sendLink() {
@@ -46,6 +49,8 @@ public class ForgotPasswordActivity extends AppCompatActivity {
             return;
         }
 
+        // Disable while Firebase is sending so a double tap cannot send two emails.
+        btnSend.setEnabled(false);
         auth.sendPasswordReset(email, new AuthRepository.SimpleCallback() {
             @Override
             public void onDone() {
@@ -63,6 +68,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
+                btnSend.setEnabled(true);
                 if ("ERROR_USER_NOT_FOUND".equals(code)) {
                     tilEmail.setError(message);
                 } else {
