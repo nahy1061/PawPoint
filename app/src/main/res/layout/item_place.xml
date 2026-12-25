@@ -24,7 +24,8 @@
                 android:layout_height="48dp"
                 android:background="@drawable/bg_icon_circle"
                 android:contentDescription="@null"
-                android:padding="12dp" />
+                android:padding="12dp"
+                app:tint="@color/pp_mint_text" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -99,13 +100,13 @@
                         android:id="@+id/tv_24h"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_sun"
+                        android:background="@drawable/bg_chip"
                         android:paddingStart="10dp"
                         android:paddingTop="2dp"
                         android:paddingEnd="10dp"
                         android:paddingBottom="2dp"
                         android:text="@string/label_24h"
-                        android:textColor="@color/pp_sun_text"
+                        android:textColor="@color/pp_mint_text"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -114,13 +115,13 @@
                         android:id="@+id/tv_sample"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_blue"
+                        android:background="@drawable/bg_chip"
                         android:paddingStart="10dp"
                         android:paddingTop="2dp"
                         android:paddingEnd="10dp"
                         android:paddingBottom="2dp"
                         android:text="@string/label_osm"
-                        android:textColor="@color/pp_blue_text"
+                        android:textColor="@color/pp_mint_text"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -165,7 +166,7 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_call"
-                style="@style/PawPoint.CardAction.Call"
+                style="@style/PawPoint.CardAction"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -173,7 +174,7 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_whatsapp"
-                style="@style/PawPoint.CardAction.WhatsApp"
+                style="@style/PawPoint.CardAction"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -181,7 +182,7 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_directions"
-                style="@style/PawPoint.CardAction.Directions"
+                style="@style/PawPoint.CardAction"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

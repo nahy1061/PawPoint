@@ -104,21 +104,17 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         }
         h.badge24.setVisibility(p.isOpen24() ? View.VISIBLE : View.GONE);
 
-        // Source badge: Sample for fictional rows, OSM for OpenStreetMap rows.
+        // Source badge: Sample for legacy rows, OSM for OpenStreetMap rows.
         if (Place.SOURCE_SAMPLE.equals(p.getSource())) {
             h.sample.setVisibility(View.VISIBLE);
             h.sample.setText(R.string.label_sample);
-            h.sample.setBackgroundResource(R.drawable.bg_chip_peach);
-            h.sample.setTextColor(ContextCompat.getColor(ctx, R.color.pp_peach_text));
         } else if (Place.SOURCE_OSM.equals(p.getSource())) {
             h.sample.setVisibility(View.VISIBLE);
             h.sample.setText(R.string.label_osm);
-            h.sample.setBackgroundResource(R.drawable.bg_chip_blue);
-            h.sample.setTextColor(ContextCompat.getColor(ctx, R.color.pp_blue_text));
         } else {
             h.sample.setVisibility(View.GONE);
         }
-        bindCategory(h, ctx, p.getCategory());
+        bindCategory(h, p.getCategory());
 
         boolean favourite = p.isFavourite();
         h.favourite.setImageResource(favourite
@@ -201,29 +197,17 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         return items.size();
     }
 
-    /** Gives each category its own icon colour and text badge. */
-    private static void bindCategory(PlaceViewHolder h, Context ctx, String category) {
+    /** The icon and text label show the category inside the same green style. */
+    private static void bindCategory(PlaceViewHolder h, String category) {
         if (Place.SHOP.equals(category)) {
             h.category.setImageResource(R.drawable.ic_store);
-            h.category.setBackgroundResource(R.drawable.bg_icon_circle_peach);
-            h.category.setColorFilter(ContextCompat.getColor(ctx, R.color.pp_peach_text));
             h.categoryBadge.setText(R.string.category_shop);
-            h.categoryBadge.setBackgroundResource(R.drawable.bg_chip_peach);
-            h.categoryBadge.setTextColor(ContextCompat.getColor(ctx, R.color.pp_peach_text));
         } else if (Place.SHELTER.equals(category)) {
             h.category.setImageResource(R.drawable.ic_home);
-            h.category.setBackgroundResource(R.drawable.bg_icon_circle_blue);
-            h.category.setColorFilter(ContextCompat.getColor(ctx, R.color.pp_blue_text));
             h.categoryBadge.setText(R.string.category_shelter);
-            h.categoryBadge.setBackgroundResource(R.drawable.bg_chip_blue);
-            h.categoryBadge.setTextColor(ContextCompat.getColor(ctx, R.color.pp_blue_text));
         } else {
             h.category.setImageResource(R.drawable.ic_vet);
-            h.category.setBackgroundResource(R.drawable.bg_icon_circle);
-            h.category.setColorFilter(ContextCompat.getColor(ctx, R.color.pp_mint_text));
             h.categoryBadge.setText(R.string.category_vet);
-            h.categoryBadge.setBackgroundResource(R.drawable.bg_chip);
-            h.categoryBadge.setTextColor(ContextCompat.getColor(ctx, R.color.pp_mint_text));
         }
     }
 

@@ -3,13 +3,16 @@ Original identity. References are inspiration only.
 
 ## Colours
 primary #00B99A, primary-dark #008F7A, navy #102653, text #17243B, secondary text #667085, background #FFFDFA, surface #FFFFFF, mint #DDF4EE, border #E6EAE8.
-Colour roles: teal/mint = primary and Vets; peach #FF9F6E (light #FFE1D6) = Pet shops and WhatsApp;
-soft blue #087FAE (light #E3F2FA) = Shelters and Directions; warm sun #D99027 (light #FFF3D8) =
-24-hour badges and ratings; error #D94B4B. Each role also has a soft pill, a bright button with
-a darker bottom edge, and a readable text colour (for example `pp_mint_text` on soft mint, and
-`pp_blue_text` on soft blue) in both light and night files.
+Colour rule: stay inside the green family for interactive elements. Teal (`pp_primary`) is for
+active tabs/chips/primary buttons; white pills are inactive; soft mint (`pp_surface_mint` /
+`pp_mint_edge`) with `pp_mint_text` is for badges, category icons and card actions. Do not add a
+second strong cool hue (for example blue) next to the teal in Explore, because the two fight each
+other in light mode. Categories use icon + text label (Vet / Pet shop / Shelter) instead of
+different hues. The existing small peach accent on Home and warm star for ratings are separate
+from Explore and can stay. Error stays #D94B4B.
 Map pins: vets teal + cross, shelters navy + house, shops peach + bag.
-Text on teal buttons is navy. Put colours in colors.xml, with a values-night set.
+Text on teal buttons is navy. Put colours in colors.xml, with a values-night set; drawables
+reference `@color/...` so light and dark switch together.
 
 ## Shape and type
 Headings Fredoka, body Nunito (both free, bundled). Cards 24dp radius, buttons fully round

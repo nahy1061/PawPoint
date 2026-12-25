@@ -19,9 +19,10 @@
 - The old fictional sample places were removed in database version 4. No fake place, phone
   number or WhatsApp number is inserted anywhere. (Home's separate Stage 1 reminder, quick
   actions and tip still keep their "Sample" / "Needs vet review" labels.)
-- Explore uses colour roles instead of only green: teal = primary/Vets, peach = Pet shops and
-  WhatsApp, soft blue = Shelters/Directions/OSM, warm sun = 24-hour/ratings. Each colour has a
-  light and a night value.
+- Explore stays inside the app's green family: teal active tabs/chips, white inactive pills,
+  soft mint badges/card actions with `pp_mint_text`, and category icons + labels. Each colour has
+  a light and a night value. (We first tried blue/peach/sun roles, then removed them because the
+  blue clashed with the green theme in light mode.)
 - `postman/PawPoint-Overpass.postman_collection.json` lets you test the same Overpass requests in
   Postman. `.idea/` IDE files are no longer tracked by Git.
 
@@ -34,9 +35,9 @@
 | Query building + escaping | `util/OverpassQuery.java` | The query is text (Overpass QL). City names must be escaped so quotes cannot break the query. Known cities use coordinates; unknown names fall back to an Overpass area name. |
 | User-Agent and attribution | `OverpassQuery.USER_AGENT`, `OverpassQuery.ATTRIBUTION`, `OverpassRepository` | Free public APIs should know which app is calling, and OpenStreetMap data needs credit. No API key is needed. |
 | SQLite versioning and cleanup | `DBHelper.DB_VERSION = 4`, `onUpgrade` | New columns (`whatsapp`, `lat`, `lng`, `osm_id`, `city`) are added to existing phones without losing old rows. Upgrade step 4 removes old fictional sample places and their favourites, while keeping user-added and OSM rows. |
-| Colour roles + night mode | `res/values/colors.xml`, `res/values-night/colors.xml`, `res/drawable/bg_pill_*`, `bg_btn_*`, `bg_card_action_*`, `bg_icon_circle_*`, `bg_chip_*` | One meaning per colour (teal/vet, peach/shop, blue/shelter, sun/24h) is easier to understand than random colours. Drawables point at `@color/...`, so Android swaps the light/night value automatically when the same colour name exists in both files. |
-| Active/inactive toggles | `ExploreFragment.styleToggle`, `updateTabStyles`, `updateChips` | A selected chip/button uses its bright colour and dark readable text; an unselected one uses a soft pill in the same family. Passing the four resource ids keeps one small method instead of repeating code five times. |
-| Category styling | `PlaceAdapter.bindCategory` | The category chooses the icon, icon-circle background, icon tint and text badge together, so a shop is always peach and a shelter always blue on every screen that uses `PlaceAdapter`. |
+| Green colour family + night mode | `res/values/colors.xml`, `res/values-night/colors.xml`, `bg_btn_primary`, `bg_pill_white`, `bg_chip`, `bg_icon_circle`, `bg_card_action_mint`, `pp_mint_text` | Staying inside one colour family looks calmer than mixing strong blue and green. Teal marks active controls, soft mint marks quiet surfaces; `pp_mint_text` keeps small text readable on mint. Drawables point at `@color/...`, so Android swaps light/night values automatically when the same colour name exists in both files. |
+| Active/inactive toggles | `ExploreFragment.styleToggle`, `updateTabStyles`, `updateChips` | A selected chip/tab uses the bright teal button (`bg_btn_primary`) with `pp_on_primary` text; an unselected one uses a white pill (`bg_pill_white`) with navy text. One small method styles all tabs and chips. |
+| Category styling | `PlaceAdapter.bindCategory` | The category picks the icon and text label (Vet / Pet shop / Shelter), while XML keeps the same mint circle/badge style. Information shows the category without adding more hues. |
 | Honest contact actions | `GeoUtils.hasPhone`, `whatsappNumber`, `hasWhatsApp`; `PlaceAdapter`; `PlaceDetailsDialog` | OSM data often has no phone or WhatsApp. Pure helper methods decide what is usable; the card hides missing buttons, the popup hides matching items and details say "not listed". No number is invented, and the helper logic is unit tested. |
 | Local cache + TTL | `DBHelper.cacheOsmPlaces`, `AppPrefs` OSM sync keys, `SyncPolicy.shouldRefreshOsm`, `ExploreFragment` | A network list should still show something offline. Rows are matched by `osm_id` so refreshing updates them and keeps favourites. Refresh happens after 24 hours, on city change, or when the user taps Refresh/Retry. |
 | Loading / offline / error / empty states | `ExploreFragment`, `fragment_explore.xml`, `strings.xml` | Network calls can be slow or fail. The screen shows loading, an offline/error banner with Retry, an informational banner when a city has no OSM results, or an empty message. |
@@ -64,27 +65,34 @@
 - Why not just delete the seed method? Because phones that installed older versions already
   have the sample rows saved in SQLite, and only an upgrade migration can clean those up.
 
-### 2. Why the app uses colour roles
-- `pp_primary`/teal stays the main brand colour and means **Vet**.
-- Peach (`pp_peach`, `pp_peach_light`, `pp_peach_text`) means **Pet shop** and **WhatsApp**.
-- Soft blue (`pp_accent_blue`, `pp_blue_soft`, `pp_blue_border`) means **Shelter**,
-  **Directions** and the **OSM** badge.
-- Warm sun (`pp_warning`, `pp_sun_soft`, `pp_sun_border`, `pp_sun_text`) means **24 hours**
-  and ratings.
-- `values/colors.xml` and `values-night/colors.xml` define the same names with different
+### 2. Why Explore went back to a green family
+- The first version gave each category/action its own hue: teal for Vets, peach for Pet shops and
+  WhatsApp, blue for Shelters/Directions/OSM, and warm sun for 24-hour/ratings. It was colourful,
+  but in light mode the blue and the green brand colour competed with each other and the screen
+  looked messy. This is why the blue/peach/sun colours and drawables were removed.
+- The final rule is simpler: stay inside the green family. `pp_primary`/teal is for active things
+  (selected tab, selected chip, primary buttons). White pills (`bg_pill_white`) are inactive.
+  Soft mint (`pp_surface_mint`, `pp_mint_edge`) is for badges, category icon circles and card
+  action buttons (`bg_card_action_mint`). `pp_mint_text` is a darker green ink for small text on
+  mint, so it is easier to read than bright teal on mint.
+- Category identity comes from the **icon and text badge** (Vet / Pet shop / Shelter), chosen in
+  `PlaceAdapter.bindCategory()`. The XML sets one mint style on `tv_category` and
+  `img_category`, so code only swaps the drawable and label, not colours.
+- `values/colors.xml` and `values-night/colors.xml` still define the same names with different
   values. Android picks the night file when dark mode is on, including when the user chooses
-  Dark in Settings. Soft mint/blue pills use their own readable inks (`pp_mint_text`,
-  `pp_blue_text`), because bright teal/blue is fine on a white card but weaker as small text on
-  a soft background. Keep text colours readable in both files.
-- Buttons (`bg_btn_primary`, `bg_btn_peach`, `bg_btn_blue`, `bg_btn_sun`) are **layer-lists**:
-  a dark bottom layer shows through because the top layer is pushed up by `android:bottom="4dp"`.
-  That gives the thick bottom edge. Soft pills use a `shape` with a small stroke instead.
-- `ExploreFragment.styleToggle(pill, active, activeBg, inactiveBg, activeText, inactiveText)`
-  swaps the background and text colour for tabs and chips. Inactive chips are not plain white:
-  each keeps its own soft colour family so the screen has variety without losing meaning.
-- `PlaceAdapter.bindCategory()` chooses the category icon, circle background, icon tint and
-  badge text/colour in one place. The XML `app:tint` on `img_category` was removed because
-  `setColorFilter()` now sets the tint from code.
+  Dark in Settings. All drawables use `@color/...`, so changing a colour token updates both the
+  background and its matching text in the right theme.
+- `bg_btn_primary` is a **layer-list**: a darker bottom layer shows through because the top layer
+  is pushed up by `android:bottom="4dp"`. That gives the thick bottom edge used across the app.
+- `ExploreFragment.styleToggle(pill, active)` now takes only the pill and a boolean. Active pills
+  use `bg_btn_primary` + `pp_on_primary`; inactive pills use `bg_pill_white` + `pp_secondary`.
+  All tabs and chips share the same rule, so no chip has a stray colour.
+- `bg_card_action_mint` is a `shape` with a 1dp mint stroke and 24dp corners, used by all card
+  action buttons (`PawPoint.CardAction`). The 24-hour, source and category badges reuse
+  `bg_chip` + `pp_mint_text`.
+- Lesson: variety can come from **lightness and shape** (dark teal, soft mint, white, rounded
+  pills), not only from new hues. Two strong cool colours (blue + teal-green) usually fight for
+  attention in the same view.
 
 ### 3. Handling missing phone and WhatsApp numbers
 - `GeoUtils.hasPhone(place)` checks for a non-blank phone. `GeoUtils.whatsappNumber(place)`
@@ -138,21 +146,25 @@
 - The user published the updated `firestore.rules` and phone-tested the earlier Stage 3 build
   through Postman step 7 (Explore data, filters/search/sort, own-place add/edit/delete and
   reports working with the published rules).
+- Postman step 8 was done by the user with option B (manual request): `POST
+  https://overpass-api.de/api/interpreter`, `User-Agent` header, and `data` form field. The
+  Rawalpindi query returned HTTP 200 JSON with 3 elements. Each element is one map node/way with
+  coordinates and tags; one node had no `phone` tag, so the app correctly hides Call/WhatsApp.
 - **Not yet phone-tested after this follow-up:** the database v3 -> v4 cleanup on an upgraded
-  phone, the new colours in light mode, and hidden Call/WhatsApp actions. Night mode has not
-  been visually checked yet. No phone or emulator is attached to the coding environment.
-- **Still pending:** manually importing/running the Postman collection in the Postman app
-  (step 8). Live HTTP calls were checked with curl instead.
+  phone, the final green colour pass in light mode, and hidden Call/WhatsApp actions. Night mode
+  has not been visually checked after the green pass. No phone or emulator is attached to the
+  coding environment.
 
 ## Small exercises (try them yourself)
 1. Open `util/OverpassQuery.java` and change `RADIUS_METERS` from `20000` to `10000`. Run
    `.\gradlew.bat testDebugUnitTest`. Read which test fails and why. Change it back, then test the
    Rawalpindi request in Postman and compare the number of places with a 20 km search.
-2. Open `res/values/colors.xml` and `res/values-night/colors.xml`. Find `pp_blue_soft` and
-   `pp_blue_border`. Change them in **both** files to a new soft colour (keep `pp_accent_blue`
-   text readable on it), build, and switch the phone between Light and Dark mode. Which badge,
-   chip and action button changed? Explain why Android can swap the colour without changing
-   `bg_pill_blue_soft.xml`, and why changing only one file would break contrast. Restore the files.
+2. Open `res/values/colors.xml` and `res/values-night/colors.xml`. Find `pp_primary` and
+   `pp_mint_text`. Change them in **both** files to a different green that still lets
+   `pp_on_primary` text read clearly on buttons. Build and switch the phone between Light and
+   Dark mode. Which tabs, chips and buttons changed? Explain why Android can swap the colour
+   without changing `bg_btn_primary.xml`, and why changing only one file breaks the light/dark
+   match. Restore the files.
 3. Add one new item to `report_reasons` in `res/values/strings.xml` (for example, "Duplicate
    place"). Report an OpenStreetMap place from Explore with the new reason. In the Firebase
    console find `placeReports/{your uid}_osm_{osm_id}`. Explain why the document id is

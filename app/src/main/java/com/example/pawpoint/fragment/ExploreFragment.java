@@ -248,12 +248,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     }
 
     private void updateTabStyles() {
-        styleToggle(tabPlaces, !pricesTab,
-                R.drawable.bg_btn_primary, R.drawable.bg_pill_mint_soft,
-                R.color.pp_on_primary, R.color.pp_mint_text);
-        styleToggle(tabPrices, pricesTab,
-                R.drawable.bg_btn_peach, R.drawable.bg_pill_peach_soft,
-                R.color.pp_on_peach, R.color.pp_peach_text);
+        styleToggle(tabPlaces, !pricesTab);
+        styleToggle(tabPrices, pricesTab);
     }
 
     private void updateTabContent() {
@@ -262,33 +258,18 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     }
 
     private void updateChips() {
-        styleToggle(chipAll, category.isEmpty(),
-                R.drawable.bg_btn_primary, R.drawable.bg_pill_white,
-                R.color.pp_on_primary, R.color.pp_secondary);
-        styleToggle(chipVet, Place.VET.equals(category),
-                R.drawable.bg_btn_primary, R.drawable.bg_pill_mint_soft,
-                R.color.pp_on_primary, R.color.pp_mint_text);
-        styleToggle(chipShop, Place.SHOP.equals(category),
-                R.drawable.bg_btn_peach, R.drawable.bg_pill_peach_soft,
-                R.color.pp_on_peach, R.color.pp_peach_text);
-        styleToggle(chipShelter, Place.SHELTER.equals(category),
-                R.drawable.bg_btn_blue, R.drawable.bg_pill_blue_soft,
-                R.color.pp_on_blue, R.color.pp_blue_text);
-        styleToggle(chip24h, only24,
-                R.drawable.bg_btn_sun, R.drawable.bg_pill_sun_soft,
-                R.color.pp_on_sun, R.color.pp_sun_text);
+        styleToggle(chipAll, category.isEmpty());
+        styleToggle(chipVet, Place.VET.equals(category));
+        styleToggle(chipShop, Place.SHOP.equals(category));
+        styleToggle(chipShelter, Place.SHELTER.equals(category));
+        styleToggle(chip24h, only24);
     }
 
-    /**
-     * Active pills use their own bright colour; inactive pills use a soft pill
-     * in the same colour family. The 24-hour chip uses the warm sun colour.
-     */
-    private void styleToggle(TextView pill, boolean active,
-                             int activeBg, int inactiveBg,
-                             int activeText, int inactiveText) {
-        pill.setBackgroundResource(active ? activeBg : inactiveBg);
+    /** Active pills are teal; inactive pills are white. Both themes use the same green family. */
+    private void styleToggle(TextView pill, boolean active) {
+        pill.setBackgroundResource(active ? R.drawable.bg_btn_primary : R.drawable.bg_pill_white);
         pill.setTextColor(ContextCompat.getColor(requireContext(),
-                active ? activeText : inactiveText));
+                active ? R.color.pp_on_primary : R.color.pp_secondary));
     }
 
     private void setSort(String newSort) {

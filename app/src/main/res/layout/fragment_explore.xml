@@ -70,7 +70,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_pill_peach_soft"
+                    android:background="@drawable/bg_pill_white"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -80,7 +80,7 @@
                     android:paddingEnd="18dp"
                     android:paddingBottom="10dp"
                     android:text="@string/explore_chip_prices"
-                    android:textColor="@color/pp_peach_text"
+                    android:textColor="@color/pp_secondary"
                     android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
@@ -128,7 +128,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_mint_soft"
+                    android:background="@drawable/bg_pill_white"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -136,7 +136,7 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:text="@string/tab_vets"
-                    android:textColor="@color/pp_mint_text" />
+                    android:textColor="@color/pp_secondary" />
 
                 <TextView
                     android:id="@+id/chip_shop"
@@ -144,7 +144,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_peach_soft"
+                    android:background="@drawable/bg_pill_white"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -152,7 +152,7 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:text="@string/tab_shops"
-                    android:textColor="@color/pp_peach_text" />
+                    android:textColor="@color/pp_secondary" />
 
                 <TextView
                     android:id="@+id/chip_shelter"
@@ -160,7 +160,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_blue_soft"
+                    android:background="@drawable/bg_pill_white"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -168,7 +168,7 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:text="@string/tab_shelters"
-                    android:textColor="@color/pp_blue_text" />
+                    android:textColor="@color/pp_secondary" />
 
                 <TextView
                     android:id="@+id/chip_24h"
@@ -176,7 +176,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_sun_soft"
+                    android:background="@drawable/bg_pill_white"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -184,7 +184,7 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:text="@string/filter_24h"
-                    android:textColor="@color/pp_sun_text" />
+                    android:textColor="@color/pp_secondary" />
             </LinearLayout>
         </HorizontalScrollView>
 
@@ -203,7 +203,7 @@
             <ProgressBar
                 android:layout_width="18dp"
                 android:layout_height="18dp"
-                android:indeterminateTint="@color/pp_accent_blue" />
+                android:indeterminateTint="@color/pp_primary_dark" />
 
             <TextView
                 style="@style/PawPoint.Label"
@@ -252,7 +252,7 @@
             android:paddingStart="20dp"
             android:paddingTop="8dp"
             android:paddingEnd="20dp"
-            android:textColor="@color/pp_blue_text"
+            android:textColor="@color/pp_mint_text"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -307,7 +307,7 @@
             android:gravity="center"
             android:padding="10dp"
             android:text="@string/places_attribution"
-            android:textColor="@color/pp_blue_text" />
+            android:textColor="@color/pp_mint_text" />
     </LinearLayout>
 
     <!-- PRICES TAB (price board is Stage 7; honest placeholder, no fake prices) -->

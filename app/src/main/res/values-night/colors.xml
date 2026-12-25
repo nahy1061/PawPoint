@@ -24,19 +24,7 @@
     <color name="pp_peach">#FFB088</color>
     <color name="pp_peach_edge">#C97A52</color>
     <color name="pp_peach_light">#5A3626</color>
-    <color name="pp_peach_text">#FFB088</color>
     <color name="pp_mint_text">#7EEFD9</color>
-
-    <color name="pp_blue_text">#8FD5F2</color>
-    <color name="pp_blue_soft">#153549</color>
-    <color name="pp_blue_border">#2E6584</color>
-    <color name="pp_blue_edge">#2E6584</color>
-    <color name="pp_on_blue">#061826</color>
-    <color name="pp_sun_soft">#42331B</color>
-    <color name="pp_sun_border">#755A25</color>
-    <color name="pp_sun_edge">#8A5A16</color>
-    <color name="pp_sun_text">#F0B050</color>
-    <color name="pp_on_sun">#1E1600</color>
 
     <color name="pp_header_start">#17332F</color>
     <color name="pp_header_end">#0B101F</color>

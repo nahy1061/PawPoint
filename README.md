@@ -106,11 +106,12 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   places. Details use `PlaceDetailsDialog` and add "Phone/WhatsApp: not listed for this place."
   when both are missing. `PlacesFragment` (Vets / Shops / Shelters / Favourites / Emergency) uses
   the same adapter actions and ownership guards.
-- **Colour roles:** green/mint stays primary (and marks Category: Vet); peach marks Pet shop,
-  soft blue marks Shelter/Directions/OSM, and warm sun marks 24-hour/ratings. Each category has a
-  matching icon circle and badge. Colours are defined for light (`values/colors.xml`) and dark
-  (`values-night/colors.xml`); Explore's header uses the mint gradient and its tabs/chips keep
-  their colour family when selected or unselected.
+- **Green colour family:** Explore stays inside the app's green palette instead of mixing
+  blue/peach/sun cards and chips: active tabs/chips/buttons are teal, inactive ones are white,
+  card actions and badges use soft mint with the readable `pp_mint_text` ink, and categories are
+  shown with an icon + text label (Vet / Pet shop / Shelter). The header uses the mint gradient.
+  Colours have light (`values/colors.xml`) and dark (`values-night/colors.xml`) values, and every
+  drawable points at `@color/...`, so both themes stay consistent.
 - **Own places and reports:** the add/edit dialog has an optional WhatsApp field
   (`PlaceDialog`). Other users' places are read-only. `SyncRepository` now pulls all public user
   places for discovery and still pushes/deletes only the signed-in user's own rows. Reports

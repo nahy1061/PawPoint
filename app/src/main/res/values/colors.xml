@@ -27,20 +27,8 @@
     <color name="pp_peach">#FF9F6E</color>
     <color name="pp_peach_edge">#E27C4B</color>
     <color name="pp_peach_light">#FFE1D6</color>
-    <color name="pp_peach_text">#9A4A1F</color>
+    <!-- Readable green ink for text/icons on soft mint backgrounds -->
     <color name="pp_mint_text">#006B5C</color>
-
-    <!-- Secondary accents used for category colours and card actions -->
-    <color name="pp_blue_text">#05658B</color>
-    <color name="pp_blue_soft">#E3F2FA</color>
-    <color name="pp_blue_border">#A9D8EE</color>
-    <color name="pp_blue_edge">#05658B</color>
-    <color name="pp_on_blue">#FFFFFF</color>
-    <color name="pp_sun_soft">#FFF3D8</color>
-    <color name="pp_sun_border">#EBC984</color>
-    <color name="pp_sun_edge">#B36F15</color>
-    <color name="pp_sun_text">#7A5310</color>
-    <color name="pp_on_sun">#3D2A06</color>
 
     <!-- Home header gradient -->
     <color name="pp_header_start">#DDF4EE</color>
