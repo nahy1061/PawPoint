@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stage 3 Explore: toolbar options menu, tabs, filter chips, list states, attribution. -->
+<!-- Stage 3-4 Explore: toolbar options, tabs, map/list switch, filter chips,
+     list and map states, map bottom card, attribution. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -41,9 +42,10 @@
                 tools:text="Around Rawalpindi" />
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
@@ -82,6 +84,32 @@
                     android:text="@string/explore_chip_prices"
                     android:textColor="@color/pp_secondary"
                     android:textSize="14sp" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- Switches between the place list and the OpenStreetMap map -->
+                <TextView
+                    android:id="@+id/btn_view_toggle"
+                    style="@style/PawPoint.Chip.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:drawablePadding="6dp"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/view_map"
+                    android:textColor="@color/pp_secondary"
+                    android:textSize="13sp"
+                    app:drawableStartCompat="@drawable/ic_map"
+                    app:drawableTint="@color/pp_secondary" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -257,16 +285,237 @@
             android:textStyle="bold" />
 
         <FrameLayout
+            android:id="@+id/places_frame"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_explore"
+            <!-- LIST VIEW -->
+            <FrameLayout
+                android:id="@+id/list_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_explore"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:padding="12dp" />
+            </FrameLayout>
+
+            <!-- MAP VIEW (osmdroid, OpenStreetMap tiles) -->
+            <FrameLayout
+                android:id="@+id/map_container"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:padding="12dp" />
+                android:visibility="gone">
+
+                <org.osmdroid.views.MapView
+                    android:id="@+id/map_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <ImageButton
+                    android:id="@+id/btn_map_locate"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="12dp"
+                    android:background="@drawable/bg_round_white"
+                    android:contentDescription="@string/use_my_location"
+                    android:elevation="3dp"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_my_location"
+                    app:tint="@color/pp_secondary" />
+
+                <TextView
+                    android:id="@+id/tv_map_attribution"
+                    style="@style/PawPoint.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/bg_pill_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="10dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/map_attribution"
+                    android:textColor="@color/pp_secondary" />
+
+                <!-- Bottom card for the tapped map pin -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/map_place_card"
+                    style="@style/PawPoint.ModuleCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:layout_margin="12dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/img_map_category"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
+                                android:background="@drawable/bg_icon_circle"
+                                android:contentDescription="@null"
+                                android:padding="10dp"
+                                app:tint="@color/pp_mint_text" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tv_map_name"
+                                    style="@style/PawPoint.Body.Strong"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/pp_secondary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_map_address"
+                                    style="@style/PawPoint.Body"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="2" />
+
+                                <TextView
+                                    android:id="@+id/tv_map_distance"
+                                    style="@style/PawPoint.Label"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+
+                            <ImageButton
+                                android:id="@+id/btn_map_favourite"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/add_favourite"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_favorite_border" />
+
+                            <ImageButton
+                                android:id="@+id/btn_map_close"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/close"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_close"
+                                app:tint="@color/pp_text_secondary" />
+                        </LinearLayout>
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            app:chipSpacingHorizontal="6dp"
+                            app:chipSpacingVertical="4dp"
+                            app:singleLine="false">
+
+                            <TextView
+                                android:id="@+id/tv_map_category"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_chip"
+                                android:paddingStart="10dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="10dp"
+                                android:paddingBottom="2dp"
+                                android:textColor="@color/pp_mint_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_map_24h"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_chip_sun"
+                                android:paddingStart="10dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="10dp"
+                                android:paddingBottom="2dp"
+                                android:text="@string/label_24h"
+                                android:textColor="@color/pp_sun_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_map_source"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_chip_sage"
+                                android:paddingStart="10dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="10dp"
+                                android:paddingBottom="2dp"
+                                android:text="@string/label_osm"
+                                android:textColor="@color/pp_sage_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+                        </com.google.android.material.chip.ChipGroup>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btn_map_call"
+                                style="@style/PawPoint.CardAction"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/call" />
+
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btn_map_whatsapp"
+                                style="@style/PawPoint.CardAction"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/whatsapp" />
+
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btn_map_directions"
+                                style="@style/PawPoint.CardAction"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/directions" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
 
             <!-- Empty state: no places match the current filters/search -->
             <LinearLayout

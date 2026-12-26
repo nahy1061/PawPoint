@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -14,12 +15,17 @@ import androidx.appcompat.app.AlertDialog;
 import com.example.pawpoint.R;
 import com.example.pawpoint.data.DBHelper;
 import com.example.pawpoint.data.Place;
+import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-/** Add / edit dialog for a place (Stage 3 adds optional WhatsApp). */
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+
+/** Add / edit dialog for a place (Stage 3 adds optional WhatsApp, Stage 4 adds a map pin). */
 public final class PlaceDialog {
 
     private PlaceDialog() {
@@ -49,6 +55,13 @@ public final class PlaceDialog {
         TextInputEditText etWhatsApp = view.findViewById(R.id.et_place_whatsapp);
         Spinner spinner = view.findViewById(R.id.spinner_category);
         CheckBox cbOpen24 = view.findViewById(R.id.cb_open24);
+        TextView tvLocation = view.findViewById(R.id.tv_place_location);
+        View btnPickLocation = view.findViewById(R.id.btn_pick_location);
+
+        // The map pin is optional. 0,0 means "not set" (same convention as Place).
+        final boolean[] hasPicked = {existing != null && existing.hasCoordinates()};
+        final double[] pickedLat = {existing == null ? 0 : existing.getLat()};
+        final double[] pickedLng = {existing == null ? 0 : existing.getLng()};
 
         spinner.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item,
                 context.getResources().getStringArray(R.array.category_labels)));
@@ -63,6 +76,10 @@ public final class PlaceDialog {
         } else {
             spinner.setSelection(Place.categoryIndex(defaultCategory));
         }
+        updateLocationLabel(context, tvLocation, hasPicked[0], pickedLat[0], pickedLng[0]);
+
+        btnPickLocation.setOnClickListener(v -> openMapPicker(context, hasPicked, pickedLat, pickedLng,
+                tvLocation));
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(existing == null ? R.string.add_place : R.string.edit_place)
@@ -112,14 +129,13 @@ public final class PlaceDialog {
             p.setWhatsapp(whatsapp);
             p.setCategory(Place.CATEGORIES[spinner.getSelectedItemPosition()]);
             p.setOpen24(cbOpen24.isChecked());
+            p.setLat(hasPicked[0] ? pickedLat[0] : 0);
+            p.setLng(hasPicked[0] ? pickedLng[0] : 0);
             if (existing == null) {
                 p.setUserAdded(true);
                 p.setSource(Place.SOURCE_USER);
                 p.setOwnerUid(new SessionManager(context).getUid());
                 p.setUpdatedAt(System.currentTimeMillis());
-                // Coordinates come from the map pin in Stage 4.
-                p.setLat(0);
-                p.setLng(0);
                 db.insertPlace(p);
             } else {
                 // Stage 2: bump updatedAt so the sync knows this row changed.
@@ -134,5 +150,74 @@ public final class PlaceDialog {
             // Upload the change and refresh public places in the background.
             SyncRepository.syncIfSignedIn(context);
         });
+    }
+
+    private static void updateLocationLabel(Context context, TextView label, boolean hasPicked,
+                                            double lat, double lng) {
+        label.setText(hasPicked
+                ? context.getString(R.string.place_location_set, lat, lng)
+                : context.getString(R.string.place_location_none));
+    }
+
+    /**
+     * Shows a small draggable map. The pin sits in the middle; when the user confirms,
+     * the centre of the map becomes the place's saved latitude/longitude.
+     */
+    private static void openMapPicker(Context context, boolean[] hasPicked, double[] pickedLat,
+                                     double[] pickedLng, TextView locationLabel) {
+        View pickerView = LayoutInflater.from(context).inflate(R.layout.dialog_map_picker, null);
+        MapView pickerMap = pickerView.findViewById(R.id.picker_map);
+
+        double[] center = pickerCenter(context, hasPicked[0], pickedLat[0], pickedLng[0]);
+        pickerMap.setTileSource(TileSourceFactory.MAPNIK);
+        pickerMap.setTilesScaledToDpi(true);
+        pickerMap.setMultiTouchControls(true);
+        pickerMap.setBuiltInZoomControls(false);
+        pickerMap.setMinZoomLevel(5.0);
+        pickerMap.setMaxZoomLevel(19.0);
+        pickerMap.getController().setZoom(15.0);
+        pickerMap.getController().setCenter(new GeoPoint(center[0], center[1]));
+
+        AlertDialog picker = new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.map_picker_title)
+                .setView(pickerView)
+                .setPositiveButton(R.string.use_this_location, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        picker.show();
+        pickerMap.onResume();
+
+        picker.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            GeoPoint middle = (GeoPoint) pickerMap.getMapCenter();
+            hasPicked[0] = true;
+            pickedLat[0] = middle.getLatitude();
+            pickedLng[0] = middle.getLongitude();
+            updateLocationLabel(context, locationLabel, true, pickedLat[0], pickedLng[0]);
+            picker.dismiss();
+        });
+        picker.setOnDismissListener(d -> {
+            pickerMap.onPause();
+            pickerMap.onDetach();
+        });
+    }
+
+    /**
+     * Picker start point: an existing pin, else a recent phone fix (only if permission is
+     * already granted), else the chosen city centre, else Rawalpindi as a last resort.
+     */
+    private static double[] pickerCenter(Context context, boolean hasPicked, double pickedLat,
+                                         double pickedLng) {
+        if (hasPicked && (pickedLat != 0 || pickedLng != 0)) {
+            return new double[]{pickedLat, pickedLng};
+        }
+        double[] lastKnown = LocationHelper.getLastKnown(context);
+        if (lastKnown != null) {
+            return lastKnown;
+        }
+        CityCoords.Coords city = CityCoords.find(new AppPrefs(context).getCity());
+        if (city == null) {
+            city = CityCoords.find("Rawalpindi");
+        }
+        return city == null ? new double[]{33.5651, 73.0169} : new double[]{city.lat, city.lng};
     }
 }

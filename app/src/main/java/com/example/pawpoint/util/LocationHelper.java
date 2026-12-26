@@ -1,0 +1,212 @@
+package com.example.pawpoint.util;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.core.content.ContextCompat;
+
+import java.util.List;
+
+/**
+ * Stage 4: asks Android for one phone location. It only runs after the user grants the
+ * location permission. When location is off or denied, callers fall back to the city centre.
+ */
+public final class LocationHelper {
+
+    public interface Callback {
+        void onLocation(double lat, double lng);
+
+        void onUnavailable();
+    }
+
+    private static final long TIMEOUT_MS = 12000L;
+
+    private LocationHelper() {
+    }
+
+    /** True when coarse or fine location permission is already granted. */
+    public static boolean hasPermission(Context context) {
+        if (context == null) {
+            return false;
+        }
+        return ContextCompat.checkSelfPermission(context,
+                Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || ContextCompat.checkSelfPermission(context,
+                Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Best last known location (may be old), or null when none / no permission. */
+    public static double[] getLastKnown(Context context) {
+        if (!hasPermission(context)) {
+            return null;
+        }
+        LocationManager lm = (LocationManager) context.getApplicationContext()
+                .getSystemService(Context.LOCATION_SERVICE);
+        Location location = bestLastKnown(lm);
+        return location == null ? null : new double[]{location.getLatitude(), location.getLongitude()};
+    }
+
+    /**
+     * Requests one fresh fix and falls back to the best last known location if the phone
+     * cannot answer within 12 seconds. The callback runs on the main thread.
+     */
+    public static void requestSingle(Context context, Callback callback) {
+        if (callback == null) {
+            return;
+        }
+        if (context == null || !hasPermission(context)) {
+            callback.onUnavailable();
+            return;
+        }
+        LocationManager lm = (LocationManager) context.getApplicationContext()
+                .getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) {
+            callback.onUnavailable();
+            return;
+        }
+
+        Location fallback = bestLastKnown(lm);
+        boolean hasFine = ContextCompat.checkSelfPermission(context,
+                Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        String provider = chooseProvider(lm, hasFine);
+        if (provider == null) {
+            deliver(fallback, callback);
+            return;
+        }
+        new SingleRequest(lm, callback, fallback).start(provider);
+    }
+
+    private static void deliver(Location location, Callback callback) {
+        if (location != null) {
+            callback.onLocation(location.getLatitude(), location.getLongitude());
+        } else {
+            callback.onUnavailable();
+        }
+    }
+
+    private static Location bestLastKnown(LocationManager lm) {
+        if (lm == null) {
+            return null;
+        }
+        Location best = null;
+        try {
+            List<String> providers = lm.getProviders(true);
+            for (String provider : providers) {
+                try {
+                    Location candidate = lm.getLastKnownLocation(provider);
+                    if (candidate != null
+                            && (best == null || candidate.getTime() > best.getTime())) {
+                        best = candidate;
+                    }
+                } catch (SecurityException | IllegalArgumentException ignored) {
+                    // This provider is not allowed with the current permission (for example
+                    // approximate-only location cannot read GPS). Try the next provider.
+                }
+            }
+        } catch (SecurityException | IllegalArgumentException e) {
+            return best;
+        }
+        return best;
+    }
+
+    /**
+     * GPS needs fine permission; approximate-only location uses the network provider.
+     * If only GPS is enabled we still try it, and a SecurityException falls back safely.
+     */
+    private static String chooseProvider(LocationManager lm, boolean hasFine) {
+        if (hasFine && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            return LocationManager.GPS_PROVIDER;
+        }
+        if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            return LocationManager.NETWORK_PROVIDER;
+        }
+        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            return LocationManager.GPS_PROVIDER;
+        }
+        return null;
+    }
+
+    /** Keeps one in-flight request safe from double callbacks and long waits. */
+    private static final class SingleRequest {
+        private final LocationManager lm;
+        private final Callback callback;
+        private final Location fallback;
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final boolean[] done = {false};
+        private LocationListener listener;
+        private CancellationSignal cancel;
+
+        SingleRequest(LocationManager lm, Callback callback, Location fallback) {
+            this.lm = lm;
+            this.callback = callback;
+            this.fallback = fallback;
+        }
+
+        @SuppressLint("MissingPermission")
+        void start(String provider) {
+            handler.postDelayed(() -> finish(fallback), TIMEOUT_MS);
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    cancel = new CancellationSignal();
+                    lm.getCurrentLocation(provider, cancel, handler::post,
+                            location -> finish(location != null ? location : fallback));
+                } else {
+                    listener = new LocationListener() {
+                        @Override
+                        public void onLocationChanged(Location location) {
+                            finish(location);
+                        }
+
+                        @Override
+                        public void onProviderDisabled(String disabledProvider) {
+                            finish(fallback);
+                        }
+
+                        @Override
+                        public void onProviderEnabled(String enabledProvider) {
+                            // Not needed for a single location request.
+                        }
+
+                        @Override
+                        public void onStatusChanged(String changedProvider, int status,
+                                                    Bundle extras) {
+                            // Not needed for a single location request.
+                        }
+                    };
+                    lm.requestSingleUpdate(provider, listener, Looper.getMainLooper());
+                }
+            } catch (SecurityException | IllegalArgumentException e) {
+                finish(fallback);
+            }
+        }
+
+        private void finish(Location location) {
+            if (done[0]) {
+                return;
+            }
+            done[0] = true;
+            handler.removeCallbacksAndMessages(null);
+            if (cancel != null) {
+                cancel.cancel();
+            }
+            if (listener != null) {
+                try {
+                    lm.removeUpdates(listener);
+                } catch (Exception ignored) {
+                    // Already removed or permission changed.
+                }
+            }
+            deliver(location, callback);
+        }
+    }
+}

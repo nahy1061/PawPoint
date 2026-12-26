@@ -12,6 +12,11 @@
         android:icon="@drawable/ic_add"
         android:title="@string/add_place"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_my_location"
+        android:icon="@drawable/ic_my_location"
+        android:title="@string/use_my_location"
+        app:showAsAction="ifRoom" />
     <group
         android:id="@+id/group_sort"
         android:checkableBehavior="single">

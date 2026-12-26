@@ -44,6 +44,15 @@
     <color name="pp_error">#E86A6A</color>
     <color name="pp_info">#5AA9DB</color>
 
+    <!-- Map pins keep the same colours in both themes because map tiles are always light. -->
+    <color name="pp_pin_vet">#00B99A</color>
+    <color name="pp_pin_shelter">#102653</color>
+    <color name="pp_pin_shop">#FF9F6E</color>
+    <color name="pp_pin_glyph">#FFFFFF</color>
+    <color name="pp_pin_ink">#102653</color>
+    <color name="pp_pin_you">#008F7A</color>
+    <color name="pp_pin_ring">#FFFFFF</color>
+
     <!-- Always white in both themes for the launcher icon (owner's choice). -->
     <color name="pp_icon_background">#FFFFFF</color>
 </resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="48dp"
+    android:viewportWidth="36"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/pp_pin_shelter"
+        android:pathData="M18,2C10.27,2 4,8.27 4,16c0,10.5 14,30 14,30s14,-19.5 14,-30C32,8.27 25.73,2 18,2z" />
+    <path
+        android:fillColor="@color/pp_pin_glyph"
+        android:pathData="M18,7.5L8,16h3v8h5v-5h4v5h5v-8h3L18,7.5z" />
+</vector>

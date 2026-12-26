@@ -25,6 +25,7 @@ import com.example.pawpoint.data.DBHelper;
 import com.example.pawpoint.data.Place;
 import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
+import com.example.pawpoint.util.EmergencyOrder;
 import com.example.pawpoint.util.PlaceActions;
 import com.example.pawpoint.util.PlaceDetailsDialog;
 import com.example.pawpoint.util.PlaceDialog;
@@ -41,6 +42,8 @@ import java.util.List;
 public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
 
     private static final String ARG_FILTER = "filter";
+    private static final String ARG_ORIGIN_LAT = "origin_lat";
+    private static final String ARG_ORIGIN_LNG = "origin_lng";
 
     public static PlacesFragment newInstance(String filter) {
         PlacesFragment f = new PlacesFragment();
@@ -50,7 +53,21 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         return f;
     }
 
+    /** Stage 4 Emergency list: all vets, sorted 24-hour first and then nearest. */
+    public static PlacesFragment newEmergency(double originLat, double originLng) {
+        PlacesFragment f = new PlacesFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_FILTER, DBHelper.FILTER_EMERGENCY);
+        args.putDouble(ARG_ORIGIN_LAT, originLat);
+        args.putDouble(ARG_ORIGIN_LNG, originLng);
+        f.setArguments(args);
+        return f;
+    }
+
     private String filter;
+    private boolean emergency;
+    private double originLat;
+    private double originLng;
     private DBHelper db;
     private PlaceAdapter adapter;
     private View emptyState;
@@ -60,7 +77,11 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        filter = requireArguments().getString(ARG_FILTER, Place.VET);
+        Bundle args = requireArguments();
+        filter = args.getString(ARG_FILTER, Place.VET);
+        emergency = DBHelper.FILTER_EMERGENCY.equals(filter);
+        originLat = args.getDouble(ARG_ORIGIN_LAT, 0);
+        originLng = args.getDouble(ARG_ORIGIN_LNG, 0);
     }
 
     @Nullable
@@ -81,8 +102,13 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
 
         emptyState = view.findViewById(R.id.empty_state);
         TextView emptyText = view.findViewById(R.id.tv_empty);
-        emptyText.setText(DBHelper.FILTER_FAVOURITES.equals(filter)
-                ? R.string.empty_favourites : R.string.empty_places);
+        if (DBHelper.FILTER_FAVOURITES.equals(filter)) {
+            emptyText.setText(R.string.empty_favourites);
+        } else if (emergency) {
+            emptyText.setText(R.string.empty_emergency);
+        } else {
+            emptyText.setText(R.string.empty_places);
+        }
 
         RecyclerView recycler = view.findViewById(R.id.recycler_places);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -96,6 +122,17 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
                 inflater.inflate(R.menu.menu_places, menu);
                 menu.findItem(R.id.action_add_place).setVisible(canAdd());
+                // Emergency has its own fixed order: 24-hour first, then nearest.
+                if (emergency) {
+                    MenuItem sortName = menu.findItem(R.id.action_sort_name);
+                    MenuItem sortRating = menu.findItem(R.id.action_sort_rating);
+                    if (sortName != null) {
+                        sortName.setVisible(false);
+                    }
+                    if (sortRating != null) {
+                        sortRating.setVisible(false);
+                    }
+                }
 
                 MenuItem searchItem = menu.findItem(R.id.action_search);
                 SearchView searchView = (SearchView) searchItem.getActionView();
@@ -124,6 +161,9 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
                 int id = item.getItemId();
+                if (emergency && (id == R.id.action_sort_name || id == R.id.action_sort_rating)) {
+                    return true;
+                }
                 if (id == R.id.action_sort_name) {
                     sortBy = DBHelper.SORT_NAME;
                     new AppPrefs(requireContext()).setSavedFilters(sortBy);
@@ -151,7 +191,7 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
 
     /** Add is only possible inside a real category tab. */
     private boolean canAdd() {
-        return !DBHelper.FILTER_FAVOURITES.equals(filter) && !DBHelper.FILTER_EMERGENCY.equals(filter);
+        return !DBHelper.FILTER_FAVOURITES.equals(filter) && !emergency;
     }
 
     private void load() {
@@ -159,6 +199,12 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
             return;
         }
         List<Place> places = db.getPlaces(filter, query, sortBy);
+        if (emergency) {
+            places = EmergencyOrder.sort(places, originLat, originLng);
+            adapter.setOrigin(originLat, originLng);
+        } else {
+            adapter.setOrigin(0, 0);
+        }
         adapter.submit(places);
         emptyState.setVisibility(places.isEmpty() ? View.VISIBLE : View.GONE);
     }

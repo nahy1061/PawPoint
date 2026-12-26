@@ -70,7 +70,7 @@
     <string name="module_favourites">Favourites</string>
     <string name="module_favourites_sub">Your saved places</string>
     <string name="module_emergency">Emergency</string>
-    <string name="module_emergency_sub">24-hour vets</string>
+    <string name="module_emergency_sub">Nearest vets, 24h first</string>
     <string name="module_profile">Profile</string>
     <string name="module_profile_sub">Your account</string>
     <string name="drawer_open">Open navigation drawer</string>
@@ -142,6 +142,29 @@
     <string name="prices_placeholder_title">Price board</string>
     <string name="prices_placeholder_message">Price reports will appear here in a later stage. No prices are shown yet.</string>
     <string name="retry">Retry</string>
+    <string name="explore_near_you">Near you</string>
+    <string name="your_location">your location</string>
+    <string name="view_map">Map</string>
+    <string name="view_list">List</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="location_finding">Finding your location…</string>
+    <string name="location_denied_city">Location is off. Showing places around your chosen city.</string>
+    <string name="location_unavailable">Could not get your location. Showing places around your chosen city.</string>
+    <string name="osm_copyright_url" translatable="false">https://www.openstreetmap.org/copyright</string>
+    <string name="web_title_osm">OpenStreetMap</string>
+    <string name="title_web">Web page</string>
+    <string name="web_error_offline">You are offline. Connect to the internet and try again.</string>
+    <string name="web_error_generic">Could not load this page. Check your internet connection and try again.</string>
+    <string name="web_error_bad_url">This web address is not valid.</string>
+    <string name="about_osm_title">OpenStreetMap credits</string>
+    <string name="about_osm_text">Read how PawPoint uses OpenStreetMap place data and map tiles.</string>
+    <string name="pick_location_on_map">Pick on map</string>
+    <string name="place_location_none">No map pin yet (optional)</string>
+    <string name="place_location_set">Map pin: %1$.4f, %2$.4f</string>
+    <string name="map_picker_title">Pick place on map</string>
+    <string name="map_picker_hint">Drag the map so the pin sits on the place. Map tiles need internet.</string>
+    <string name="use_this_location">Use this location</string>
     <string name="error_places_network">Could not reach OpenStreetMap. Check your internet and try again.</string>
     <string name="error_places_busy">OpenStreetMap is busy right now. Please try again in a minute.</string>
     <string name="error_places_server">OpenStreetMap returned an error. Showing saved places.</string>
@@ -168,9 +191,14 @@
 
     <!-- Emergency -->
     <string name="emergency_banner_title">Pet in danger?</string>
-    <string name="emergency_banner_text">Call a 24-hour vet right now. If the situation is life-threatening, do not wait.</string>
-    <string name="emergency_call_button">Call top-rated 24-hour vet</string>
-    <string name="emergency_none">No 24-hour vets saved yet</string>
+    <string name="emergency_banner_text">Call a vet now. 24-hour vets are listed first. If the situation is life-threatening, do not wait.</string>
+    <string name="emergency_call_button">Call nearest vet</string>
+    <string name="emergency_none">No vets saved yet. Load places in Explore or add a vet.</string>
+    <string name="emergency_no_phone">No phone number saved for the listed vets</string>
+    <string name="empty_emergency">No vets saved yet. Load places in Explore or add a vet.</string>
+    <string name="emergency_list_note">24-hour vets first, then nearest. Hours are user-reported.</string>
+    <string name="emergency_origin_you">Ordered for your current location.</string>
+    <string name="emergency_origin_city">Ordered from %1$s centre.</string>
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>

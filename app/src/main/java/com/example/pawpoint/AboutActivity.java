@@ -18,5 +18,7 @@ public class AboutActivity extends AppCompatActivity {
         setContentView(R.layout.activity_about);
         UiUtils.applyInsets(findViewById(R.id.root));
         UiUtils.setupBackToolbar(this, (Toolbar) findViewById(R.id.toolbar), R.string.title_about);
+        findViewById(R.id.card_about_osm).setOnClickListener(v -> WebViewActivity.open(
+                this, getString(R.string.osm_copyright_url), getString(R.string.web_title_osm)));
     }
 }

@@ -138,12 +138,58 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   `PlaceReportRepositoryTest` and `SyncPolicyTest` are in `app/src/test`. Run
   `.\gradlew.bat testDebugUnitTest --console=plain`.
 
+## Stage 4: Map, location, Emergency and WebView
+- **Explore map/list:** the Places tab has a **Map / List** switch. The map uses the free
+  **osmdroid 6.1.18** library with OpenStreetMap's standard tile layer (`MAPNIK`); no map API key
+  is needed. Pins are coloured by type (vet = teal + cross, shelter = navy + house, shop = peach +
+  bag), and the user's own position has a separate pin. An app-specific tile cache (80-100 MB) is
+  configured in `PawPointApp` with the same descriptive `User-Agent` as Overpass, and attribution
+  stays visible and tappable on both the list footer and the map.
+- **Bottom card:** tapping a pin opens a card with the place name, address, distance, category,
+  optional 24-hour and source tags, favourite toggle, Call, WhatsApp and Directions. Tapping the
+  card opens full details; close or an empty-map tap hides it. Missing phone/WhatsApp controls stay
+  hidden. Map/list mode, filters, device location and the selected place survive rotation.
+- **Optional phone location:** `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` are declared,
+  but permission is only requested when the user taps the locate / "Use my location" button. If
+  permission was already granted, Explore tries one fresh fix quietly and omits the dialog. Denied
+  permission, location turned off or no fix falls back to the chosen city centre with a message.
+  `LocationHelper` requests one fix, uses `getCurrentLocation` on Android 11+ and
+  `requestSingleUpdate` on older versions, falls back to the best last-known location after
+  12 seconds, and supports approximate-only permission through the network provider. Distance and
+  "Near you" labels update in Explore; Emergency uses the same origin.
+- **Map pin picker:** `PlaceDialog` now has an optional **Pick on map** button. The dialog shows a
+  small draggable OpenStreetMap with a fixed centre pin; confirming saves that centre's latitude
+  and longitude on the user's own place (`0,0` means no pin). The picker starts at the existing
+  pin, else a last-known location only when permission is already granted, else the chosen city
+  centre, else Rawalpindi. Cancelling leaves the old pin unchanged.
+- **Emergency ordering:** `DBHelper.FILTER_EMERGENCY` now returns all saved vets instead of only
+  24-hour ones. `EmergencyOrder` (pure Java) puts 24-hour vets first, nearest first inside each
+  group, missing coordinates last and name as the tie-breaker. The screen shows whether ordering
+  is from the phone's location or the chosen city centre, hides the name/rating sort items, and
+  reloads after `Use my location`. The top call button opens the dialer (`ACTION_DIAL`) for the
+  first vet in that order that has a usable saved phone number; if none has a phone it shows a
+  message instead of inventing one. Empty state explains how to add/load vets. The banner notes
+  that hours are user-reported.
+- **WebView (`WebViewActivity`, `activity_webview.xml`):** a reusable in-app page with a back
+  arrow, progress bar and offline/generic/bad-URL error state with Retry. Only `http`/`https`
+  addresses load inside it (checked by `WebAddress`); `tel`, `mailto` and `geo` links open their
+  own apps and other schemes are blocked. JavaScript is enabled for real public pages, with no
+  JavaScript bridge, file/content access or DOM storage; the WebView pauses/resumes with the
+  screen, survives rotation and is destroyed cleanly. It opens the OpenStreetMap copyright page
+  from the new **OpenStreetMap credits** card in About, and is ready for future welfare/owner
+  sites without inventing URLs.
+- **Tests:** run `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`.
+  **63 local JUnit tests pass** (10 suites, 0 failures). Stage 4 adds 9 tests:
+  `EmergencyOrderTest` covers 24-hour priority, nearest ordering, missing pins, name ties, phone
+  skipping and null safety; `WebAddressTest` covers allowed web URLs and rejected local/script/
+  invalid schemes. Phone UI flows still need testing on an attached device.
+
 ## Project structure
 ```
 com.example.pawpoint
   PawPointApp, SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
   MainActivity (bottom tabs + drawer), ProfileActivity, PlacesActivity, FavouritesActivity,
-  EmergencyActivity, SettingsActivity, AboutActivity
+  EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity
   adapter/PlaceAdapter
   data/DBHelper, data/Place
   data/local/AppPrefs
@@ -152,7 +198,7 @@ com.example.pawpoint
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
        ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, GeoUtils, NetworkUtils,
-       OverpassQuery, PlaceFilter
+       OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress
 postman/PawPoint-Overpass.postman_collection.json
 ```
 
@@ -164,5 +210,5 @@ numbers. Home still has clearly labelled "Sample" reminder/quick-action content 
 Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list (Stages 0-3 are done; next: Stage 4 map, location, bottom
-card, Emergency and WebView; later directory features, OCR, pets, reminders, community and prices).
+`docs/STAGES.md` holds the stage list. Stages 0-4 are done (last: map, location, bottom card,
+Emergency and WebView). Next: Stage 5, My Pets, reminders, notifications, OCR and spending.

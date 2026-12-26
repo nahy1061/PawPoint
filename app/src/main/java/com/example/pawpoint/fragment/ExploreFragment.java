@@ -1,17 +1,21 @@
 package com.example.pawpoint.fragment;
 
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.net.Uri;
+import android.Manifest;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SearchView;
@@ -21,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pawpoint.R;
+import com.example.pawpoint.WebViewActivity;
 import com.example.pawpoint.adapter.PlaceAdapter;
 import com.example.pawpoint.data.DBHelper;
 import com.example.pawpoint.data.Place;
@@ -28,8 +33,11 @@ import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.OverpassRepository;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.util.CityCoords;
+import com.example.pawpoint.util.GeoUtils;
+import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.PlaceActions;
+import com.example.pawpoint.util.PlaceBadges;
 import com.example.pawpoint.util.PlaceDetailsDialog;
 import com.example.pawpoint.util.PlaceDialog;
 import com.example.pawpoint.util.PlaceFilter;
@@ -39,15 +47,24 @@ import com.example.pawpoint.util.SyncPolicy;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import org.osmdroid.events.MapEventsReceiver;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.MapEventsOverlay;
+import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.Overlay;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Stage 3 Explore screen.
+ * Stage 3-4 Explore screen.
  * - Tabs: Places (live) / Prices (placeholder until the price board stage).
  * - Filter chips, 24-hour filter, search, sort by distance/name/rating.
  * - Overpass API via Retrofit fills the SQLite cache; cached rows show offline.
- * - Options menu (search, add, sort, refresh), context menu own edit/delete,
- *   popup menu actions, and card quick actions.
+ * - Stage 4: list/map switch, OpenStreetMap tiles (osmdroid), coloured pins,
+ *   optional phone location with city fallback, and a bottom card for the tapped pin.
  */
 public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
 
@@ -56,8 +73,21 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private static final String STATE_QUERY = "state_query";
     private static final String STATE_PRICES_TAB = "state_prices_tab";
     private static final String STATE_SORT = "state_sort";
+    private static final String STATE_MAP_MODE = "state_map_mode";
+    private static final String STATE_USING_DEVICE = "state_using_device";
+    private static final String STATE_DEVICE_LAT = "state_device_lat";
+    private static final String STATE_DEVICE_LNG = "state_device_lng";
+    private static final String STATE_LOCATION_TRIED = "state_location_tried";
+    private static final String STATE_SELECTED_PLACE = "state_selected_place";
 
     private static final long OSM_CACHE_MS = 24L * 60 * 60 * 1000;
+
+    // Small fallback centre for Pakistan when the chosen city is not in CityCoords.
+    private static final double PAKISTAN_LAT = 30.3753;
+    private static final double PAKISTAN_LNG = 69.3451;
+    private static final double CITY_ZOOM = 12.0;
+    private static final double DEVICE_ZOOM = 14.0;
+    private static final double COUNTRY_ZOOM = 5.0;
 
     private DBHelper db;
     private AppPrefs prefs;
@@ -72,6 +102,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private TextView tvEmpty;
     private TextView tabPlaces;
     private TextView tabPrices;
+    private TextView btnViewToggle;
     private TextView chipAll;
     private TextView chipVet;
     private TextView chipShop;
@@ -82,8 +113,28 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private View progressLoading;
     private View statusBanner;
     private View emptyState;
+    private View listContainer;
+    private View mapContainer;
     private Button btnRetry;
     private RecyclerView recycler;
+
+    // Map views and the bottom place card shown after tapping a pin.
+    private MapView mapView;
+    private ImageButton btnMapLocate;
+    private View mapPlaceCard;
+    private TextView tvMapAttribution;
+    private ImageView imgMapCategory;
+    private TextView tvMapName;
+    private TextView tvMapAddress;
+    private TextView tvMapDistance;
+    private TextView tvMapCategory;
+    private TextView tvMap24h;
+    private TextView tvMapSource;
+    private ImageButton btnMapFavourite;
+    private ImageButton btnMapClose;
+    private Button btnMapCall;
+    private Button btnMapWhatsapp;
+    private Button btnMapDirections;
 
     /** Empty category means All. Otherwise one of Place.VET / SHOP / SHELTER. */
     private String category = "";
@@ -92,6 +143,45 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private String sortBy = DBHelper.SORT_DISTANCE;
     private boolean pricesTab;
     private boolean fetching;
+
+    // Map and location state (saved across rotation).
+    private boolean mapMode;
+    private boolean usingDeviceLocation;
+    private double deviceLat;
+    private double deviceLng;
+    private double originLat;
+    private double originLng;
+    private boolean locationTried;
+    private boolean locating;
+    private boolean resumed;
+    private boolean mapHasCentered;
+    private boolean mapResumed;
+    private long selectedPlaceId;
+    private Place mapCardPlace;
+
+    private MapEventsOverlay mapEventsOverlay;
+    private final List<Overlay> dynamicOverlays = new ArrayList<>();
+
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
+                boolean granted = LocationHelper.hasPermission(requireContext());
+                if (!granted && result != null) {
+                    for (Boolean value : result.values()) {
+                        if (Boolean.TRUE.equals(value)) {
+                            granted = true;
+                            break;
+                        }
+                    }
+                }
+                if (granted) {
+                    requestDeviceLocation();
+                } else {
+                    onLocationFailed(R.string.location_denied_city);
+                }
+            });
 
     @Nullable
     @Override
@@ -113,6 +203,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         tvEmpty = view.findViewById(R.id.tv_empty);
         tabPlaces = view.findViewById(R.id.tab_places);
         tabPrices = view.findViewById(R.id.tab_prices);
+        btnViewToggle = view.findViewById(R.id.btn_view_toggle);
         chipAll = view.findViewById(R.id.chip_all);
         chipVet = view.findViewById(R.id.chip_vet);
         chipShop = view.findViewById(R.id.chip_shop);
@@ -123,20 +214,41 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         progressLoading = view.findViewById(R.id.progress_loading);
         statusBanner = view.findViewById(R.id.status_banner);
         emptyState = view.findViewById(R.id.empty_state);
+        listContainer = view.findViewById(R.id.list_container);
+        mapContainer = view.findViewById(R.id.map_container);
         btnRetry = view.findViewById(R.id.btn_retry);
         recycler = view.findViewById(R.id.recycler_explore);
 
-        adapter = new PlaceAdapter(this);
-        adapter.setCurrentUid(new SessionManager(requireContext()).getUid());
-        recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
-        recycler.setAdapter(adapter);
+        mapView = view.findViewById(R.id.map_view);
+        btnMapLocate = view.findViewById(R.id.btn_map_locate);
+        mapPlaceCard = view.findViewById(R.id.map_place_card);
+        tvMapAttribution = view.findViewById(R.id.tv_map_attribution);
+        imgMapCategory = view.findViewById(R.id.img_map_category);
+        tvMapName = view.findViewById(R.id.tv_map_name);
+        tvMapAddress = view.findViewById(R.id.tv_map_address);
+        tvMapDistance = view.findViewById(R.id.tv_map_distance);
+        tvMapCategory = view.findViewById(R.id.tv_map_category);
+        tvMap24h = view.findViewById(R.id.tv_map_24h);
+        tvMapSource = view.findViewById(R.id.tv_map_source);
+        btnMapFavourite = view.findViewById(R.id.btn_map_favourite);
+        btnMapClose = view.findViewById(R.id.btn_map_close);
+        btnMapCall = view.findViewById(R.id.btn_map_call);
+        btnMapWhatsapp = view.findViewById(R.id.btn_map_whatsapp);
+        btnMapDirections = view.findViewById(R.id.btn_map_directions);
 
+        // Restore screen state before the first load() call so the list and map agree.
         if (savedInstanceState != null) {
             category = savedInstanceState.getString(STATE_CATEGORY, "");
             only24 = savedInstanceState.getBoolean(STATE_ONLY_24, false);
             query = savedInstanceState.getString(STATE_QUERY, "");
             pricesTab = savedInstanceState.getBoolean(STATE_PRICES_TAB, false);
             sortBy = savedInstanceState.getString(STATE_SORT, DBHelper.SORT_DISTANCE);
+            mapMode = savedInstanceState.getBoolean(STATE_MAP_MODE, false);
+            usingDeviceLocation = savedInstanceState.getBoolean(STATE_USING_DEVICE, false);
+            deviceLat = savedInstanceState.getDouble(STATE_DEVICE_LAT, 0);
+            deviceLng = savedInstanceState.getDouble(STATE_DEVICE_LNG, 0);
+            locationTried = savedInstanceState.getBoolean(STATE_LOCATION_TRIED, false);
+            selectedPlaceId = savedInstanceState.getLong(STATE_SELECTED_PLACE, 0);
         } else {
             sortBy = prefs.getSavedFilters();
             if (!isKnownSort(sortBy)) {
@@ -144,12 +256,56 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             }
         }
 
+        adapter = new PlaceAdapter(this);
+        adapter.setCurrentUid(new SessionManager(requireContext()).getUid());
+        recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
+        recycler.setAdapter(adapter);
+
+        if (usingDeviceLocation) {
+            originLat = deviceLat;
+            originLng = deviceLng;
+            adapter.setOrigin(originLat, originLng);
+        } else {
+            applyOrigin(prefs.getCity());
+        }
+
+        setupMap();
         setupToolbarMenu();
         setupClicks();
+        updateOriginUi(prefs.getCity());
         updateChips();
         updateTabStyles();
         updateTabContent();
+        updateViewMode();
         updateSortChecks();
+    }
+
+    private void setupMap() {
+        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        mapView.setTilesScaledToDpi(true);
+        mapView.setMultiTouchControls(true);
+        mapView.setBuiltInZoomControls(false);
+        mapView.setMinZoomLevel(COUNTRY_ZOOM);
+        mapView.setMaxZoomLevel(19.0);
+        mapView.getController().setZoom(COUNTRY_ZOOM);
+        mapView.getController().setCenter(new GeoPoint(PAKISTAN_LAT, PAKISTAN_LNG));
+
+        // Added BEFORE the place markers so a tap on empty map space hides the card.
+        // Returning false lets the normal map pan and zoom continue.
+        MapEventsReceiver receiver = new MapEventsReceiver() {
+            @Override
+            public boolean singleTapConfirmedHelper(GeoPoint p) {
+                hideMapCard();
+                return false;
+            }
+
+            @Override
+            public boolean longPressHelper(GeoPoint p) {
+                return false;
+            }
+        };
+        mapEventsOverlay = new MapEventsOverlay(receiver);
+        mapView.getOverlays().add(mapEventsOverlay);
     }
 
     private void setupToolbarMenu() {
@@ -182,6 +338,10 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             int id = item.getItemId();
             if (id == R.id.action_search && searchItem != null) {
                 searchItem.expandActionView();
+                return true;
+            }
+            if (id == R.id.action_my_location) {
+                locateMe();
                 return true;
             }
             if (id == R.id.action_add_place) {
@@ -223,16 +383,45 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         tabPlaces.setOnClickListener(v -> showPricesTab(false));
         tabPrices.setOnClickListener(v -> showPricesTab(true));
         btnRetry.setOnClickListener(v -> refreshPlaces(true));
+        btnViewToggle.setOnClickListener(v -> toggleMapMode());
+        btnMapLocate.setOnClickListener(v -> locateMe());
 
-        View attribution = requireView().findViewById(R.id.tv_attribution);
-        attribution.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://www.openstreetmap.org/copyright")));
-            } catch (ActivityNotFoundException e) {
-                Toast.makeText(requireContext(), R.string.no_app_found, Toast.LENGTH_SHORT).show();
+        // Both attributions open the small in-app browser (WebView stage).
+        View footerAttribution = requireView().findViewById(R.id.tv_attribution);
+        footerAttribution.setOnClickListener(v -> openOsmAttribution());
+        tvMapAttribution.setOnClickListener(v -> openOsmAttribution());
+
+        mapPlaceCard.setOnClickListener(v -> {
+            if (mapCardPlace != null) {
+                PlaceDetailsDialog.show(requireContext(), mapCardPlace);
             }
         });
+        btnMapClose.setOnClickListener(v -> hideMapCard());
+        btnMapFavourite.setOnClickListener(v -> {
+            if (mapCardPlace != null) {
+                onToggleFavourite(mapCardPlace);
+            }
+        });
+        btnMapCall.setOnClickListener(v -> {
+            if (mapCardPlace != null) {
+                PlaceActions.call(requireContext(), mapCardPlace);
+            }
+        });
+        btnMapWhatsapp.setOnClickListener(v -> {
+            if (mapCardPlace != null) {
+                PlaceActions.whatsApp(requireContext(), mapCardPlace);
+            }
+        });
+        btnMapDirections.setOnClickListener(v -> {
+            if (mapCardPlace != null) {
+                PlaceActions.directions(requireContext(), mapCardPlace);
+            }
+        });
+    }
+
+    private void openOsmAttribution() {
+        WebViewActivity.open(requireContext(),
+                getString(R.string.osm_copyright_url), getString(R.string.web_title_osm));
     }
 
     private void selectCategory(String newCategory) {
@@ -255,6 +444,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private void updateTabContent() {
         placesContent.setVisibility(pricesTab ? View.GONE : View.VISIBLE);
         pricesPlaceholder.setVisibility(pricesTab ? View.VISIBLE : View.GONE);
+        // The map/list switch only makes sense while the Places tab is showing.
+        btnViewToggle.setVisibility(pricesTab ? View.GONE : View.VISIBLE);
     }
 
     private void updateChips() {
@@ -297,27 +488,374 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         }
     }
 
+    // ------------------------------------------------------- map / list / location
+
+    private void toggleMapMode() {
+        mapMode = !mapMode;
+        updateViewMode();
+    }
+
+    private void updateViewMode() {
+        if (listContainer == null || mapContainer == null || btnViewToggle == null) {
+            return;
+        }
+        listContainer.setVisibility(mapMode ? View.GONE : View.VISIBLE);
+        mapContainer.setVisibility(mapMode ? View.VISIBLE : View.GONE);
+        btnViewToggle.setText(mapMode ? R.string.view_list : R.string.view_map);
+        btnViewToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                mapMode ? R.drawable.ic_list : R.drawable.ic_map, 0, 0, 0);
+
+        if (mapMode && resumed) {
+            if (!mapHasCentered) {
+                centerMapOnOrigin();
+            }
+            resumeMapIfNeeded();
+        } else {
+            pauseMapIfNeeded();
+        }
+    }
+
+    private void resumeMapIfNeeded() {
+        if (mapView != null && !mapResumed) {
+            mapView.onResume();
+            mapResumed = true;
+        }
+    }
+
+    private void pauseMapIfNeeded() {
+        if (mapView != null && mapResumed) {
+            mapView.onPause();
+            mapResumed = false;
+        }
+    }
+
+    /** Asks for location permission, or jumps straight to the location request if granted. */
+    private void locateMe() {
+        if (!isAdded() || getView() == null) {
+            return;
+        }
+        locationTried = true;
+        if (!LocationHelper.hasPermission(requireContext())) {
+            locationPermissionLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            });
+            return;
+        }
+        requestDeviceLocation();
+    }
+
+    private void requestDeviceLocation() {
+        if (locating || !isAdded() || getView() == null) {
+            return;
+        }
+        locating = true;
+        locationTried = true;
+        tvCity.setText(R.string.location_finding);
+
+        LocationHelper.requestSingle(requireContext().getApplicationContext(),
+                new LocationHelper.Callback() {
+                    @Override
+                    public void onLocation(double lat, double lng) {
+                        locating = false;
+                        if (!isAdded() || getView() == null || adapter == null || prefs == null) {
+                            return;
+                        }
+                        deviceLat = lat;
+                        deviceLng = lng;
+                        usingDeviceLocation = true;
+                        originLat = lat;
+                        originLng = lng;
+                        adapter.setOrigin(originLat, originLng);
+                        updateOriginUi(prefs.getCity());
+                        mapHasCentered = false;
+                        load();
+                        if (mapMode && mapView != null) {
+                            centerMapOnOrigin();
+                        }
+                    }
+
+                    @Override
+                    public void onUnavailable() {
+                        locating = false;
+                        if (!isAdded() || getView() == null || prefs == null) {
+                            return;
+                        }
+                        onLocationFailed(R.string.location_unavailable);
+                    }
+                });
+    }
+
+    /** Denied permission or no GPS fix: keep working with the chosen city centre. */
+    private void onLocationFailed(int messageRes) {
+        if (!isAdded() || getView() == null || prefs == null || adapter == null) {
+            return;
+        }
+        usingDeviceLocation = false;
+        deviceLat = 0;
+        deviceLng = 0;
+        applyOrigin(prefs.getCity());
+        mapHasCentered = false;
+        updateOriginUi(prefs.getCity());
+        load();
+        if (mapMode && mapView != null) {
+            centerMapOnOrigin();
+        }
+        showBanner(getString(messageRes), false);
+    }
+
+    private void updateOriginUi(String city) {
+        if (tvCity == null) {
+            return;
+        }
+        if (usingDeviceLocation) {
+            tvCity.setText(R.string.explore_near_you);
+        } else {
+            tvCity.setText(getString(R.string.explore_city_label, city));
+        }
+    }
+
+    /** City origin used when the phone location is not in use. */
+    private void applyOrigin(String city) {
+        double oldLat = originLat;
+        double oldLng = originLng;
+        CityCoords.Coords coords = CityCoords.find(city);
+        if (coords != null) {
+            originLat = coords.lat;
+            originLng = coords.lng;
+        } else {
+            originLat = 0;
+            originLng = 0;
+        }
+        if (originLat != oldLat || originLng != oldLng) {
+            mapHasCentered = false;
+        }
+        if (adapter != null) {
+            adapter.setOrigin(originLat, originLng);
+        }
+    }
+
+    private void centerMapOnOrigin() {
+        if (mapView == null) {
+            return;
+        }
+        double lat = originLat;
+        double lng = originLng;
+        double zoom;
+        if (lat != 0 || lng != 0) {
+            zoom = usingDeviceLocation ? DEVICE_ZOOM : CITY_ZOOM;
+        } else {
+            lat = PAKISTAN_LAT;
+            lng = PAKISTAN_LNG;
+            zoom = COUNTRY_ZOOM;
+        }
+        mapView.getController().setZoom(zoom);
+        mapView.getController().setCenter(new GeoPoint(lat, lng));
+        mapHasCentered = true;
+    }
+
+    private void updateMapMarkers(List<Place> places) {
+        if (mapView == null) {
+            return;
+        }
+        mapView.getOverlays().removeAll(dynamicOverlays);
+        dynamicOverlays.clear();
+
+        if (places != null) {
+            for (Place p : places) {
+                if (p != null && p.hasCoordinates()) {
+                    Marker marker = buildPlaceMarker(p);
+                    if (marker != null) {
+                        mapView.getOverlays().add(marker);
+                        dynamicOverlays.add(marker);
+                    }
+                }
+            }
+        }
+        if (usingDeviceLocation && (deviceLat != 0 || deviceLng != 0)) {
+            Marker marker = buildUserMarker();
+            if (marker != null) {
+                mapView.getOverlays().add(marker);
+                dynamicOverlays.add(marker);
+            }
+        }
+        mapView.invalidate();
+    }
+
+    private Marker buildPlaceMarker(Place p) {
+        Drawable icon = ContextCompat.getDrawable(requireContext(), pinIconFor(p.getCategory()));
+        if (icon == null) {
+            return null;
+        }
+        icon = icon.mutate();
+        icon.setBounds(0, 0, dp(34), dp(45));
+        Marker marker = new Marker(mapView);
+        marker.setPosition(new GeoPoint(p.getLat(), p.getLng()));
+        marker.setIcon(icon);
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        marker.setTitle(p.getName());
+        marker.setRelatedObject(p);
+        marker.setOnMarkerClickListener((clicked, map) -> {
+            Object related = clicked.getRelatedObject();
+            if (related instanceof Place) {
+                showMapCard((Place) related);
+            }
+            return true;
+        });
+        return marker;
+    }
+
+    private Marker buildUserMarker() {
+        Drawable icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_pin_you);
+        if (icon == null) {
+            return null;
+        }
+        icon = icon.mutate();
+        icon.setBounds(0, 0, dp(30), dp(30));
+        Marker marker = new Marker(mapView);
+        marker.setPosition(new GeoPoint(deviceLat, deviceLng));
+        marker.setIcon(icon);
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+        marker.setTitle(getString(R.string.your_location));
+        marker.setOnMarkerClickListener((clicked, map) -> true);
+        return marker;
+    }
+
+    private int pinIconFor(String placeCategory) {
+        if (Place.SHELTER.equals(placeCategory)) {
+            return R.drawable.ic_pin_shelter;
+        }
+        if (Place.SHOP.equals(placeCategory)) {
+            return R.drawable.ic_pin_shop;
+        }
+        return R.drawable.ic_pin_vet;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void showMapCard(Place p) {
+        if (p == null || mapPlaceCard == null) {
+            return;
+        }
+        selectedPlaceId = p.getId();
+        bindMapCard(p);
+        mapPlaceCard.setVisibility(View.VISIBLE);
+    }
+
+    private void bindMapCard(Place p) {
+        if (p == null || mapPlaceCard == null) {
+            return;
+        }
+        mapCardPlace = p;
+        PlaceBadges.bindCategory(tvMapCategory, imgMapCategory, p.getCategory());
+        tvMapName.setText(p.getName() == null ? "" : p.getName());
+        tvMapAddress.setText(p.getAddress() == null ? "" : p.getAddress());
+        tvMapAddress.setVisibility(p.getAddress() == null || p.getAddress().trim().isEmpty()
+                ? View.GONE : View.VISIBLE);
+        PlaceBadges.bind24h(tvMap24h);
+        tvMap24h.setVisibility(p.isOpen24() ? View.VISIBLE : View.GONE);
+        PlaceBadges.bindSource(tvMapSource, p.getSource());
+
+        boolean hasOrigin = originLat != 0 || originLng != 0;
+        double distance = hasOrigin ? GeoUtils.distanceKm(originLat, originLng, p) : -1;
+        if (distance >= 0) {
+            tvMapDistance.setVisibility(View.VISIBLE);
+            tvMapDistance.setText(getString(R.string.distance_away, distance));
+        } else {
+            tvMapDistance.setVisibility(View.GONE);
+        }
+
+        boolean favourite = p.isFavourite();
+        btnMapFavourite.setImageResource(favourite
+                ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
+        btnMapFavourite.setColorFilter(ContextCompat.getColor(requireContext(),
+                favourite ? R.color.pp_error : R.color.pp_text_secondary));
+        btnMapFavourite.setContentDescription(getString(favourite
+                ? R.string.remove_favourite : R.string.add_favourite));
+
+        boolean hasPhone = GeoUtils.hasPhone(p);
+        boolean hasWhatsApp = GeoUtils.hasWhatsApp(p);
+        layoutMapActions(hasPhone, hasWhatsApp);
+    }
+
+    private void layoutMapActions(boolean hasPhone, boolean hasWhatsApp) {
+        btnMapCall.setVisibility(hasPhone ? View.VISIBLE : View.GONE);
+        btnMapWhatsapp.setVisibility(hasWhatsApp ? View.VISIBLE : View.GONE);
+        int gap = dp(8);
+        LinearLayout.LayoutParams callLp =
+                (LinearLayout.LayoutParams) btnMapCall.getLayoutParams();
+        callLp.setMarginStart(0);
+        btnMapCall.setLayoutParams(callLp);
+        LinearLayout.LayoutParams waLp =
+                (LinearLayout.LayoutParams) btnMapWhatsapp.getLayoutParams();
+        waLp.setMarginStart(hasPhone ? gap : 0);
+        btnMapWhatsapp.setLayoutParams(waLp);
+        LinearLayout.LayoutParams dirLp =
+                (LinearLayout.LayoutParams) btnMapDirections.getLayoutParams();
+        dirLp.setMarginStart(hasPhone || hasWhatsApp ? gap : 0);
+        btnMapDirections.setLayoutParams(dirLp);
+    }
+
+    private void hideMapCard() {
+        selectedPlaceId = 0;
+        mapCardPlace = null;
+        if (mapPlaceCard != null) {
+            mapPlaceCard.setVisibility(View.GONE);
+        }
+    }
+
+    // ------------------------------------------------------- lifecycle / data
+
     @Override
     public void onResume() {
         super.onResume();
         if (prefs == null || adapter == null) {
             return;
         }
+        resumed = true;
         String city = prefs.getCity();
-        tvCity.setText(getString(R.string.explore_city_label, city));
-        applyOrigin(city);
+        if (!usingDeviceLocation) {
+            applyOrigin(city);
+        } else {
+            adapter.setOrigin(originLat, originLng);
+        }
+        updateOriginUi(city);
         adapter.setCurrentUid(new SessionManager(requireContext()).getUid());
         load();
         refreshPlaces(false);
+
+        if (mapMode && mapView != null) {
+            if (!mapHasCentered) {
+                centerMapOnOrigin();
+            }
+            resumeMapIfNeeded();
+        }
+
+        // Ask once automatically if permission was already granted earlier.
+        if (!locationTried && !usingDeviceLocation && LocationHelper.hasPermission(requireContext())) {
+            requestDeviceLocation();
+        }
     }
 
-    private void applyOrigin(String city) {
-        CityCoords.Coords coords = CityCoords.find(city);
-        if (coords != null) {
-            adapter.setOrigin(coords.lat, coords.lng);
-        } else {
-            adapter.setOrigin(0, 0);
+    @Override
+    public void onPause() {
+        resumed = false;
+        pauseMapIfNeeded();
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        pauseMapIfNeeded();
+        if (mapView != null) {
+            mapView.onDetach();
         }
+        mapView = null;
+        mapEventsOverlay = null;
+        dynamicOverlays.clear();
+        super.onDestroyView();
     }
 
     /**
@@ -404,18 +942,16 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         String city = prefs.getCity();
         List<Place> all = db.getExplorePlaces(city);
 
-        CityCoords.Coords coords = CityCoords.find(city);
         PlaceFilter.Options opt = new PlaceFilter.Options();
         opt.category = category;
         opt.query = query;
         opt.only24 = only24;
         opt.sortBy = sortBy;
-        if (coords != null) {
-            opt.originLat = coords.lat;
-            opt.originLng = coords.lng;
-        }
+        opt.originLat = originLat;
+        opt.originLng = originLng;
 
         List<Place> places = PlaceFilter.apply(all, opt);
+        adapter.setOrigin(originLat, originLng);
         adapter.submit(places);
         tvResultCount.setText(getString(R.string.places_found, places.size(), city));
 
@@ -423,6 +959,24 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         boolean filtered = !query.trim().isEmpty() || !category.isEmpty() || only24;
         tvEmpty.setText(filtered ? R.string.places_empty_filtered : R.string.places_empty_none);
+
+        updateMapMarkers(places);
+
+        // Keep an open bottom card in step with favourite/filter/refresh changes.
+        if (selectedPlaceId != 0) {
+            Place selected = null;
+            for (Place p : places) {
+                if (p != null && p.getId() == selectedPlaceId) {
+                    selected = p;
+                    break;
+                }
+            }
+            if (selected != null) {
+                showMapCard(selected);
+            } else {
+                hideMapCard();
+            }
+        }
     }
 
     private void onPlacesChanged() {
@@ -448,6 +1002,12 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         outState.putString(STATE_QUERY, query);
         outState.putBoolean(STATE_PRICES_TAB, pricesTab);
         outState.putString(STATE_SORT, sortBy);
+        outState.putBoolean(STATE_MAP_MODE, mapMode);
+        outState.putBoolean(STATE_USING_DEVICE, usingDeviceLocation);
+        outState.putDouble(STATE_DEVICE_LAT, deviceLat);
+        outState.putDouble(STATE_DEVICE_LNG, deviceLng);
+        outState.putBoolean(STATE_LOCATION_TRIED, locationTried);
+        outState.putLong(STATE_SELECTED_PLACE, selectedPlaceId);
     }
 
     // ------------------------------------------------- PlaceAdapter.Listener
@@ -501,6 +1061,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     @Override
     public void onToggleFavourite(Place p) {
         boolean newValue = !p.isFavourite();
+        p.setFavourite(newValue);
         db.setFavourite(p.getId(), newValue);
         Toast.makeText(requireContext(),
                 newValue ? R.string.favourite_added : R.string.favourite_removed,

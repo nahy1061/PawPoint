@@ -179,7 +179,7 @@ public class DBHelper extends SQLiteOpenHelper {
      *
      * @param filter Place.VET / SHOP / SHELTER, or FILTER_FAVOURITES / FILTER_EMERGENCY
      * @param query  text to search in name or address (may be empty)
-     * @param sortBy SORT_NAME or SORT_RATING
+     * @param sortBy SORT_NAME or SORT_RATING (Emergency re-sorts by 24h + distance)
      */
     public List<Place> getPlaces(String filter, String query, String sortBy) {
         StringBuilder where = new StringBuilder("1=1");
@@ -189,7 +189,8 @@ public class DBHelper extends SQLiteOpenHelper {
             where.append(" AND EXISTS(SELECT 1 FROM ").append(T_FAVOURITES)
                     .append(" f WHERE f.place_id = p.id)");
         } else if (FILTER_EMERGENCY.equals(filter)) {
-            where.append(" AND p.category = ? AND p.open24 = 1");
+            // Stage 4: all vets, so the Emergency screen can sort 24-hour and nearest first.
+            where.append(" AND p.category = ?");
             args.add(Place.VET);
         } else {
             where.append(" AND p.category = ?");
