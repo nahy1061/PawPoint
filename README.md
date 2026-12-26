@@ -262,10 +262,12 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Map guides and state:** the map glides to the origin at a zoom for the chosen radius (13, 12,
   11.5, 11, 10.5 or 10), draws a user marker, a GPS accuracy circle from the reported accuracy,
   straight guide lines to each displayed pinned place, then place pins. The UI labels these as
-  direction guides, not walking/driving routes. The map can stay visible with zero places so the
-  location button can show the user marker; the empty illustration is only for list mode. Rotation
-  saves the browsed city, fix/accuracy, radius, filters, tab, mode and selected card. The map note
-  text comes from resources and overlay colours have light/night values.
+  direction guides, not walking/driving routes. The notice sits at the bottom of the map outside
+  the map controls and hides while a place card is open, so it never covers the locate button or
+  attribution. The map can stay visible with zero places so the location button can show the user
+  marker; the empty illustration is only for list mode. Rotation saves the browsed city,
+  fix/accuracy, radius, filters, tab, mode and selected card. The map note text comes from
+  resources and overlay colours have light/night values.
 - **Directory, Emergency and Home:** directory tabs use the detected city and explain when none
   is detected yet. Emergency uses the device fix when available, otherwise the detected city
   centre, and shows an honest message if neither exists. Home displays the detected city.

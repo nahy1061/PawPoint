@@ -407,26 +407,6 @@
                     android:text="@string/map_attribution"
                     android:textColor="@color/pp_secondary" />
 
-                <!-- Shown only while straight lines to nearby places are drawn -->
-                <TextView
-                    android:id="@+id/tv_map_lines_note"
-                    style="@style/PawPoint.Label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top|center_horizontal"
-                    android:layout_marginStart="68dp"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginEnd="68dp"
-                    android:background="@drawable/bg_pill_white"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
-                    android:text="@string/map_lines_note"
-                    android:textColor="@color/pp_secondary"
-                    android:visibility="gone" />
-
                 <!-- Bottom card for the tapped map pin -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/map_place_card"
@@ -623,6 +603,26 @@
                     android:gravity="center"
                     android:text="@string/empty_places" />
             </LinearLayout>
+
+            <!-- Sits below map controls and is hidden while the place card is open -->
+            <TextView
+                android:id="@+id/tv_map_lines_note"
+                style="@style/PawPoint.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_pill_white"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp"
+                android:text="@string/map_lines_note"
+                android:textColor="@color/pp_secondary"
+                android:visibility="gone" />
         </FrameLayout>
 
         <TextView

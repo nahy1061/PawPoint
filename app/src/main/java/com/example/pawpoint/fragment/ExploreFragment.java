@@ -844,7 +844,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             emptyState.setVisibility(emptyResults && !mapMode ? View.VISIBLE : View.GONE);
         }
         if (tvMapLinesNote != null) {
-            tvMapLinesNote.setVisibility(usingDeviceLocation ? View.VISIBLE : View.GONE);
+            boolean showLinesNote = showMap && shouldShowUserMarker() && mapCardPlace == null;
+            tvMapLinesNote.setVisibility(showLinesNote ? View.VISIBLE : View.GONE);
         }
         btnViewToggle.setText(mapMode ? R.string.view_list : R.string.view_map);
         btnViewToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(
@@ -1168,6 +1169,11 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         mapHasCentered = true;
     }
 
+    private boolean shouldShowUserMarker() {
+        return usingDeviceLocation && hasDeviceFix
+                && LocationHelper.isValidFix(deviceLat, deviceLng);
+    }
+
     private void updateMapMarkers(List<Place> places) {
         if (mapView == null) {
             return;
@@ -1175,8 +1181,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         mapView.getOverlays().removeAll(dynamicOverlays);
         dynamicOverlays.clear();
 
-        boolean drawUser = usingDeviceLocation && hasDeviceFix
-                && LocationHelper.isValidFix(deviceLat, deviceLng);
+        boolean drawUser = shouldShowUserMarker();
         if (drawUser) {
             // Accuracy circle from the GPS value (osmdroid builds a real metre circle).
             if (deviceAccuracyMeters > 0
@@ -1234,7 +1239,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             }
         }
         if (tvMapLinesNote != null) {
-            tvMapLinesNote.setVisibility(drawUser ? View.VISIBLE : View.GONE);
+            tvMapLinesNote.setVisibility(drawUser && mapCardPlace == null
+                    ? View.VISIBLE : View.GONE);
         }
         mapOverlaysDirty = false;
         mapView.invalidate();
@@ -1300,6 +1306,9 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         selectedPlaceId = p.getId();
         bindMapCard(p);
         mapPlaceCard.setVisibility(View.VISIBLE);
+        if (tvMapLinesNote != null) {
+            tvMapLinesNote.setVisibility(View.GONE);
+        }
     }
 
     private void bindMapCard(Place p) {
@@ -1361,6 +1370,10 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         mapCardPlace = null;
         if (mapPlaceCard != null) {
             mapPlaceCard.setVisibility(View.GONE);
+        }
+        if (tvMapLinesNote != null) {
+            tvMapLinesNote.setVisibility(mapMode && shouldShowUserMarker()
+                    ? View.VISIBLE : View.GONE);
         }
     }
 
