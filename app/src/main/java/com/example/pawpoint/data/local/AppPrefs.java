@@ -5,9 +5,12 @@ import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.example.pawpoint.util.CityCoords;
+
 /**
  * SharedPreferences (Stage 2): small user choices that are not rows in SQLite.
- * Stores: city, theme, onboarding done flag and the saved Explore filters.
+ * Stores: city, theme, onboarding done flag, the saved Explore filters and the
+ * one-time location prompt flag.
  */
 public class AppPrefs {
 
@@ -18,6 +21,7 @@ public class AppPrefs {
     private static final String KEY_SAVED_FILTERS = "saved_filters";
     private static final String KEY_OSM_SYNC_CITY = "osm_sync_city";
     private static final String KEY_OSM_SYNC_AT = "osm_sync_at";
+    private static final String KEY_LOCATION_PROMPT_DONE = "location_prompt_done";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -32,13 +36,17 @@ public class AppPrefs {
 
     // ------------------------------------------------------------------ city
 
+    /** Always returns a city from the supported list; old gibberish falls back safely. */
     public String getCity() {
-        String city = prefs.getString(KEY_CITY, "");
-        return city == null || city.trim().isEmpty() ? DEFAULT_CITY : city;
+        String saved = prefs.getString(KEY_CITY, "");
+        String city = CityCoords.normalize(saved);
+        return city == null ? DEFAULT_CITY : city;
     }
 
+    /** Only a supported city is stored; anything else is replaced by the default. */
     public void setCity(String city) {
-        prefs.edit().putString(KEY_CITY, city == null ? "" : city.trim()).apply();
+        String safe = CityCoords.normalize(city);
+        prefs.edit().putString(KEY_CITY, safe == null ? DEFAULT_CITY : safe).apply();
     }
 
     // ----------------------------------------------------------------- theme
@@ -104,5 +112,16 @@ public class AppPrefs {
                 .putString(KEY_OSM_SYNC_CITY, city == null ? "" : city.trim())
                 .putLong(KEY_OSM_SYNC_AT, timestamp)
                 .apply();
+    }
+
+    // ------------------------------------------------------- location prompt
+
+    /** True after the one-time post-login location prompt has been shown. */
+    public boolean isLocationPromptDone() {
+        return prefs.getBoolean(KEY_LOCATION_PROMPT_DONE, false);
+    }
+
+    public void setLocationPromptDone(boolean done) {
+        prefs.edit().putBoolean(KEY_LOCATION_PROMPT_DONE, done).apply();
     }
 }

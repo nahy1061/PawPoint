@@ -83,11 +83,12 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   or rating, and manual refresh. Shows loading, offline, retry/error, informational and empty
   states. The OpenStreetMap attribution opens `openstreetmap.org/copyright`.
 - **Data shown:** cached OpenStreetMap rows (labelled "OSM") around the city chosen in Settings
-  and public user-added places from Firestore. Built-in fictional sample places were removed in
-  SQLite v4. OSM ratings are never invented (rating 0 is hidden); when OSM has no phone or
-  WhatsApp number the app hides those buttons instead of showing fake contacts. Known major cities
-  use a 20 km radius around built-in city-centre coordinates (`CityCoords`); other city names use
-  an Overpass area-name fallback (`OverpassQuery`).
+  and public user-added places from Firestore that belong to that city. Built-in fictional sample
+  places were removed in SQLite v4. OSM ratings are never invented (rating 0 is hidden); when OSM
+  has no phone or WhatsApp number the app hides those buttons instead of showing fake contacts.
+  Settings offers a fixed list of supported cities with built-in city-centre coordinates
+  (`CityCoords`), and Explore uses a 20 km radius around the chosen centre. `OverpassQuery` still
+  has an area-name fallback for older callers, but gibberish can no longer be saved as a city.
 - **Overpass + Retrofit + Gson:** `data/remote/OverpassApi` POSTs the Overpass QL as form field
   `data` to `https://overpass-api.de/api/interpreter` with a descriptive `User-Agent` and no API
   key. `OverpassClient` builds Retrofit; `OverpassResponse`/`OverpassElement` are Gson models;
@@ -158,27 +159,49 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   optional 24-hour and source tags, favourite toggle, Call, WhatsApp and Directions. Tapping the
   card opens full details; close or an empty-map tap hides it. Missing phone/WhatsApp controls stay
   hidden. Map/list mode, filters, device location and the selected place survive rotation.
-- **Optional phone location:** `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` are declared,
-  but permission is only requested when the user taps the locate / "Use my location" button. If
-  permission was already granted, Explore tries one fresh fix quietly and omits the dialog. Denied
-  permission, location turned off or no fix falls back to the chosen city centre with a message.
-  `LocationHelper` requests one fix, uses `getCurrentLocation` on Android 11+ and
-  `requestSingleUpdate` on older versions, falls back to the best last-known location after
-  12 seconds, and supports approximate-only permission through the network provider. Distance and
-  "Near you" labels update in Explore; Emergency uses the same origin.
+- **Optional phone location:** `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` are declared.
+  After login, `MainActivity` prompts once for permission. If permission is already granted but
+  the phone's location switch is off, the app explains why and offers **Open settings**
+  (`Settings.ACTION_LOCATION_SOURCE_SETTINGS`). The locate buttons in Explore, Emergency and the
+  pin picker use the permission only when needed. If permission was already granted and location
+  is on, Explore tries one fresh fix quietly. Denied permission, location turned off or no fix
+  falls back to the chosen city centre with a message. `LocationHelper` requests one fix, uses
+  `getCurrentLocation` on Android 11+ and `requestSingleUpdate` on older versions, falls back to
+  the best last-known location after 12 seconds, and supports approximate-only permission through
+  the network provider. It does not return a cached fix while phone location is switched off.
+  Distance and "Near you" labels update in Explore; Emergency uses the same origin.
 - **Map pin picker:** `PlaceDialog` now has an optional **Pick on map** button. The dialog shows a
   small draggable OpenStreetMap with a fixed centre pin; confirming saves that centre's latitude
   and longitude on the user's own place (`0,0` means no pin). The picker starts at the existing
   pin, else a last-known location only when permission is already granted, else the chosen city
   centre, else Rawalpindi. Cancelling leaves the old pin unchanged.
-- **Emergency ordering:** `DBHelper.FILTER_EMERGENCY` now returns all saved vets instead of only
-  24-hour ones. `EmergencyOrder` (pure Java) puts 24-hour vets first, nearest first inside each
-  group, missing coordinates last and name as the tie-breaker. The screen shows whether ordering
-  is from the phone's location or the chosen city centre, hides the name/rating sort items, and
-  reloads after `Use my location`. The top call button opens the dialer (`ACTION_DIAL`) for the
-  first vet in that order that has a usable saved phone number; if none has a phone it shows a
-  message instead of inventing one. Empty state explains how to add/load vets. The banner notes
-  that hours are user-reported.
+- **Emergency ordering:** `DBHelper.FILTER_EMERGENCY` returns saved vets, then `PlaceArea` keeps
+  only vets with coordinates near the current origin (chosen city centre or phone location).
+  `EmergencyOrder` (pure Java) puts 24-hour vets first, nearest first inside each group, missing
+  coordinates last and name as the tie-breaker. The screen shows whether ordering is from the
+  phone's location or the chosen city centre, hides the name/rating sort items, and reloads after
+  `Use my location`. The top call button opens the dialer (`ACTION_DIAL`) for the first nearby vet
+  in that order that has a usable saved phone number; if none has a phone it shows a message
+  instead of inventing one. Empty state explains how to add/load vets. The banner notes that hours
+  are user-reported.
+- **Stage 4 follow-ups (city accuracy, prompt, empty state):**
+  - **City validation:** Settings now uses a `Spinner` populated from
+    `CityCoords.supportedCities()` (20 supported cities). `AppPrefs.getCity()`/`setCity()`
+    normalise the name and fall back to Rawalpindi for old gibberish values. No free-text city
+    can be saved.
+  - **City-scoped places:** `PlaceArea` keeps Explore and the directory around the chosen city.
+    OSM rows must match their cached city; user-added rows with pins must be within 25 km of the
+    city centre; unpinned user rows use their saved city or a matching address. This stops Lahore
+    user vets appearing when Rawalpindi is chosen, while Islamabad/Rawalpindi overlap still works.
+    New user places save the chosen city, sync it as optional `city` in Firestore (the updated
+    `firestore.rules` allows this field), and Emergency only lists vets near the current origin.
+    Publish the updated Firestore rules before testing new user-place saves.
+  - **Location after login:** `MainActivity` asks once (`location_prompt_done` in `AppPrefs`). If
+    permission is granted but phone location is off, `UiUtils.showLocationSettingsDialog` offers
+    to open `Settings.ACTION_LOCATION_SOURCE_SETTINGS`. `LocationHelper.isLocationEnabled` checks
+    the phone switch before using location.
+  - **Empty results:** when no places match, `ExploreFragment.updateViewMode()` hides both the
+    list and map containers and shows only the empty state; the map never sits underneath it.
 - **WebView (`WebViewActivity`, `activity_webview.xml`):** a reusable in-app page with a back
   arrow, progress bar and offline/generic/bad-URL error state with Retry. Only `http`/`https`
   addresses load inside it (checked by `WebAddress`); `tel`, `mailto` and `geo` links open their
@@ -188,12 +211,15 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   from the new **OpenStreetMap credits** card in About, and is ready for future welfare/owner
   sites without inventing URLs.
 - **Tests:** run `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`.
-  **66 local JUnit tests pass** (11 suites, 0 failures). Stage 4 adds 12 tests:
+  **77 local JUnit tests pass** (13 suites, 0 failures). Stage 4 adds 12 tests:
   `EmergencyOrderTest` covers 24-hour priority, nearest ordering, missing pins, name ties, phone
   skipping and null safety; `WebAddressTest` covers allowed web URLs and rejected local/script/
   invalid schemes; `OsmTileSourceTest` checks the official tile URL, cache name, concurrency and
-  no-bulk limits, and that user-agent normalisation is off so PawPoint's own UA is used. Phone UI
-  flows still need testing on an attached device.
+  no-bulk limits, and that user-agent normalisation is off so PawPoint's own UA is used. The
+  Stage 4 follow-up adds 11 tests: `CityCoordsTest` (4 tests for the fixed city list, casing and
+  rejecting gibberish) and `PlaceAreaTest` (7 tests for OSM city matching, user pin distance,
+  Islamabad/Rawalpindi overlap, address fallback and Emergency near filtering). Phone UI flows
+  still need testing on an attached device.
 
 ## Project structure
 ```
@@ -208,7 +234,7 @@ com.example.pawpoint
   data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
-       ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, GeoUtils, NetworkUtils,
+       ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, PlaceArea, GeoUtils, NetworkUtils,
        OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress,
        OsmTileSource
 postman/PawPoint-Overpass.postman_collection.json
@@ -216,7 +242,8 @@ postman/PawPoint-Overpass.postman_collection.json
 
 ## Note on data
 There are no built-in fictional places in the directory. Explore shows real OpenStreetMap data
-(around the chosen city, cached locally) and user-added places from Firestore. Many OSM places in
+(around the chosen city, cached locally) and user-added places from Firestore that belong to
+that city. Many OSM places in
 Pakistan have no phone or WhatsApp number, so the app hides those actions and does not invent
 numbers. Home still has clearly labelled "Sample" reminder/quick-action content from Stage 1.
 Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never commit it.

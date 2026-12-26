@@ -1,7 +1,9 @@
 package com.example.pawpoint;
 
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.RadioGroup;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -9,16 +11,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import com.example.pawpoint.data.local.AppPrefs;
+import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.UiUtils;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 
-/** Settings (Stage 2): city and theme, saved with SharedPreferences. */
+import java.util.List;
+
+/** Settings (Stages 2-4): city from a fixed list and theme, saved with SharedPreferences. */
 public class SettingsActivity extends AppCompatActivity {
 
     private AppPrefs prefs;
-    private TextInputLayout tilCity;
-    private TextInputEditText etCity;
+    private Spinner spinnerCity;
     private RadioGroup rgTheme;
 
     @Override
@@ -30,11 +32,16 @@ public class SettingsActivity extends AppCompatActivity {
         UiUtils.setupBackToolbar(this, (Toolbar) findViewById(R.id.toolbar), R.string.title_settings);
 
         prefs = new AppPrefs(this);
-        tilCity = findViewById(R.id.til_city);
-        etCity = findViewById(R.id.et_city);
+        spinnerCity = findViewById(R.id.spinner_city);
         rgTheme = findViewById(R.id.rg_theme);
 
-        etCity.setText(prefs.getCity());
+        List<String> cities = CityCoords.supportedCities();
+        ArrayAdapter<String> cityAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, cities);
+        cityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCity.setAdapter(cityAdapter);
+        int selected = cities.indexOf(prefs.getCity());
+        spinnerCity.setSelection(selected < 0 ? 0 : selected);
         showSavedTheme(prefs.getTheme());
 
         findViewById(R.id.btn_save_settings).setOnClickListener(v -> saveSettings());
@@ -62,10 +69,10 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void saveSettings() {
-        tilCity.setError(null);
-        String city = UiUtils.text(etCity);
-        if (city.length() < 2) {
-            tilCity.setError(getString(R.string.error_city));
+        Object selected = spinnerCity.getSelectedItem();
+        String city = CityCoords.normalize(selected == null ? null : selected.toString());
+        if (city == null) {
+            Toast.makeText(this, R.string.error_city, Toast.LENGTH_SHORT).show();
             return;
         }
 

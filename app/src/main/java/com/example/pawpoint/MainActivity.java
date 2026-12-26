@@ -1,19 +1,24 @@
 package com.example.pawpoint;
 
+import android.Manifest;
 import android.os.Bundle;
 import android.view.MenuItem;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 
+import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.fragment.ExploreFragment;
 import com.example.pawpoint.fragment.HomeFragment;
 import com.example.pawpoint.fragment.PlaceholderFragment;
+import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -31,7 +36,27 @@ public class MainActivity extends AppCompatActivity {
     private NavigationView navView;
     private BottomNavigationView bottomNav;
     private SessionManager session;
+    private AppPrefs prefs;
     private int currentTab = R.id.nav_home;
+
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                boolean granted = LocationHelper.hasPermission(this);
+                if (!granted && result != null) {
+                    for (Boolean value : result.values()) {
+                        if (Boolean.TRUE.equals(value)) {
+                            granted = true;
+                            break;
+                        }
+                    }
+                }
+                if (granted && !LocationHelper.isLocationEnabled(this)) {
+                    UiUtils.showLocationSettingsDialog(this);
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
         UiUtils.applyInsets(findViewById(R.id.root));
 
         session = new SessionManager(this);
+        prefs = new AppPrefs(this);
         drawer = findViewById(R.id.drawer_layout);
         navView = findViewById(R.id.nav_view);
         bottomNav = findViewById(R.id.bottom_nav);
@@ -80,6 +106,11 @@ public class MainActivity extends AppCompatActivity {
         // Stage 2: sync the profile and user-added places with Firestore (best effort).
         SyncRepository.syncIfSignedIn(getApplicationContext());
 
+        // Stage 4 follow-up: ask for location once after login, after the first frame.
+        if (savedInstanceState == null) {
+            findViewById(R.id.root).post(this::promptForLocationOnce);
+        }
+
         // Back: close drawer first, then return to Home, then leave the app.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -94,6 +125,28 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    /**
+     * Runs once after login: asks Android for location permission. If permission is
+     * already granted but the phone's location switch is off, show the settings guide.
+     * A denial just keeps the manual city fallback working.
+     */
+    private void promptForLocationOnce() {
+        if (isFinishing() || isDestroyed() || prefs == null || prefs.isLocationPromptDone()) {
+            return;
+        }
+        prefs.setLocationPromptDone(true);
+        if (!LocationHelper.hasPermission(this)) {
+            locationPermissionLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            });
+            return;
+        }
+        if (!LocationHelper.isLocationEnabled(this)) {
+            UiUtils.showLocationSettingsDialog(this);
+        }
     }
 
     /** Opens the side drawer. Only Home has the menu button. */

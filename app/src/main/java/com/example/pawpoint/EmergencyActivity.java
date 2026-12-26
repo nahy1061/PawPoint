@@ -19,6 +19,7 @@ import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.EmergencyOrder;
 import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.PlaceActions;
+import com.example.pawpoint.util.PlaceArea;
 import com.example.pawpoint.util.UiUtils;
 
 import java.util.List;
@@ -55,7 +56,12 @@ public class EmergencyActivity extends AppCompatActivity {
                     }
                 }
                 if (granted) {
-                    requestDeviceLocation();
+                    if (!LocationHelper.isLocationEnabled(EmergencyActivity.this)) {
+                        onLocationFailed(R.string.location_denied_city);
+                        UiUtils.showLocationSettingsDialog(EmergencyActivity.this);
+                    } else {
+                        requestDeviceLocation();
+                    }
                 } else {
                     onLocationFailed(R.string.location_denied_city);
                 }
@@ -85,7 +91,7 @@ public class EmergencyActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             showVetList();
             // If permission was granted earlier, try a fresh fix straight away.
-            if (LocationHelper.hasPermission(this)) {
+            if (LocationHelper.hasPermission(this) && LocationHelper.isLocationEnabled(this)) {
                 requestDeviceLocation();
             }
         }
@@ -101,6 +107,11 @@ public class EmergencyActivity extends AppCompatActivity {
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
             });
+            return;
+        }
+        if (!LocationHelper.isLocationEnabled(this)) {
+            onLocationFailed(R.string.location_denied_city);
+            UiUtils.showLocationSettingsDialog(this);
             return;
         }
         requestDeviceLocation();
@@ -178,6 +189,7 @@ public class EmergencyActivity extends AppCompatActivity {
     private void callTopVet() {
         List<Place> vets = DBHelper.getInstance(this)
                 .getPlaces(DBHelper.FILTER_EMERGENCY, "", DBHelper.SORT_RATING);
+        vets = PlaceArea.filterNear(vets, originLat, originLng);
         List<Place> sorted = EmergencyOrder.sort(vets, originLat, originLng);
         if (sorted.isEmpty()) {
             Toast.makeText(this, R.string.emergency_none, Toast.LENGTH_SHORT).show();

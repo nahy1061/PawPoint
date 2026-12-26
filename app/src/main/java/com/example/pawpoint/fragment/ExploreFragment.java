@@ -45,6 +45,7 @@ import com.example.pawpoint.util.PlaceFilter;
 import com.example.pawpoint.util.ReportDialog;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.SyncPolicy;
+import com.example.pawpoint.util.UiUtils;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -143,6 +144,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private String sortBy = DBHelper.SORT_DISTANCE;
     private boolean pricesTab;
     private boolean fetching;
+    private boolean emptyResults;
 
     // Map and location state (saved across rotation).
     private boolean mapMode;
@@ -177,7 +179,12 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
                     }
                 }
                 if (granted) {
-                    requestDeviceLocation();
+                    if (!LocationHelper.isLocationEnabled(requireContext())) {
+                        onLocationFailed(R.string.location_denied_city);
+                        UiUtils.showLocationSettingsDialog(requireActivity());
+                    } else {
+                        requestDeviceLocation();
+                    }
                 } else {
                     onLocationFailed(R.string.location_denied_city);
                 }
@@ -499,13 +506,19 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         if (listContainer == null || mapContainer == null || btnViewToggle == null) {
             return;
         }
-        listContainer.setVisibility(mapMode ? View.GONE : View.VISIBLE);
-        mapContainer.setVisibility(mapMode ? View.VISIBLE : View.GONE);
+        // With no results, show only the empty state. Never draw the map underneath it.
+        boolean showList = !emptyResults && !mapMode;
+        boolean showMap = !emptyResults && mapMode;
+        listContainer.setVisibility(showList ? View.VISIBLE : View.GONE);
+        mapContainer.setVisibility(showMap ? View.VISIBLE : View.GONE);
+        if (emptyState != null) {
+            emptyState.setVisibility(emptyResults ? View.VISIBLE : View.GONE);
+        }
         btnViewToggle.setText(mapMode ? R.string.view_list : R.string.view_map);
         btnViewToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 mapMode ? R.drawable.ic_list : R.drawable.ic_map, 0, 0, 0);
 
-        if (mapMode && resumed) {
+        if (showMap && resumed) {
             if (!mapHasCentered) {
                 centerMapOnOrigin();
             }
@@ -540,6 +553,11 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
             });
+            return;
+        }
+        if (!LocationHelper.isLocationEnabled(requireContext())) {
+            onLocationFailed(R.string.location_denied_city);
+            UiUtils.showLocationSettingsDialog(requireActivity());
             return;
         }
         requestDeviceLocation();
@@ -826,7 +844,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         load();
         refreshPlaces(false);
 
-        if (mapMode && mapView != null) {
+        if (mapMode && !emptyResults && mapView != null) {
             if (!mapHasCentered) {
                 centerMapOnOrigin();
             }
@@ -834,7 +852,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         }
 
         // Ask once automatically if permission was already granted earlier.
-        if (!locationTried && !usingDeviceLocation && LocationHelper.hasPermission(requireContext())) {
+        if (!locationTried && !usingDeviceLocation && LocationHelper.hasPermission(requireContext())
+                && LocationHelper.isLocationEnabled(requireContext())) {
             requestDeviceLocation();
         }
     }
@@ -956,9 +975,10 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         tvResultCount.setText(getString(R.string.places_found, places.size(), city));
 
         boolean empty = places.isEmpty();
-        emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        emptyResults = empty;
         boolean filtered = !query.trim().isEmpty() || !category.isEmpty() || only24;
         tvEmpty.setText(filtered ? R.string.places_empty_filtered : R.string.places_empty_none);
+        updateViewMode();
 
         updateMapMarkers(places);
 

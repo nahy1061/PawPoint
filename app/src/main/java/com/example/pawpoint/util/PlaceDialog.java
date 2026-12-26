@@ -130,6 +130,11 @@ public final class PlaceDialog {
             p.setOpen24(cbOpen24.isChecked());
             p.setLat(hasPicked[0] ? pickedLat[0] : 0);
             p.setLng(hasPicked[0] ? pickedLng[0] : 0);
+            // Stage 4 follow-up: remember the chosen city for places without a map pin.
+            // Pinned places are also filtered by distance (PlaceArea).
+            if (p.getCity() == null || p.getCity().trim().isEmpty()) {
+                p.setCity(new AppPrefs(context).getCity());
+            }
             if (existing == null) {
                 p.setUserAdded(true);
                 p.setSource(Place.SOURCE_USER);

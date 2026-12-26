@@ -40,21 +40,16 @@
                         android:layout_height="wrap_content"
                         android:text="@string/settings_city_label" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/til_city"
-                        style="@style/PawPoint.TextInput"
+                    <!-- A fixed list means gibberish/typos can never be saved as a city. -->
+                    <Spinner
+                        android:id="@+id/spinner_city"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="52dp"
                         android:layout_marginTop="12dp"
-                        android:hint="@string/settings_city_hint">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/et_city"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textCapWords"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                        android:background="@drawable/bg_pill_white"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:spinnerMode="dropdown" />
 
                     <TextView
                         style="@style/PawPoint.Label"

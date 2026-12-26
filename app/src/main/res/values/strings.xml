@@ -150,6 +150,10 @@
     <string name="use_my_location">Use my location</string>
     <string name="location_finding">Finding your location…</string>
     <string name="location_denied_city">Location is off. Showing places around your chosen city.</string>
+    <string name="location_turn_on_title">Turn on location</string>
+    <string name="location_turn_on_message">PawPoint uses your location to show places near you and sort them by distance. Location is off on your phone. Turn it on in phone settings. You can still browse the city chosen in Settings.</string>
+    <string name="location_open_settings">Open settings</string>
+    <string name="location_not_now">Not now</string>
     <string name="location_unavailable">Could not get your location. Showing places around your chosen city.</string>
     <string name="osm_copyright_url" translatable="false">https://www.openstreetmap.org/copyright</string>
     <string name="web_title_osm">OpenStreetMap</string>
@@ -236,14 +240,14 @@
     <!-- Settings -->
     <string name="settings_city_label">Your city</string>
     <string name="settings_city_hint">City</string>
-    <string name="settings_city_helper">Shown on Home and used to find nearby places in Explore.</string>
+    <string name="settings_city_helper">Choose from the list. Shown on Home and used to find nearby places in Explore.</string>
     <string name="settings_theme_label">Appearance</string>
     <string name="settings_theme_system">Same as my phone</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_save">Save changes</string>
     <string name="settings_saved">Settings saved</string>
-    <string name="error_city">Enter your city (at least 2 characters)</string>
+    <string name="error_city">Choose a city from the list</string>
 
     <!-- About -->
     <string name="about_tagline">Find care for every paw</string>

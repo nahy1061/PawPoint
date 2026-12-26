@@ -8,13 +8,17 @@
   24-hour/source tags, Favourite, Call, WhatsApp and Directions. Missing Call/WhatsApp buttons
   stay hidden. Tapping the card opens full details; closing the card or tapping empty map space
   hides it.
-- **Location is optional.** The app asks for permission only when the user taps a locate button
-  (or reuses permission the user already granted). If permission is denied, location is off, or
-  no fix arrives, the app keeps working from the chosen city centre and explains why.
+- **Location is optional.** After login the app asks once for location. If permission is already
+  granted but the phone's location switch is off, it explains why and offers **Open settings**.
+  A denial, switched-off location or failed fix keeps the chosen city working. The locate buttons
+  in Explore, Emergency and the pin picker ask again when the user taps them.
 - Add/Edit place has an optional **Pick on map** pin picker. It saves the map-centre latitude and
   longitude; no pin is stored as `0,0`.
-- **Emergency** now lists all saved vets, sorted **24-hour first, then nearest**. The origin is the
-  phone location when available, otherwise the chosen city centre.
+- **Emergency** lists vets near the current origin (phone location or chosen city centre), sorted
+  **24-hour first, then nearest**. Vets without coordinates or far from the origin are not shown.
+- **City and empty-state follow-up:** Settings chooses a city from a fixed list, places from other
+  cities (for example Lahore vets under Rawalpindi) are filtered out, and an empty Explore result
+  hides the map/list instead of drawing the map under the empty card.
 - A reusable **WebViewActivity** opens the OpenStreetMap copyright page from Explore and About.
   It has loading, error/retry, safe URL handling and proper back/lifecycle behaviour.
 - All controls still follow the green family from Stage 3. Map pins use the documented colours:
@@ -34,7 +38,14 @@
 | Approximate location | `LocationHelper.chooseProvider`, `bestLastKnown` | Android 12 can grant only approximate (coarse) location. GPS needs fine permission; the network provider works for coarse-only. Exceptions are caught so the app falls back instead of crashing. |
 | State saving | `ExploreFragment.onSaveInstanceState`, `EmergencyActivity.onSaveInstanceState`, `WebViewActivity.onSaveInstanceState` | Rotation destroys and recreates screens. Saving mode, filters, selected pin, device origin and WebView state keeps the user in the same place. |
 | Pure ordering logic | `util/EmergencyOrder` | Sorting rules are plain Java with no Android classes, so JUnit can test 24-hour priority, distance, missing pins, ties and phone selection quickly. |
-| SQLite filter change | `DBHelper.getPlaces` (`FILTER_EMERGENCY`) | Emergency used to fetch only 24-hour vets. It now fetches all vets and lets `EmergencyOrder` do the visible ordering. |
+| SQLite filter change | `DBHelper.getPlaces` (`FILTER_EMERGENCY`), `PlacesFragment.load`, `EmergencyActivity.callTopVet` | Emergency fetches vets, then `PlaceArea.filterNear` keeps only those near the origin; `EmergencyOrder` does the visible 24-hour and distance ordering. |
+| Fixed city list | `CityCoords.supportedCities`, `CityCoords.normalize`, `SettingsActivity` (`spinner_city`), `AppPrefs.getCity/setCity` | A `Spinner` can only return list items, so typos and gibberish cannot be saved. Normalising also fixes old lower-case values and falls back to Rawalpindi for bad saved text. |
+| City scoping | `util/PlaceArea.belongsToCity/filterForCity`, `DBHelper.getExplorePlaces`, `PlacesFragment.load` | A place belongs to a city by OSM cache city, user pin distance (25 km), saved city or address. This hides far-away user places such as Lahore vets under Rawalpindi while keeping the Rawalpindi/Islamabad overlap. |
+| Near filter | `PlaceArea.isNear/filterNear`, `PlacesFragment`, `EmergencyActivity` | Vets without a pin or farther than 25 km from the origin do not belong in a nearby Emergency list. |
+| One-time prompt | `MainActivity.promptForLocationOnce`, `AppPrefs.isLocationPromptDone/setLocationPromptDone` | A boolean stops the permission dialog nagging on every launch. Rotation (`savedInstanceState == null`) does not trigger it again. |
+| Location switch check | `LocationHelper.isLocationEnabled`, `MainActivity` permission callback, `ExploreFragment.locateMe`, `EmergencyActivity.locateMe` | Permission and the phone's location switch are two different things. Checking both lets the app guide the user to `Settings.ACTION_LOCATION_SOURCE_SETTINGS` and avoid stale cached fixes when location is off. |
+| Settings dialog helper | `UiUtils.showLocationSettingsDialog` | Shared dialog code called from MainActivity, Explore and Emergency has one message and one action: open phone location settings or choose Not now. |
+| Empty-content visibility | `ExploreFragment.updateViewMode`, `emptyResults` | Empty state is a sibling of the map/list containers in a `FrameLayout`. Hiding both containers when `emptyResults` is true means only the empty card is visible, and `mapView.onPause()` stops hidden map work. |
 | Map picker dialog | `PlaceDialog.openMapPicker`, `pickerCenter` | A dialog can hold its own `MapView`. The centre point plus the fixed pin is the chosen coordinate. `onResume`/`onPause`/`onDetach` follow the dialog's life. |
 | WebView routing | `util/WebAddress`, `WebViewActivity.openOutsideOrBlock` | Web content must stay within a small, safe set of URL schemes. Only `http`/`https` loads inside; phone/mail/map links open other apps; everything else is blocked. |
 | WebView client callbacks | `WebViewActivity` (`WebChromeClient`, `WebViewClient`) | One callback updates the progress bar; another handles main-frame load errors; another decides what happens when a link is tapped. |
@@ -43,24 +54,30 @@
 ## How location flows (and why it can fail safely)
 1. The manifest declares coarse and fine location. Declaring permission does **not** show a
    dialog by itself.
-2. On Explore, tapping the locate button or menu item calls `locateMe()`. If permission is not
-   granted, `locationPermissionLauncher` shows the Android dialog. If it is granted, the app calls
-   `requestDeviceLocation()`.
-3. On Explore `onResume()`, the app tries one automatic fresh fix only when permission was
-   already granted earlier and it has not tried yet in this screen instance. Otherwise the chosen
-   city origin is used.
-4. `LocationHelper.requestSingle()` checks permission again, picks GPS when fine permission is
-   granted and GPS is enabled, otherwise the network provider. If no provider is usable it uses
-   the best last-known location immediately.
-5. On Android 11+ it calls `LocationManager.getCurrentLocation(provider, cancelSignal, ...)`. On
+2. On first opening MainActivity after login, `promptForLocationOnce()` runs once from a posted
+   callback. If permission is not granted, `locationPermissionLauncher` shows the Android dialog.
+   If permission was already granted but `LocationHelper.isLocationEnabled()` is false,
+   `UiUtils.showLocationSettingsDialog()` offers the phone's location settings screen.
+3. On Explore, tapping the locate button or menu item calls `locateMe()`. If permission is not
+   granted, its `locationPermissionLauncher` shows the Android dialog. If permission is granted
+   but location is switched off, it shows the settings dialog and falls back to the city. Otherwise
+   it calls `requestDeviceLocation()`.
+4. On Explore `onResume()`, the app tries one automatic fresh fix only when permission is
+   already granted, phone location is on, and it has not tried yet in this screen instance.
+   Otherwise the chosen city origin is used.
+5. `LocationHelper.requestSingle()` checks permission and the location switch again, then picks
+   GPS when fine permission is granted and GPS is enabled, otherwise the network provider. If no
+   provider is usable it calls `onUnavailable()` immediately instead of returning a stale
+   last-known location from another city.
+6. On Android 11+ it calls `LocationManager.getCurrentLocation(provider, cancelSignal, ...)`. On
    older versions it registers a `LocationListener` with `requestSingleUpdate`.
-6. A `Handler` posts a 12-second timeout. Whichever happens first — fresh fix, provider disabled,
-   old-last-known fallback, error or timeout — marks the request done. Later callbacks are ignored.
-7. `ExploreFragment` receives the fix on the main thread, stores `usingDeviceLocation`,
+7. A `Handler` posts a 12-second timeout. Whichever happens first (fresh fix, provider disabled,
+   old-last-known fallback, error or timeout) marks the request done. Later callbacks are ignored.
+8. `ExploreFragment` receives the fix on the main thread, stores `usingDeviceLocation`,
    `deviceLat` and `deviceLng`, updates the adapter origin, reloads the list, moves the map and
    shows "Near you". If location fails, `onLocationFailed()` restores the city origin and shows
    a banner. Emergency uses the same idea with its own origin label.
-8. Why store the last device location in saved state? After rotation the screen can keep using
+9. Why store the last device location in saved state? After rotation the screen can keep using
    the same origin without asking for another fix immediately.
 
 ## How the map, markers and bottom card work
@@ -121,11 +138,12 @@
   A library's default or "normalised" package name is not a meaningful app identity.
 
 ## How Emergency ordering works
-- `DBHelper.getPlaces(FILTER_EMERGENCY, ...)` now selects all rows with `category = vet`.
+- `DBHelper.getPlaces(FILTER_EMERGENCY, ...)` selects all rows with `category = vet`.
 - `PlacesFragment.newEmergency(originLat, originLng)` stores the origin in fragment arguments.
-  `PlacesFragment.load()` reads those arguments, calls `EmergencyOrder.sort(...)` and passes the
-  origin to the adapter for distance labels. It hides the name/rating sort menu items because
-  Emergency has one fixed order.
+  `PlacesFragment.load()` reads those arguments, calls `PlaceArea.filterNear(...)` to remove vets
+  without coordinates or farther than 25 km from the origin, then calls `EmergencyOrder.sort(...)`
+  and passes the origin to the adapter for distance labels. It hides the name/rating sort menu
+  items because Emergency has one fixed order.
 - `EmergencyOrder.sort` copies the input list first, so callers' lists are not changed. Its
   comparator checks:
   1. 24-hour vets before others;
@@ -134,13 +152,61 @@
   4. equal distance (or no origin) sorted by name ignoring case.
 - `EmergencyOrder.firstWithPhone` walks the sorted list and returns the first vet accepted by
   `GeoUtils.hasPhone()`; blank numbers and null lists return null. `EmergencyActivity.callTopVet`
-  then opens the dialer with `PlaceActions.call`. If no vet has a phone, it shows a message. It
-  never invents a number.
+  applies the same `PlaceArea.filterNear(...)` and sort before opening the dialer with
+  `PlaceActions.call`. If no nearby vet has a phone, it shows a message. It never invents a
+  number.
 - `EmergencyActivity` starts from the chosen city centre, or a device fix when permission was
-  already granted. "Use my location" asks for permission and reloads the embedded
-  `PlacesFragment`. Rotation keeps the origin. The banner says 24-hour hours are user-reported.
+  already granted and phone location is enabled. "Use my location" checks the location switch,
+  asks for permission if needed, and reloads the embedded `PlacesFragment`; if the switch is off
+  it shows the settings dialog. Rotation keeps the origin. The banner says 24-hour hours are
+  user-reported.
 - Known limit: OpenStreetMap hours are crowd-sourced information, not a live check. The app
   labels this instead of promising that a vet is definitely open.
+
+## Stage 4 follow-up: city list, city scoping, location prompt and empty state
+- **Problem found:** choosing Rawalpindi still listed user places saved under Lahore. The old
+  Explore SQL checked `p.source <> 'osm' OR city = chosenCity`, so every user place passed even
+  when its city was different. Old user rows also had no city saved. Settings accepted any text,
+  so a typo such as "lahor" became a new Overpass area search, and Explore showed its empty-state
+  card on top of a still-visible map.
+- **Fixed city selector:** `CityCoords` stores the 20 supported cities and their centres.
+  `supportedCities()` returns the names for the Settings `Spinner`. `normalize()` trims, ignores
+  case and returns `null` for unknown text; `PlaceArea` uses that as a whitelist. `AppPrefs`
+  normalises on save and read, falling back to Rawalpindi for old gibberish values. A `Spinner`
+  is safer than an `EditText` here because the user can only pick a real list item.
+- **How `PlaceArea.belongsToCity` decides:**
+  - OSM rows must have a cached `city` equal to the chosen city (ignoring case/spaces).
+  - User rows with a pin are judged by real distance: within 25 km of the chosen city's centre.
+    Rawalpindi and Islamabad are about 13 km apart, so both show under either city, while Lahore
+    is far away and never appears.
+  - User rows without a pin use their saved `city` if present, otherwise their address text. If
+    neither matches, they stay hidden rather than appearing in every city.
+  - Unknown cities and null rows return false.
+- **Where scoping is applied:** `DBHelper.getExplorePlaces` fetches matching OSM rows plus all
+  user rows, then calls `PlaceArea.filterForCity`. `PlacesFragment.load()` applies the same
+  filter to ordinary directory lists (not Favourites). Emergency uses `filterNear` instead, so
+  only vets near the current origin are listed. Explore and Emergency both empty cleanly when
+  nothing matches.
+- **Saving new user places:** `PlaceDialog` gives a new user place the chosen city when it has
+  none. `SyncRepository` writes optional `city` and reads it back for other phones. The updated
+  `firestore.rules` allows `city` only when it is a string of at most 80 characters; republish
+  the rules in the Firebase Console so the server uses that check.
+- **One-time location prompt:** `MainActivity.promptForLocationOnce()` runs after the first
+  frame when `savedInstanceState == null`, guarded by `AppPrefs.isLocationPromptDone()`. It marks
+  the prompt done, then asks for fine/coarse permission if missing. If permission is granted but
+  `LocationHelper.isLocationEnabled()` is false, it calls `UiUtils.showLocationSettingsDialog`.
+  That dialog explains the benefit and opens `Settings.ACTION_LOCATION_SOURCE_SETTINGS` or lets
+  the user choose Not now. Explore and Emergency check the same switch before requesting a fix,
+  so they guide instead of silently returning no location.
+- **Why location off must be checked separately:** permission says the app may ask Android for
+  location; the phone's location switch says Android can actually use GPS/network. They are
+  different settings. `LocationHelper.isLocationEnabled()` checks the switch, and
+  `requestSingle()` returns unavailable immediately when it is off rather than handing back a
+  stale last-known fix from another city.
+- **Empty results:** `ExploreFragment.emptyResults` is set before `updateViewMode()`.
+  `updateViewMode()` hides `listContainer` and `mapContainer` whenever it is true and shows only
+  `emptyState`. `onResume()` also avoids resuming the hidden map, and the locate flow resumes it
+  once places exist again.
 
 ## How WebView works safely
 - `WebAddress.isHttpUrl` uses `java.net.URI`: the text must parse, have a scheme and host, and be
@@ -182,20 +248,25 @@
   the Postman collection is only the `/api/status` health check.
 
 ## What was tested (and what was not)
-- `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` succeeded:
-  debug APK built, **66 tests passed in 11 suites, 0 failures**.
+- `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` succeeded after
+  the follow-up: debug APK built, **77 tests passed in 13 suites, 0 failures**.
 - New Stage 4 tests: `EmergencyOrderTest` (6 tests: 24-hour priority, nearest order, missing
   coordinates, no-origin name order, name tie ignoring case, phone skipping/null handling),
   `WebAddressTest` (3 tests: allowed http/https forms and rejected schemes/bad addresses) and
   `OsmTileSourceTest` (3 tests: official URL/cache name, own User-Agent instead of normalised
   package id, and OSM concurrency/no-bulk/no-preventive limits).
+- Stage 4 follow-up adds 11 tests: `CityCoordsTest` (4 tests: supported city list, casings and
+  whitespace, unknown/gibberish rejection and city centre lookup) and `PlaceAreaTest` (7 tests:
+  OSM city matching, user pin distance, Rawalpindi/Islamabad overlap, saved city/address
+  fallback, unknown/null handling, directory filtering, and Emergency near filtering).
 - Live tile check from the development machine: requesting a tile with `User-Agent:
   com.example.pawpoint/1` returned the 403 blocked image, while the same URL with
   `PawPoint/1.0 (com.example.pawpoint; Android student project)` returned a real map tile.
-- No phone or emulator is attached to the coding environment. Not yet phone-tested after the tile
-  fix: the map showing real tiles again, runtime permission allow/deny/approximate, location fix
-  and timeout, marker/card taps, picker drag/save/cancel, Emergency ordering/origin/button call,
-  WebView progress/error/retry/back/rotation, and light/dark mode appearance.
+- No phone or emulator is attached to the coding environment. Not yet phone-tested: the map
+  showing real tiles again, the post-login location prompt and Open settings flow, spinner city
+  changes, Lahore user places hidden under Rawalpindi, empty results hiding the map, runtime
+  permission allow/deny/approximate, location fix/timeout, marker/card taps, picker drag/save/
+  cancel, Emergency origin/button call, WebView flows, and light/dark mode.
 
 ## Small exercises (try them yourself)
 1. Open `util/EmergencyOrder.java`. Change the first comparison so `open24` is ignored (sort
@@ -210,3 +281,16 @@
    to the final return check. Run `.\gradlew.bat testDebugUnitTest --console=plain --no-daemon`.
    Which test fails? Explain why clicking a `mailto:` link should open the mail app instead of
    loading inside the WebView. Restore the file.
+
+## Follow-up exercises (try them yourself)
+4. Open `util/PlaceArea.java`. Find `NEAR_CITY_KM`. Change `25.0` to `5.0` and run
+   `.\gradlew.bat testDebugUnitTest --console=plain --no-daemon`. Which test fails and why?
+   Explain why a user-pinned Islamabad place should still appear for Rawalpindi at 25 km but not
+   at 5 km. Restore `25.0`.
+5. Open `util/CityCoords.java`. Add `"lahor"` to the `CITIES` array (deliberately misspelled).
+   Run the tests. Does `normalize("lahor")` now accept it? Explain why a fixed `Spinner` in
+   Settings is safer than letting the user type any city name. Remove the misspelled entry.
+6. Open `fragment/ExploreFragment.java`. In `updateViewMode()`, temporarily change
+   `boolean showMap = !emptyResults && mapMode;` to `boolean showMap = mapMode;`. Build and open
+   Explore with a search that matches nothing, in Map mode. Explain what appears underneath the
+   empty card and why the old code had that bug. Restore `!emptyResults &&`.

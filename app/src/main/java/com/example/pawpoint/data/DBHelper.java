@@ -6,6 +6,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import com.example.pawpoint.util.PlaceArea;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -221,27 +223,29 @@ public class DBHelper extends SQLiteOpenHelper {
     }
 
     /**
-     * Stage 3 Explore list: user-added rows and cached OpenStreetMap rows for the chosen
-     * city. (Built-in sample rows were removed in version 4.) The actual category, 24-hour,
-     * search and distance filtering happens in PlaceFilter so it can be unit tested.
+     * Stage 3 Explore list: cached OpenStreetMap rows and user-added rows that belong
+     * to the chosen city. PlaceArea decides user pins by distance and legacy rows by
+     * their saved city or address, so places far away (such as Lahore under Rawalpindi)
+     * are not shown. The actual category, 24-hour, search and distance filtering happens
+     * in PlaceFilter so it can be unit tested.
      */
     public List<Place> getExplorePlaces(String city) {
         List<Place> result = new ArrayList<>();
-        String where;
-        String[] args;
-        if (city != null && !city.trim().isEmpty()) {
-            where = "(p.source <> ? OR LOWER(p.city) = LOWER(?))";
-            args = new String[]{Place.SOURCE_OSM, city.trim()};
-        } else {
-            where = "p.source <> ?";
-            args = new String[]{Place.SOURCE_OSM};
+        if (city == null || city.trim().isEmpty()) {
+            return result;
         }
+        String safeCity = city.trim();
+        String where = "(p.source = ? AND LOWER(TRIM(p.city)) = LOWER(?)) OR p.source = ?";
+        String[] args = new String[]{Place.SOURCE_OSM, safeCity, Place.SOURCE_USER};
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES + " p WHERE " + where
                         + " ORDER BY p.name COLLATE NOCASE ASC",
                 args)) {
             while (c.moveToNext()) {
-                result.add(readPlace(c));
+                Place place = readPlace(c);
+                if (PlaceArea.belongsToCity(place, safeCity)) {
+                    result.add(place);
+                }
             }
         }
         return result;

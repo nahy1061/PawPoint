@@ -1,6 +1,9 @@
 package com.example.pawpoint.util;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -8,20 +11,29 @@ import java.util.Map;
  * Approximate city-centre coordinates used when the phone has no GPS location
  * (Stage 3: "works with location denied, city chosen manually").
  * These are city centres, not any business or vet location.
+ * Stage 4 follow-up: Settings only lets the user pick from this list, so a typo
+ * or random text can never be saved as a city.
  */
 public final class CityCoords {
 
     public static final class Coords {
         public final double lat;
         public final double lng;
+        public final String name;
 
         public Coords(double lat, double lng) {
+            this(lat, lng, "");
+        }
+
+        public Coords(double lat, double lng, String name) {
             this.lat = lat;
             this.lng = lng;
+            this.name = name;
         }
     }
 
     private static final Map<String, Coords> KNOWN = new HashMap<>();
+    private static final List<String> NAMES = new ArrayList<>();
 
     static {
         add("Rawalpindi", 33.5651, 73.0169);
@@ -50,14 +62,31 @@ public final class CityCoords {
     }
 
     private static void add(String city, double lat, double lng) {
-        KNOWN.put(city.toLowerCase(Locale.US), new Coords(lat, lng));
+        KNOWN.put(key(city), new Coords(lat, lng, city));
+        NAMES.add(city);
+    }
+
+    private static String key(String city) {
+        return city == null ? "" : city.trim().toLowerCase(Locale.US);
+    }
+
+    /** Titles offered by the Settings city spinner, in the fixed order above. */
+    public static List<String> supportedCities() {
+        return Collections.unmodifiableList(NAMES);
+    }
+
+    /** Returns the properly capitalised saved name, or null for unknown/gibberish text. */
+    public static String normalize(String city) {
+        Coords coords = find(city);
+        return coords == null ? null : coords.name;
     }
 
     /** Returns null for a city that is not in the small built-in list. */
     public static Coords find(String city) {
-        if (city == null) {
+        String key = key(city);
+        if (key.isEmpty()) {
             return null;
         }
-        return KNOWN.get(city.trim().toLowerCase(Locale.US));
+        return KNOWN.get(key);
     }
 }

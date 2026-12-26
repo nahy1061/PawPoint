@@ -45,9 +45,30 @@ public final class LocationHelper {
                 Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** True when the phone's main location switch (GPS/network) is on. */
+    public static boolean isLocationEnabled(Context context) {
+        if (context == null) {
+            return false;
+        }
+        LocationManager lm = (LocationManager) context.getApplicationContext()
+                .getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) {
+            return false;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                return lm.isLocationEnabled();
+            }
+            return lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                    || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        } catch (SecurityException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     /** Best last known location (may be old), or null when none / no permission. */
     public static double[] getLastKnown(Context context) {
-        if (!hasPermission(context)) {
+        if (!hasPermission(context) || !isLocationEnabled(context)) {
             return null;
         }
         LocationManager lm = (LocationManager) context.getApplicationContext()
@@ -64,7 +85,7 @@ public final class LocationHelper {
         if (callback == null) {
             return;
         }
-        if (context == null || !hasPermission(context)) {
+        if (context == null || !hasPermission(context) || !isLocationEnabled(context)) {
             callback.onUnavailable();
             return;
         }

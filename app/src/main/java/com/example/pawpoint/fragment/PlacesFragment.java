@@ -27,6 +27,7 @@ import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.util.EmergencyOrder;
 import com.example.pawpoint.util.PlaceActions;
+import com.example.pawpoint.util.PlaceArea;
 import com.example.pawpoint.util.PlaceDetailsDialog;
 import com.example.pawpoint.util.PlaceDialog;
 import com.example.pawpoint.util.ReportDialog;
@@ -200,9 +201,16 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         }
         List<Place> places = db.getPlaces(filter, query, sortBy);
         if (emergency) {
+            // Emergency only lists vets near the current origin (city or phone).
+            places = PlaceArea.filterNear(places, originLat, originLng);
             places = EmergencyOrder.sort(places, originLat, originLng);
             adapter.setOrigin(originLat, originLng);
         } else {
+            if (!DBHelper.FILTER_FAVOURITES.equals(filter)) {
+                // Keep the directory in step with Settings city as well.
+                places = PlaceArea.filterForCity(places,
+                        new AppPrefs(requireContext()).getCity());
+            }
             adapter.setOrigin(0, 0);
         }
         adapter.submit(places);

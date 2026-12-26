@@ -72,6 +72,7 @@ service cloud.firestore {
           && (!('whatsapp' in data) || data.whatsapp is string)
           && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
           && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+          && (!('city' in data) || (data.city is string && data.city.size() <= 80))
           && data.is24h is bool
           && data.rating is number
           && data.source == 'user'

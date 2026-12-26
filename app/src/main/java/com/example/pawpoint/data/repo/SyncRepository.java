@@ -184,6 +184,9 @@ public final class SyncRepository {
         m.put("source", Place.SOURCE_USER);
         m.put("ownerUid", p.getOwnerUid());
         m.put("updatedAt", p.getUpdatedAt());
+        if (p.getCity() != null && !p.getCity().trim().isEmpty()) {
+            m.put("city", p.getCity().trim());
+        }
         return m;
     }
 
@@ -211,6 +214,7 @@ public final class SyncRepository {
         Long updatedAt = doc.getLong("updatedAt");
         p.setUpdatedAt(updatedAt == null ? 0 : updatedAt);
         p.setOwnerUid(doc.getString("ownerUid"));
+        p.setCity(doc.getString("city"));
         p.setSource(Place.SOURCE_USER);
         p.setUserAdded(true);
         p.setFavourite(false);
