@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home screen (Stage 1): header, search, next reminder, emergency banner,
-     2x2 quick actions and tip of the day. Sample data is labelled "Sample". -->
+<!-- Home screen: header, search, next real reminder, emergency banner,
+     2x2 quick actions and a clearly labelled sample tip. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -147,7 +147,7 @@
             app:drawableStartCompat="@drawable/ic_search"
             app:drawableTint="@color/pp_text_secondary" />
 
-        <!-- Next reminder: SAMPLE data -->
+        <!-- Next reminder: real local reminder from the owner's pets, or an empty hint -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_reminder"
             style="@style/PawPoint.ModuleCard"
@@ -184,39 +184,65 @@
                         android:textSize="11sp" />
 
                     <TextView
+                        android:id="@+id/tv_reminder_title"
                         style="@style/PawPoint.CardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="@string/home_sample_reminder_pet"
+                        android:text="@string/home_no_reminders_title"
                         android:textSize="20sp" />
 
                     <TextView
+                        android:id="@+id/tv_reminder_when"
                         style="@style/PawPoint.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="@string/home_sample_reminder_when" />
+                        android:text="@string/home_no_reminders_sub" />
 
                     <TextView
+                        android:id="@+id/tv_reminder_review"
                         style="@style/PawPoint.Label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_chip"
-                        android:paddingStart="8dp"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="2dp"
-                        android:text="@string/home_sample" />
+                        android:background="@drawable/bg_chip_sun"
+                        android:paddingStart="10dp"
+                        android:paddingTop="3dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="3dp"
+                        android:text="@string/reminder_scan_needs_review"
+                        android:textColor="@color/pp_sun_text"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
-                <ImageView
+                <FrameLayout
+                    android:id="@+id/reminder_avatar_frame"
                     android:layout_width="72dp"
                     android:layout_height="72dp"
                     android:layout_marginStart="12dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/avatar_dog" />
+                    android:visibility="gone">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/img_reminder_pet"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/PawPoint.AvatarShape" />
+
+                    <TextView
+                        android:id="@+id/tv_reminder_initial"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_avatar"
+                        android:gravity="center"
+                        android:textColor="@color/pp_on_primary"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

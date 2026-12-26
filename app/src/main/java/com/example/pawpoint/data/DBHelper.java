@@ -6,6 +6,10 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import com.example.pawpoint.model.Expense;
+import com.example.pawpoint.model.Pet;
+import com.example.pawpoint.model.Reminder;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +23,7 @@ import java.util.List;
  * and OpenStreetMap results are cached in the same places table (source = osm).
  * Version 4 removes the old fictional sample places now that Explore loads real
  * OpenStreetMap data and user places.
+ * Stage 6 adds CRUD for the pet, reminder and expense tables created in version 2.
  */
 public class DBHelper extends SQLiteOpenHelper {
 
@@ -364,6 +369,320 @@ public class DBHelper extends SQLiteOpenHelper {
                         + " p ON p.id = f.place_id", null)) {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
+    }
+
+    // ------------------------------------------------------ Stage 6: pets
+
+    /** All pets owned by the signed-in account, sorted by name. */
+    public List<Pet> getPets(String ownerUid) {
+        List<Pet> result = new ArrayList<>();
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return result;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id, cloud_id, name, type, breed, birth_date, photo_uri, owner_uid, updated_at "
+                        + "FROM " + T_PETS + " WHERE owner_uid = ? "
+                        + "ORDER BY name COLLATE NOCASE ASC, id ASC",
+                new String[]{ownerUid})) {
+            while (c.moveToNext()) {
+                result.add(readPet(c));
+            }
+        }
+        return result;
+    }
+
+    /** One pet, only when it belongs to this account. */
+    public Pet getPet(long id, String ownerUid) {
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return null;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id, cloud_id, name, type, breed, birth_date, photo_uri, owner_uid, updated_at "
+                        + "FROM " + T_PETS + " WHERE id = ? AND owner_uid = ? LIMIT 1",
+                new String[]{String.valueOf(id), ownerUid})) {
+            return c.moveToFirst() ? readPet(c) : null;
+        }
+    }
+
+    public int countPets(String ownerUid) {
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return 0;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT COUNT(*) FROM " + T_PETS + " WHERE owner_uid = ?",
+                new String[]{ownerUid})) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    public long insertPet(Pet pet) {
+        if (pet.getUpdatedAt() <= 0) {
+            pet.setUpdatedAt(System.currentTimeMillis());
+        }
+        long id = getWritableDatabase().insert(T_PETS, null, petValues(pet));
+        if (id >= 0) {
+            pet.setId(id);
+        }
+        return id;
+    }
+
+    public int updatePet(Pet pet) {
+        if (pet.getUpdatedAt() <= 0) {
+            pet.setUpdatedAt(System.currentTimeMillis());
+        }
+        return getWritableDatabase().update(T_PETS, petValues(pet),
+                "id = ? AND owner_uid = ?",
+                new String[]{String.valueOf(pet.getId()), pet.getOwnerUid()});
+    }
+
+    /** Deleting a pet also removes its reminders and expenses on this phone. */
+    public int deletePet(long id, String ownerUid) {
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return 0;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            int deleted = db.delete(T_PETS, "id = ? AND owner_uid = ?",
+                    new String[]{String.valueOf(id), ownerUid});
+            if (deleted > 0) {
+                db.delete(T_REMINDERS, "pet_id = ? AND owner_uid = ?",
+                        new String[]{String.valueOf(id), ownerUid});
+                db.delete(T_EXPENSES, "pet_id = ? AND owner_uid = ?",
+                        new String[]{String.valueOf(id), ownerUid});
+            }
+            db.setTransactionSuccessful();
+            return deleted;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static ContentValues petValues(Pet pet) {
+        ContentValues v = new ContentValues();
+        v.put("cloud_id", pet.getCloudId());
+        v.put("name", pet.getName());
+        v.put("type", pet.getType());
+        v.put("breed", emptyToNull(pet.getBreed()));
+        v.put("birth_date", emptyToNull(pet.getBirthDate()));
+        v.put("photo_uri", emptyToNull(pet.getPhotoUri()));
+        v.put("owner_uid", pet.getOwnerUid());
+        v.put("updated_at", pet.getUpdatedAt());
+        return v;
+    }
+
+    private static Pet readPet(Cursor c) {
+        Pet pet = new Pet();
+        pet.setId(c.getLong(0));
+        pet.setCloudId(c.isNull(1) ? null : c.getString(1));
+        pet.setName(nullToEmpty(c.getString(2)));
+        pet.setType(nullToEmpty(c.getString(3)));
+        pet.setBreed(nullToEmpty(c.getString(4)));
+        pet.setBirthDate(nullToEmpty(c.getString(5)));
+        pet.setPhotoUri(nullToEmpty(c.getString(6)));
+        pet.setOwnerUid(nullToEmpty(c.getString(7)));
+        pet.setUpdatedAt(c.getLong(8));
+        return pet;
+    }
+
+    // -------------------------------------------------- Stage 6: reminders
+
+    private static final String REMINDER_COLUMNS =
+            "id, cloud_id, pet_id, title, due_date, repeat_days, done, owner_uid, updated_at";
+
+    /** Active reminders first (soonest first), then completed reminders. */
+    public List<Reminder> getRemindersForPet(String ownerUid, long petId) {
+        List<Reminder> result = new ArrayList<>();
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return result;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS
+                        + " WHERE owner_uid = ? AND pet_id = ? "
+                        + "ORDER BY done ASC, due_date ASC, id ASC",
+                new String[]{ownerUid, String.valueOf(petId)})) {
+            while (c.moveToNext()) {
+                result.add(readReminder(c));
+            }
+        }
+        return result;
+    }
+
+    /** The next incomplete reminder for Home, earliest due date first. */
+    public Reminder getNextReminder(String ownerUid) {
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return null;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS
+                        + " WHERE owner_uid = ? AND done = 0 "
+                        + "ORDER BY due_date ASC, id ASC LIMIT 1",
+                new String[]{ownerUid})) {
+            return c.moveToFirst() ? readReminder(c) : null;
+        }
+    }
+
+    public Reminder getReminder(long id) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS + " WHERE id = ? LIMIT 1",
+                new String[]{String.valueOf(id)})) {
+            return c.moveToFirst() ? readReminder(c) : null;
+        }
+    }
+
+    /** Pending future reminders used after reboot/time changes. */
+    public List<Reminder> getPendingRemindersAfter(long after) {
+        List<Reminder> result = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS
+                        + " WHERE done = 0 AND due_date > ? ORDER BY due_date ASC",
+                new String[]{String.valueOf(after)})) {
+            while (c.moveToNext()) {
+                result.add(readReminder(c));
+            }
+        }
+        return result;
+    }
+
+    public long insertReminder(Reminder reminder) {
+        if (reminder.getUpdatedAt() <= 0) {
+            reminder.setUpdatedAt(System.currentTimeMillis());
+        }
+        long id = getWritableDatabase().insert(T_REMINDERS, null, reminderValues(reminder));
+        if (id >= 0) {
+            reminder.setId(id);
+        }
+        return id;
+    }
+
+    public int updateReminder(Reminder reminder) {
+        if (reminder.getUpdatedAt() <= 0) {
+            reminder.setUpdatedAt(System.currentTimeMillis());
+        }
+        return getWritableDatabase().update(T_REMINDERS, reminderValues(reminder),
+                "id = ? AND owner_uid = ?",
+                new String[]{String.valueOf(reminder.getId()), reminder.getOwnerUid()});
+    }
+
+    public int deleteReminder(long id, String ownerUid) {
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return 0;
+        }
+        return getWritableDatabase().delete(T_REMINDERS, "id = ? AND owner_uid = ?",
+                new String[]{String.valueOf(id), ownerUid});
+    }
+
+    private static ContentValues reminderValues(Reminder reminder) {
+        ContentValues v = new ContentValues();
+        v.put("cloud_id", reminder.getCloudId());
+        v.put("pet_id", reminder.getPetId());
+        v.put("title", reminder.getTitle());
+        v.put("due_date", reminder.getDueDate());
+        v.put("repeat_days", reminder.getRepeatDays());
+        v.put("done", reminder.isDone() ? 1 : 0);
+        v.put("owner_uid", reminder.getOwnerUid());
+        v.put("updated_at", reminder.getUpdatedAt());
+        return v;
+    }
+
+    private static Reminder readReminder(Cursor c) {
+        Reminder reminder = new Reminder();
+        reminder.setId(c.getLong(0));
+        reminder.setCloudId(c.isNull(1) ? null : c.getString(1));
+        reminder.setPetId(c.getLong(2));
+        reminder.setTitle(nullToEmpty(c.getString(3)));
+        reminder.setDueDate(c.getLong(4));
+        reminder.setRepeatDays(nullToEmpty(c.getString(5)));
+        reminder.setDone(c.getInt(6) == 1);
+        reminder.setOwnerUid(nullToEmpty(c.getString(7)));
+        reminder.setUpdatedAt(c.getLong(8));
+        return reminder;
+    }
+
+    // --------------------------------------------------- Stage 6: expenses
+
+    private static final String EXPENSE_COLUMNS =
+            "id, cloud_id, pet_id, label, amount, date, owner_uid, updated_at";
+
+    /** Expenses for one pet inside [startInclusive, endExclusive), newest first. */
+    public List<Expense> getExpensesForPetMonth(String ownerUid, long petId,
+                                                long startInclusive, long endExclusive) {
+        List<Expense> result = new ArrayList<>();
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return result;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + EXPENSE_COLUMNS + " FROM " + T_EXPENSES
+                        + " WHERE owner_uid = ? AND pet_id = ? AND date >= ? AND date < ? "
+                        + "ORDER BY date DESC, id DESC",
+                new String[]{ownerUid, String.valueOf(petId),
+                        String.valueOf(startInclusive), String.valueOf(endExclusive)})) {
+            while (c.moveToNext()) {
+                result.add(readExpense(c));
+            }
+        }
+        return result;
+    }
+
+    public long insertExpense(Expense expense) {
+        if (expense.getUpdatedAt() <= 0) {
+            expense.setUpdatedAt(System.currentTimeMillis());
+        }
+        long id = getWritableDatabase().insert(T_EXPENSES, null, expenseValues(expense));
+        if (id >= 0) {
+            expense.setId(id);
+        }
+        return id;
+    }
+
+    public int updateExpense(Expense expense) {
+        if (expense.getUpdatedAt() <= 0) {
+            expense.setUpdatedAt(System.currentTimeMillis());
+        }
+        return getWritableDatabase().update(T_EXPENSES, expenseValues(expense),
+                "id = ? AND owner_uid = ?",
+                new String[]{String.valueOf(expense.getId()), expense.getOwnerUid()});
+    }
+
+    public int deleteExpense(long id, String ownerUid) {
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return 0;
+        }
+        return getWritableDatabase().delete(T_EXPENSES, "id = ? AND owner_uid = ?",
+                new String[]{String.valueOf(id), ownerUid});
+    }
+
+    private static ContentValues expenseValues(Expense expense) {
+        ContentValues v = new ContentValues();
+        v.put("cloud_id", expense.getCloudId());
+        v.put("pet_id", expense.getPetId());
+        v.put("label", expense.getLabel());
+        v.put("amount", expense.getAmount());
+        v.put("date", expense.getDate());
+        v.put("owner_uid", expense.getOwnerUid());
+        v.put("updated_at", expense.getUpdatedAt());
+        return v;
+    }
+
+    private static Expense readExpense(Cursor c) {
+        Expense expense = new Expense();
+        expense.setId(c.getLong(0));
+        expense.setCloudId(c.isNull(1) ? null : c.getString(1));
+        expense.setPetId(c.getLong(2));
+        expense.setLabel(nullToEmpty(c.getString(3)));
+        expense.setAmount(c.getDouble(4));
+        expense.setDate(c.getLong(5));
+        expense.setOwnerUid(nullToEmpty(c.getString(6)));
+        expense.setUpdatedAt(c.getLong(7));
+        return expense;
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.trim().isEmpty() ? null : value.trim();
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private static ContentValues toValues(Place p) {

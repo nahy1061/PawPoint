@@ -17,7 +17,9 @@ import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.fragment.ExploreFragment;
 import com.example.pawpoint.fragment.HomeFragment;
+import com.example.pawpoint.fragment.MyPetsFragment;
 import com.example.pawpoint.fragment.PlaceholderFragment;
+import com.example.pawpoint.notify.ReminderScheduler;
 import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
@@ -106,6 +108,10 @@ public class MainActivity extends AppCompatActivity {
         // Stage 2: sync the profile and user-added places with Firestore (best effort).
         SyncRepository.syncIfSignedIn(getApplicationContext());
 
+        // Stage 6: make sure pending reminder checks still exist after an app update or
+        // if the phone forgot a job. Existing future work is kept, never duplicated.
+        ReminderScheduler.restoreUpcoming(getApplicationContext());
+
         // Stage 4 follow-up: ask for location once after login, after the first frame.
         if (savedInstanceState == null) {
             findViewById(R.id.root).post(this::promptForLocationOnce);
@@ -172,8 +178,7 @@ public class MainActivity extends AppCompatActivity {
             fragment = PlaceholderFragment.newInstance(
                     getString(R.string.shell_community_title), getString(R.string.shell_community_message));
         } else if (id == R.id.nav_pets) {
-            fragment = PlaceholderFragment.newInstance(
-                    getString(R.string.shell_my_pets_title), getString(R.string.shell_my_pets_message));
+            fragment = new MyPetsFragment();
         } else {
             fragment = new HomeFragment();
         }

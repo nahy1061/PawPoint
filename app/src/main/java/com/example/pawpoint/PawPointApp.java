@@ -4,6 +4,7 @@ import android.app.Application;
 import android.preference.PreferenceManager;
 
 import com.example.pawpoint.data.local.AppPrefs;
+import com.example.pawpoint.notify.NotificationHelper;
 import com.example.pawpoint.util.OverpassQuery;
 
 import org.osmdroid.config.Configuration;
@@ -18,6 +19,7 @@ public class PawPointApp extends Application {
     public void onCreate() {
         super.onCreate();
         new AppPrefs(this).applyTheme();
+        NotificationHelper.createChannel(this);
         initOsmdroid();
     }
 

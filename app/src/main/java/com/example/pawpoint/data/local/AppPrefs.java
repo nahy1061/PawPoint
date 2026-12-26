@@ -153,4 +153,31 @@ public class AppPrefs {
     public void setLocationPromptDone(boolean done) {
         prefs.edit().putBoolean(KEY_LOCATION_PROMPT_DONE, done).apply();
     }
+
+    // ------------------------------------------------------ pet spending
+
+    /** Monthly spending budget for one pet in PKR; 0 means no budget is set. */
+    public double getMonthlyBudget(String uid, long petId) {
+        String key = budgetKey(uid, petId);
+        try {
+            double value = Double.parseDouble(prefs.getString(key, "0"));
+            return Double.isFinite(value) && value > 0 ? value : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public void setMonthlyBudget(String uid, long petId, double budget) {
+        String key = budgetKey(uid, petId);
+        if (!Double.isFinite(budget) || budget <= 0) {
+            prefs.edit().remove(key).apply();
+        } else {
+            prefs.edit().putString(key, String.valueOf(budget)).apply();
+        }
+    }
+
+    private static String budgetKey(String uid, long petId) {
+        String safeUid = uid == null ? "local" : uid.replaceAll("[^A-Za-z0-9_-]", "_");
+        return "pet_budget_" + safeUid + "_" + petId;
+    }
 }

@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- Stage 6: daily reminders. Android 13+ asks before posting notifications.
+         No camera permission is needed because the system camera app takes the photo. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".PawPointApp"
         android:allowBackup="true"
@@ -42,6 +47,36 @@
         <activity android:name=".FavouritesActivity" android:exported="false" />
         <activity android:name=".EmergencyActivity" android:exported="false" />
         <activity android:name=".WebViewActivity" android:exported="false" />
+        <activity android:name=".PetDetailActivity" android:exported="false" />
+
+        <!-- Notification Done / Snooze buttons -->
+        <receiver
+            android:name=".notify.ReminderActionReceiver"
+            android:exported="false" />
+
+        <!-- Restore pending reminder checks after reboot, update and clock changes -->
+        <receiver
+            android:name=".notify.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Temporary camera file URI for pet photos and vaccine cards -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

@@ -257,8 +257,6 @@
     <string name="shell_guide_message">Adoption readiness check, first-week checklist, cost calculator and care guides will appear here.</string>
     <string name="shell_community_title">Community</string>
     <string name="shell_community_message">Ask questions, share advice and read adoption stories here.</string>
-    <string name="shell_my_pets_title">My Pets</string>
-    <string name="shell_my_pets_message">Pet profiles, vaccine reminders and a spending tracker will appear here.</string>
     <string name="explore_chip_places">Places</string>
     <string name="explore_chip_prices">Prices</string>
     <string name="open_places_directory">Open place directory</string>
@@ -279,7 +277,7 @@
     <string name="about_tagline">Find care for every paw</string>
     <string name="about_description">PawPoint helps pet owners in Pakistan find vets, pet shops and shelters, start affordably and keep their pets healthy.</string>
     <string name="about_version">Version 1.0</string>
-    <string name="about_disclaimer">PawPoint is not a replacement for a vet. Place details come from OpenStreetMap and app users, so they can be incomplete. The sample reminder and tip on Home are labelled \'Sample\' and \'Needs vet review\'.</string>
+    <string name="about_disclaimer">PawPoint is not a replacement for a vet. Place details come from OpenStreetMap and app users, so they can be incomplete. The tip on Home is labelled \'Sample\' and \'Needs vet review\'. OCR date suggestions and other health text also need your vet\'s review.</string>
 
     <!-- Home (Stage 1 sample data is labelled "Sample") -->
     <string name="home_city">Rawalpindi</string>
@@ -287,9 +285,9 @@
     <string name="home_prompt">What do your pets need today?</string>
     <string name="home_search_hint">Search vets, food, shelters</string>
     <string name="home_next_reminder">NEXT REMINDER</string>
-    <string name="home_sample_reminder_pet">Bruno\'s rabies booster</string>
-    <string name="home_sample_reminder_when">In 3 days</string>
-    <string name="home_sample">Sample</string>
+    <string name="home_no_reminders_title">No reminders yet</string>
+    <string name="home_no_reminders_sub">Add a pet and set a vaccine or deworming reminder.</string>
+    <string name="home_open_my_pets">Open My Pets</string>
     <string name="home_emergency_title">Need a vet right now?</string>
     <string name="home_emergency_sub">Find 24-hour vets near you</string>
     <string name="home_quick_add_reminder">Add reminder</string>
@@ -303,6 +301,165 @@
     <string name="home_tip_label">TIP OF THE DAY</string>
     <string name="home_tip_text">Keep fresh water in a shaded spot, and wash the bowl every day.</string>
     <string name="home_tip_note">Sample tip · Needs vet review</string>
+
+    <!-- Stage 6: My Pets profiles and pet details -->
+    <string name="title_pet_details">Pet details</string>
+    <string name="my_pets_subtitle">Profiles, reminders and spending.</string>
+    <string name="add_pet">Add pet</string>
+    <string name="add_pet_button">+ Add pet</string>
+    <string name="edit_pet">Edit pet</string>
+    <string name="delete_pet_title">Delete pet?</string>
+    <string name="delete_pet_message">%1$s and all their reminders and expenses will be removed from this phone.</string>
+    <string name="pet_saved">Pet saved</string>
+    <string name="pet_deleted">Pet deleted</string>
+    <string name="pet_photo_label">Pet photo</string>
+    <string name="pet_photo_choose">Choose photo</string>
+    <string name="pet_photo_remove">Remove photo</string>
+    <string name="pet_photo_take">Take photo</string>
+    <string name="pet_photo_gallery">Choose from gallery</string>
+    <string name="pet_photo_error">Could not open that photo. Try another one.</string>
+    <string name="hint_pet_name">Pet name</string>
+    <string name="hint_pet_breed">Breed (optional)</string>
+    <string name="pet_type_label">Pet type</string>
+    <string name="pet_birth_date_label">Birth date (optional)</string>
+    <string name="pet_birth_date_none">Not set</string>
+    <string name="pet_birth_date_value">Born %1$s</string>
+    <string name="error_pet_name">Enter a pet name (at most 50 characters)</string>
+    <string name="error_pet_birth_date">Choose a valid birth date that is not in the future</string>
+    <string name="pet_age_under_month">Under 1 month</string>
+    <plurals name="pet_age_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <plurals name="pet_age_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <string name="pet_meta_separator"> · </string>
+    <string name="clear_date">Clear</string>
+    <string name="pets_loading">Loading your pets…</string>
+    <string name="pets_empty_title">No pets yet</string>
+    <string name="pets_empty_message">Add your first pet to set vaccine reminders and track spending.</string>
+    <string name="pets_error">Could not load your pets.</string>
+    <string name="pets_offline_note">Offline — your pets and reminders are saved on this phone.</string>
+    <string name="pet_not_found">This pet was not found.</string>
+    <string name="pick_pet_title">Choose a pet</string>
+    <string name="pick_pet_empty">Add a pet first from My Pets.</string>
+    <string-array name="pet_types">
+        <item>Dog</item>
+        <item>Cat</item>
+        <item>Bird</item>
+        <item>Rabbit</item>
+        <item>Other</item>
+    </string-array>
+
+    <!-- Stage 6: reminders, notifications and vaccine-card OCR -->
+    <string name="tab_reminders">Reminders</string>
+    <string name="tab_spending">Spending</string>
+    <string name="reminders_loading">Loading reminders…</string>
+    <string name="reminders_empty_title">No reminders yet</string>
+    <string name="reminders_empty_message">Add a vaccine or deworming reminder, or scan a vaccine card.</string>
+    <string name="reminders_error">Could not load reminders.</string>
+    <string name="reminders_offline_note">Offline — reminders still work, and vaccine cards are read on this phone.</string>
+    <string name="add_reminder">Add reminder</string>
+    <string name="edit_reminder">Edit reminder</string>
+    <string name="delete_reminder_title">Delete reminder?</string>
+    <string name="delete_reminder_message">%1$s will be removed.</string>
+    <string name="reminder_saved">Reminder saved</string>
+    <string name="reminder_deleted">Reminder deleted</string>
+    <string name="reminder_title_with_details">%1$s: %2$s</string>
+    <string name="reminder_kind_label">Reminder type</string>
+    <string name="reminder_health_note">Vaccine and deworming schedules need vet review.</string>
+    <string name="error_save_changed">Could not save. Please try again.</string>
+    <string name="hint_reminder_details">Details (optional, e.g. Rabies booster)</string>
+    <string name="error_reminder_details">Keep the details under 60 characters</string>
+    <string name="reminder_date_label">Reminder date</string>
+    <string name="error_reminder_date">Choose today or a future date</string>
+    <string name="error_reminder_choose_pet">Add a pet before adding a reminder.</string>
+    <string name="reminder_repeat_label">Repeat</string>
+    <string-array name="reminder_kinds">
+        <item>Vaccine</item>
+        <item>Deworming</item>
+    </string-array>
+    <string-array name="repeat_options">
+        <item>Does not repeat</item>
+        <item>Every 7 days</item>
+        <item>Every 30 days</item>
+        <item>Every 90 days</item>
+        <item>Every 365 days</item>
+    </string-array>
+    <string name="reminder_due_today">Due today</string>
+    <string name="reminder_due_tomorrow">Due tomorrow</string>
+    <string name="reminder_due_in_days">Due in %1$d days</string>
+    <string name="reminder_overdue_since">Overdue since %1$s</string>
+    <string name="reminder_repeat_weekly">Repeats weekly</string>
+    <string name="reminder_repeat_monthly">Repeats monthly</string>
+    <string name="reminder_repeat_quarterly">Repeats every 3 months</string>
+    <string name="reminder_repeat_yearly">Repeats yearly</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_snooze">Snooze 1 day</string>
+    <string name="reminder_done_toast">Marked done</string>
+    <string name="reminder_done_next_toast">Done. Next: %1$s</string>
+    <string name="reminder_snoozed_toast">Snoozed to %1$s</string>
+    <string name="reminder_permission_note">Notifications are off. Tap to allow them so reminders can alert you.</string>
+    <string name="reminder_scan_button">Scan a vaccine card</string>
+    <string name="reminder_scan_sub">Uses camera or photo · works offline · Needs vet review</string>
+    <string name="reminder_scan_reading">Reading vaccine card…</string>
+    <string name="reminder_scan_choose_title">Scan a vaccine card</string>
+    <string name="reminder_scan_choose_message">Take a clear photo of the vaccination page. The text is read on this phone.</string>
+    <string name="reminder_scan_camera">Take photo</string>
+    <string name="reminder_scan_gallery">Choose image</string>
+    <string name="reminder_scan_error_title">Could not read that image</string>
+    <string name="reminder_scan_error_message">Check that the photo is sharp and try again. You can also add the date by hand.</string>
+    <string name="reminder_scan_no_text">No text found. You can choose the date yourself from the card.</string>
+    <string name="reminder_scan_found_dates">Dates found on the card</string>
+    <string name="reminder_scan_no_dates">No date found — choose it from the card</string>
+    <string name="reminder_scan_date_button">Date: %1$s</string>
+    <string name="reminder_scan_confirm_title">Confirm the date</string>
+    <string name="reminder_scan_confirm_intro">OCR can misread a card. Check the card and choose the date yourself. Nothing is saved until you tap Save reminder.</string>
+    <string name="reminder_scan_needs_review">Needs vet review</string>
+    <string name="reminder_scan_continue">Continue</string>
+    <string name="reminder_scan_choose_another">Choose another date</string>
+    <string name="reminder_scan_save">Save reminder</string>
+    <string name="notification_channel_name">Pet reminders</string>
+    <string name="notification_channel_description">Vaccine and deworming reminders for your pets.</string>
+    <string name="notification_reminder_text">%1$s · %2$s</string>
+
+    <!-- Stage 6: monthly spending and budget -->
+    <string name="spending_loading">Loading spending…</string>
+    <string name="spending_empty_title">No expenses this month</string>
+    <string name="spending_empty_message">Add food, vet or medicine costs to see this month\'s total.</string>
+    <string name="spending_error">Could not load spending.</string>
+    <string name="spending_offline_note">Offline — your spending records are saved on this phone.</string>
+    <string name="add_expense">Add expense</string>
+    <string name="edit_expense">Edit expense</string>
+    <string name="delete_expense_title">Delete expense?</string>
+    <string name="delete_expense_message">%1$s (%2$s) will be removed.</string>
+    <string name="expense_saved">Expense saved</string>
+    <string name="expense_deleted">Expense deleted</string>
+    <string name="hint_expense_label">What was it for? (e.g. Food)</string>
+    <string name="hint_expense_amount">Amount (PKR)</string>
+    <string name="error_expense_label">Enter what the expense was for (at most 50 characters)</string>
+    <string name="error_expense_amount">Enter an amount greater than 0 (up to PKR 99,999,999.99)</string>
+    <string name="error_expense_date">Choose today or a past date</string>
+    <string name="expense_date_label">Date</string>
+    <string name="spending_total_label">Total spent</string>
+    <string name="spending_expenses_title">Expenses</string>
+    <string name="spending_budget_label">Monthly budget</string>
+    <string name="spending_budget_of">%1$s of %2$s</string>
+    <string name="spending_no_budget">No monthly budget set</string>
+    <string name="spending_budget_none_hint">Set a budget to track this month.</string>
+    <string name="spending_budget_set">Set budget</string>
+    <string name="spending_budget_edit">Edit budget</string>
+    <string name="spending_budget_remaining">%1$s left</string>
+    <string name="spending_over_budget">Over budget by %1$s</string>
+    <string name="spending_budget_saved">Budget saved</string>
+    <string name="spending_budget_cleared">Budget cleared</string>
+    <string name="budget_dialog_title">Monthly budget</string>
+    <string name="budget_dialog_hint">Budget in PKR (leave empty to clear)</string>
+    <string name="error_budget_amount">Enter an amount greater than 0 (up to PKR 99,999,999.99)</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
 
     <!-- Place labels -->
     <string name="label_sample">Sample</string>

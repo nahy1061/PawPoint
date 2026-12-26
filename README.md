@@ -42,8 +42,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Drawer:** secondary menu (Profile, Favourites, Settings, About, Logout), opened from the Home
   menu button or by swiping on Home. Locked on other tabs so it never fights the bottom bar.
 - **Home:** mint header, greeting with the logged-in user's first name, search pill (opens the place
-  directory for now), sample reminder card, emergency banner (opens Emergency), 4 quick actions and
-  a sample tip. Sample content is labelled "Sample"; the tip is marked "Needs vet review".
+  directory for now), reminder card (now the real next reminder since Stage 6), emergency banner
+  (opens Emergency), 4 quick actions and a sample tip. Sample content is labelled "Sample"; the tip
+  is marked "Needs vet review".
 - **Design system:** Fredoka (headings) + Nunito (body) fonts, mint/peach/navy palette in
   `values/colors.xml` (+ `values-night`), shared styles in `values/themes.xml`, new app icon and logo.
 - **Dark mode:** separate night palette (deep navy background, teal surfaces, `pp_on_primary` /
@@ -281,22 +282,74 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   preview/fresh location timing, map animations, button bounce, GPS/accuracy circles, overlay
   drawing, rotation, accessibility and light/dark rendering still need a physical-device check.
 
+## Stage 6: My Pets, reminders, notifications, OCR and spending
+- **My Pets:** the bottom `nav_pets` tab now opens `fragment/MyPetsFragment` instead of a shell.
+  Owners add, edit, open and delete local pet profiles (`pets` table in SQLite). A profile has a
+  name, optional breed and birth date, type, and optional photo. Photos are copied into app-private
+  storage with `data/local/PhotoStore`; there is no gallery permission prompt. Without a photo the
+  list/detail shows the bundled dog/cat avatar, or the pet's initial for other types.
+- **Pet details:** `PetDetailActivity` shows the pet header with Reminders and Spending tabs.
+  Deleting a pet removes its reminders, expenses, pending work and owned photo, and cancels its
+  notifications (`util/PetDeletion`). Local data is owner-scoped by the signed-in Firebase uid.
+- **Reminders:** each pet can have vaccine or deworming reminders at **9:00 local time** on a
+  chosen day, with optional details and repeat choices None, every 7, 30, 90 or 365 days. Lists
+  cover loading, empty, error and offline states. Reminder dates block past days on save.
+- **Notifications without exact alarms:** `notify/ReminderScheduler` uses WorkManager (no exact
+  alarm permission). Each reminder has stable work tags; one-time reminders stay overdue until
+  Done, while repeating reminders move to their next future date when they fire. Notifications
+  have Done and Snooze 1 day actions (`ReminderActionReceiver`). Android 13+ requests
+  `POST_NOTIFICATIONS`; if notifications are off, a note opens app notification settings. A
+  `BootReceiver` restores pending future work after reboot, app update, clock or timezone changes.
+- **Vaccine-card OCR:** `fragment/RemindersFragment` takes a photo through the system camera (with
+  a temporary `FileProvider` cache file) or picks a gallery image, then reads it **on the phone**
+  with bundled ML Kit text recognition. `util/VaccineCardParser` only suggests dates from text
+  patterns. `util/OcrConfirmDialog` always asks the user to confirm a found date or choose another
+  from a date picker labelled "Needs vet review"; `ReminderDialog` saves only when the user taps
+  Save. OCR never auto-saves a reminder, never gives medical advice, and shows an error state if
+  the image cannot be read. The reminder form notes that vaccine/deworming schedules need vet review.
+- **Spending and budget:** `fragment/SpendingFragment` shows one pet's expenses for a selected
+  month in PKR, with previous/next month arrows (next stops at the current month). The summary
+  card shows total spent and the per-pet monthly budget saved in `AppPrefs`; progress clamps at
+  100% and over-budget text uses `pp_error`. Expenses can be added, edited and deleted; dates
+  cannot be in the future. Money parsing, totals and budget progress are unit-tested pure Java.
+- **Home integration:** the Home reminder card now reads the owner's real next active reminder
+  (or an empty hint) and opens My Pets. Add reminder and Scan card quick actions open a
+  `PetPickerDialog` and route to that pet's detail screen, or go to My Pets when there are none.
+  The Stage 1 sample reminder content and strings were removed; the tip remains clearly labelled
+  Sample / Needs vet review.
+- **Local only for Stage 6:** pets, reminders, expenses, budgets and photos are not synced to
+  Firestore/Storage in this stage. Existing Stage 2 `firestore.rules` already reserve owner-only
+  paths for these collections if sync is added later.
+- **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
+  **105 local JUnit tests in 17 suites**, 0 failures. Stage 6 adds 22 tests in
+  `ReminderRulesTest` (6), `VaccineCardParserTest` (7), `ExpenseRulesTest` (6) and `PetAgeTest`
+  (3). These cover date rules, repeat/done/snooze math, OCR date suggestions, PKR parsing and
+  budget math, month boundaries and birth-date age. Notification delivery, permission flow,
+  reboot restoration, camera/gallery, real OCR cards, photo cleanup, rotation, dark mode and
+  visual layout still need a physical-device check.
+
 ## Project structure
 ```
 com.example.pawpoint
   PawPointApp, SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
   MainActivity (bottom tabs + drawer), ProfileActivity, PlacesActivity, FavouritesActivity,
-  EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity
-  adapter/PlaceAdapter
+  EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity, PetDetailActivity
+  adapter/PlaceAdapter, PetAdapter, ReminderAdapter, ExpenseAdapter
   data/DBHelper, data/Place
-  data/local/AppPrefs
+  data/local/AppPrefs, PhotoStore
   data/remote/OverpassApi, OverpassClient, OverpassResponse, OverpassElement, OverpassCenter, OverpassMapper
   data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository
-  fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
+  dialog/PetEditDialogFragment
+  fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment,
+           MyPetsFragment, RemindersFragment, SpendingFragment
+  model/Pet, Reminder, Expense
+  notify/NotificationHelper, ReminderScheduler, ReminderWorker, ReminderActionReceiver, BootReceiver
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
        ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, PlaceArea, GeoUtils, NetworkUtils,
        OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress,
-       OsmTileSource
+       OsmTileSource, PetFormat, PetDeletion, PetPickerDialog, ReminderDialog, ReminderRules,
+       ReminderFormat, VaccineCardParser, OcrConfirmDialog, ExpenseDialog, BudgetDialog,
+       ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar
 postman/PawPoint-Overpass.postman_collection.json
 ```
 
@@ -304,10 +357,11 @@ postman/PawPoint-Overpass.postman_collection.json
 There are no built-in fictional places in the directory. Explore shows real OpenStreetMap data
 (around the live phone fix or a browsed city, cached locally) and user-added places from Firestore
 for the active area. Many OSM places in Pakistan have no phone or WhatsApp number, so the app hides
-those actions and does not invent numbers. Home still has clearly labelled "Sample" reminder and
-tip content from Stage 1. Firebase config (`app/google-services.json`) is owned by the app owner and
-is git-ignored; never commit it.
+those actions and does not invent numbers. Home now shows the owner's real next reminder; the
+tip remains clearly labelled "Sample" and "Needs vet review". Pet photos and Stage 6 data stay on
+the phone; Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored;
+never commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list. Stages 0-5 are done (last: live-location Explore and city
-detection). Next: Stage 6, My Pets, reminders, notifications, OCR and spending.
+`docs/STAGES.md` holds the stage list. Stages 0-6 are done (last: My Pets, reminders,
+notifications, OCR and spending). Next: Stage 7, Guide and rule-based plan.

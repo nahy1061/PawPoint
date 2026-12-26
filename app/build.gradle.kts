@@ -60,6 +60,10 @@ dependencies {
     // Stage 4: free OpenStreetMap map tiles and markers (listed in docs/ARCHITECTURE.md).
     implementation(libs.osmdroid.android)
 
+    // Stage 6: free WorkManager reminders and bundled offline ML Kit text recognition.
+    implementation(libs.work.runtime)
+    implementation(libs.mlkit.text.recognition)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
