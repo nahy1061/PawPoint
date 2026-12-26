@@ -2,6 +2,8 @@ package com.example.pawpoint.util;
 
 import com.example.pawpoint.data.Place;
 
+import java.util.Locale;
+
 /** Pure Java sync rules so they can be unit tested on the computer. */
 public final class SyncPolicy {
 
@@ -28,18 +30,38 @@ public final class SyncPolicy {
     }
 
     /**
-     * Overpass cache rule: fetch again when the user asks, when the city changed,
-     * or when the saved result for this city is older than maxAgeMs (24 hours).
+     * Key for the last Overpass fetch. Location searches round to 3 decimal places
+     * (about 110 m) so tiny GPS jitter does not cause a new network request every time.
+     * A browse-city search uses the city name; fallback uses the detected city centre.
      */
-    public static boolean shouldRefreshOsm(String lastCity, long lastSyncAt, String city,
+    public static String exploreCacheKey(String browseCity, String fallbackCity,
+                                         boolean hasDeviceFix, double lat, double lng,
+                                         int radiusKm) {
+        int radius = PlaceArea.normalizeRadiusKm(radiusKm);
+        String browse = browseCity == null ? "" : browseCity.trim();
+        if (!browse.isEmpty()) {
+            return "city|" + browse.toLowerCase(Locale.US) + "|" + radius;
+        }
+        if (hasDeviceFix) {
+            return String.format(Locale.US, "gps|%.3f|%.3f|%d", lat, lng, radius);
+        }
+        String fallback = fallbackCity == null ? "" : fallbackCity.trim().toLowerCase(Locale.US);
+        return "city|" + fallback + "|" + radius;
+    }
+
+    /**
+     * Overpass cache rule: fetch again when the user asks, when the search key changed,
+     * or when the saved result is older than maxAgeMs (24 hours).
+     */
+    public static boolean shouldRefreshOsm(String lastKey, long lastSyncAt, String key,
                                            long now, long maxAgeMs, boolean force) {
         if (force) {
             return true;
         }
-        if (city == null || city.trim().isEmpty()) {
+        if (key == null || key.trim().isEmpty()) {
             return false;
         }
-        if (lastCity == null || lastSyncAt <= 0 || !lastCity.trim().equalsIgnoreCase(city.trim())) {
+        if (lastKey == null || lastSyncAt <= 0 || !lastKey.trim().equalsIgnoreCase(key.trim())) {
             return true;
         }
         return now < lastSyncAt || now - lastSyncAt >= maxAgeMs;

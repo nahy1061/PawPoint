@@ -45,4 +45,25 @@ public class CityCoordsTest {
         assertNull(CityCoords.find("Not A City"));
         assertNull(CityCoords.find(null));
     }
+
+    @Test
+    public void nearestPicksTheClosestSupportedCityCentre() {
+        CityCoords.Coords rawalpindi = CityCoords.nearest(33.5651, 73.0169);
+        assertNotNull(rawalpindi);
+        assertEquals("Rawalpindi", rawalpindi.name);
+
+        CityCoords.Coords lahore = CityCoords.nearest(31.5204, 74.3587);
+        assertNotNull(lahore);
+        assertEquals("Lahore", lahore.name);
+        assertEquals("Lahore", CityCoords.detectCity(31.5204, 74.3587));
+    }
+
+    @Test
+    public void nearestRejectsInvalidAndMissingFixes() {
+        assertNull(CityCoords.nearest(0, 0));
+        assertNull(CityCoords.nearest(91, 74));
+        assertNull(CityCoords.nearest(31, 181));
+        assertNull(CityCoords.nearest(Double.NaN, 73));
+        assertNull(CityCoords.detectCity(0, 0));
+    }
 }

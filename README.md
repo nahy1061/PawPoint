@@ -58,8 +58,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 ## Stage 2: Firebase Auth, SQLite, SharedPreferences, sync and security rules
 - **Firebase Auth:** email/password login, register and emailed password reset. Session
   (`SessionManager`) stores uid, name and email. After login `MainActivity` opens.
-- **SharedPreferences (`data/local/AppPrefs`):** city, saved place filters, onboarding flag and
-  theme (System / Light / Dark). Theme is applied in `PawPointApp` before any screen is created.
+- **SharedPreferences (`data/local/AppPrefs`):** auto-detected city, Explore radius (5/10/15 km),
+  saved place filters, onboarding flag and theme (System / Light / Dark). Theme is applied in
+  `PawPointApp` before any screen is created.
 - **SQLite v2 (`DBHelper`):** places gained `cloudId`, `updatedAt`, `ownerUid`, `source`; new tables
   `favourites`, `pets`, `reminders`, `expenses`, `checklist`. Version 1 databases are migrated on
   upgrade (the old local `users` table is dropped). There is no sample/demo account in SQLite.
@@ -173,8 +174,8 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Map pin picker:** `PlaceDialog` now has an optional **Pick on map** button. The dialog shows a
   small draggable OpenStreetMap with a fixed centre pin; confirming saves that centre's latitude
   and longitude on the user's own place (`0,0` means no pin). The picker starts at the existing
-  pin, else a last-known location only when permission is already granted, else the chosen city
-  centre, else Rawalpindi. Cancelling leaves the old pin unchanged.
+  pin, else a last-known location only when permission is already granted, else the detected city
+  centre, else the map opens at Pakistan/country zoom. Cancelling leaves the old pin unchanged.
 - **Emergency ordering:** `DBHelper.FILTER_EMERGENCY` returns saved vets, then `PlaceArea` keeps
   only vets with coordinates near the current origin (chosen city centre or phone location).
   `EmergencyOrder` (pure Java) puts 24-hour vets first, nearest first inside each group, missing
@@ -221,6 +222,49 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   Islamabad/Rawalpindi overlap, address fallback and Emergency near filtering). Phone UI flows
   still need testing on an attached device.
 
+## Stage 5: live-location Explore, city detection and radius
+- **Near me is the default:** Explore searches around the phone's real coordinates inside a
+  radius of **5, 10 or 15 km** (default 10 km, saved in `AppPrefs`). `OverpassQuery.buildAround`
+  builds the coordinate query and clamps the radius safely; `OverpassRepository` validates the
+  fix and caches results by the active city label.
+- **Automatic city detection:** a valid phone fix finds the closest of the 20 built-in city
+  centres (`CityCoords.nearest/detectCity`) and saves it via `AppPrefs.detectCityFromLocation`.
+  Explore and Emergency update it; **Settings is read-only** (the spinner is disabled and greyed).
+  Home shows "City not detected" until a fix exists. The old manual Settings city is no longer
+  read or saved.
+- **Explore city browser:** a separate spinner offers **Near me** plus the supported cities.
+  Browsing Lahore shows places around Lahore city centre without changing the detected city.
+  Selecting Near me clears that browsing choice and uses the valid device fix. If there is no
+  fix, Explore falls back to the detected city centre or shows a clear location-needed message.
+- **One row pool, pure-Java filtering:** `DBHelper.getExplorePlaces()` returns cached OSM rows plus
+  user rows for the active area. Near me uses `PlaceArea.filterByRadius` (pinned places only);
+  city browsing/fallback uses `PlaceArea.filterForCityBrowse` (pinned places inside the radius
+  around that centre, plus unpinned user rows belonging to that city). Search, category, 24-hour
+  and sort rules then run through `PlaceFilter`.
+- **Unpinned user places:** without coordinates a place cannot be checked against the phone
+  radius, so it does not appear in Near me. New places remember the browsed city, else the
+  detected city, and the save toast says to add a map pin to show the place in Near me. The map
+  picker centres on the existing pin, a valid last-known fix when permission is already granted,
+  the detected city centre, or opens at country zoom instead of guessing a city.
+- **Map guides and state:** the map centres on the origin at a zoom for the chosen radius (13,
+  12 or 11.5), draws a user marker, a GPS accuracy circle from the reported accuracy, straight
+  guide lines to each displayed pinned place, then place pins. The UI labels these as direction
+  guides, not walking/driving routes. The map can stay visible with zero places so the location
+  button can show the user marker; the empty illustration is only for list mode. Rotation saves
+  the browsed city, fix/accuracy, radius, filters, tab, mode and selected card. The map note
+  text comes from resources and overlay colours have light/night values.
+- **Directory, Emergency and Home:** directory tabs use the detected city and explain when none
+  is detected yet. Emergency uses the device fix when available, otherwise the detected city
+  centre, and shows an honest message if neither exists. Home displays the detected city.
+- **Caching:** `SyncPolicy.exploreCacheKey` separates browsed/fallback city, rounded GPS
+  coordinates (3 decimal places) and radius. `SyncPolicy.shouldRefreshOsm` refreshes when forced,
+  when the key changes or after 24 hours. `OverpassQueryTest`, `CityCoordsTest`, `PlaceAreaTest`
+  and `SyncPolicyTest` cover the new coordinate query, detection, radius/filter rules and keys.
+- **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
+  **83 local JUnit tests in 13 suites** with 0 failures. Stage 5 adds/updates 6 net tests
+  (77 before). Phone permission, GPS/accuracy circles, map overlay drawing, rotation,
+  accessibility and light/dark rendering still need a physical-device check.
+
 ## Project structure
 ```
 com.example.pawpoint
@@ -242,12 +286,12 @@ postman/PawPoint-Overpass.postman_collection.json
 
 ## Note on data
 There are no built-in fictional places in the directory. Explore shows real OpenStreetMap data
-(around the chosen city, cached locally) and user-added places from Firestore that belong to
-that city. Many OSM places in
-Pakistan have no phone or WhatsApp number, so the app hides those actions and does not invent
-numbers. Home still has clearly labelled "Sample" reminder/quick-action content from Stage 1.
-Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never commit it.
+(around the live phone fix or a browsed city, cached locally) and user-added places from Firestore
+for the active area. Many OSM places in Pakistan have no phone or WhatsApp number, so the app hides
+those actions and does not invent numbers. Home still has clearly labelled "Sample" reminder and
+tip content from Stage 1. Firebase config (`app/google-services.json`) is owned by the app owner and
+is git-ignored; never commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list. Stages 0-4 are done (last: map, location, bottom card,
-Emergency and WebView). Next: Stage 5, My Pets, reminders, notifications, OCR and spending.
+`docs/STAGES.md` holds the stage list. Stages 0-5 are done (last: live-location Explore and city
+detection). Next: Stage 6, My Pets, reminders, notifications, OCR and spending.

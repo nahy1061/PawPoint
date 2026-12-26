@@ -57,7 +57,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.PlaceViewHol
         this.currentUid = uid == null ? "" : uid;
     }
 
-    /** City centre used to show "x km away" on cards. 0,0 means no origin known. */
+    /** Search origin (phone fix or city centre) used to show "x km away" on cards. */
     public void setOrigin(double lat, double lng) {
         this.originLat = lat;
         this.originLng = lng;

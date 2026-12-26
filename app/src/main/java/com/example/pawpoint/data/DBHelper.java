@@ -6,8 +6,6 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
-import com.example.pawpoint.util.PlaceArea;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -223,29 +221,21 @@ public class DBHelper extends SQLiteOpenHelper {
     }
 
     /**
-     * Stage 3 Explore list: cached OpenStreetMap rows and user-added rows that belong
-     * to the chosen city. PlaceArea decides user pins by distance and legacy rows by
-     * their saved city or address, so places far away (such as Lahore under Rawalpindi)
-     * are not shown. The actual category, 24-hour, search and distance filtering happens
-     * in PlaceFilter so it can be unit tested.
+     * Stage 5 Explore pool: every cached OpenStreetMap row and every user-added row.
+     * Explore then applies the pure-Java radius / city-browse rules in PlaceArea and
+     * the category, 24-hour, search and sort rules in PlaceFilter. Returning all rows
+     * here lets one cached OSM row be reused when the user moves or changes radius.
      */
-    public List<Place> getExplorePlaces(String city) {
+    public List<Place> getExplorePlaces() {
         List<Place> result = new ArrayList<>();
-        if (city == null || city.trim().isEmpty()) {
-            return result;
-        }
-        String safeCity = city.trim();
-        String where = "(p.source = ? AND LOWER(TRIM(p.city)) = LOWER(?)) OR p.source = ?";
-        String[] args = new String[]{Place.SOURCE_OSM, safeCity, Place.SOURCE_USER};
+        String where = "p.source = ? OR p.source = ?";
+        String[] args = new String[]{Place.SOURCE_OSM, Place.SOURCE_USER};
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT " + PLACE_COLUMNS + " FROM " + T_PLACES + " p WHERE " + where
                         + " ORDER BY p.name COLLATE NOCASE ASC",
                 args)) {
             while (c.moveToNext()) {
-                Place place = readPlace(c);
-                if (PlaceArea.belongsToCity(place, safeCity)) {
-                    result.add(place);
-                }
+                result.add(readPlace(c));
             }
         }
         return result;
@@ -283,13 +273,16 @@ public class DBHelper extends SQLiteOpenHelper {
     /**
      * Saves OpenStreetMap results in SQLite. Rows are matched by osm_id so a refresh
      * updates the same local row and keeps the user's favourite flag.
+     * The city label is the nearest detected city (or the browsed city) for this fetch.
      *
      * @return how many rows were saved
      */
-    public int cacheOsmPlaces(String city, List<Place> fetched) {
-        if (fetched == null || fetched.isEmpty() || city == null || city.trim().isEmpty()) {
+    public int cacheOsmPlaces(String cityLabel, List<Place> fetched) {
+        if (fetched == null || fetched.isEmpty()
+                || cityLabel == null || cityLabel.trim().isEmpty()) {
             return 0;
         }
+        String safeCity = cityLabel.trim();
         SQLiteDatabase db = getWritableDatabase();
         int saved = 0;
         db.beginTransaction();
@@ -299,7 +292,7 @@ public class DBHelper extends SQLiteOpenHelper {
                 if (p.getOsmId() == null || p.getOsmId().isEmpty()) {
                     continue;
                 }
-                p.setCity(city.trim());
+                p.setCity(safeCity);
                 p.setSource(Place.SOURCE_OSM);
                 p.setUserAdded(false);
                 p.setUpdatedAt(now);

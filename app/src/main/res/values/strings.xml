@@ -126,7 +126,7 @@
     <string name="places_found">Showing %1$d places around %2$s</string>
     <string name="places_loading">Refreshing places from OpenStreetMap\u2026</string>
     <string name="places_offline">Offline: showing saved places.</string>
-    <string name="places_no_osm_results">OpenStreetMap has no more places around %1$s. You can add one yourself.</string>
+    <string name="places_no_osm_results">OpenStreetMap has no more places within %1$d km of %2$s. You can add one yourself.</string>
     <string name="places_empty_filtered">No places match your search or filters.</string>
     <string name="places_empty_none">No places loaded yet. Tap Refresh in the menu or + to add one.</string>
     <string name="places_attribution">Place data \u00A9 OpenStreetMap contributors</string>
@@ -149,12 +149,35 @@
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="use_my_location">Use my location</string>
     <string name="location_finding">Finding your location…</string>
-    <string name="location_denied_city">Location is off. Showing places around your chosen city.</string>
+    <string name="location_denied_city">Location is off. Showing places around the detected city.</string>
     <string name="location_turn_on_title">Turn on location</string>
-    <string name="location_turn_on_message">PawPoint uses your location to show places near you and sort them by distance. Location is off on your phone. Turn it on in phone settings. You can still browse the city chosen in Settings.</string>
+    <string name="location_turn_on_message">PawPoint uses your location to show places near you and sort them by distance. Location is off on your phone. Turn it on in phone settings to find places near you. You can still browse a city in Explore.</string>
     <string name="location_open_settings">Open settings</string>
     <string name="location_not_now">Not now</string>
-    <string name="location_unavailable">Could not get your location. Showing places around your chosen city.</string>
+    <string name="location_unavailable">Could not get your location. Showing places around the detected city.</string>
+    <!-- Stage 5: Explore around the live device fix or a browsed city -->
+    <string name="explore_near_me_option">Near me</string>
+    <string name="explore_near_you_radius">Near you · within %1$d km</string>
+    <string name="explore_city_radius">Within %2$d km of %1$s centre</string>
+    <string name="explore_no_origin">No location yet</string>
+    <string name="radius_option_km">%1$d km</string>
+    <string name="explore_browse_city_label">Browse city</string>
+    <string name="explore_radius_label">Radius</string>
+    <string name="city_centre_label">%1$s city centre</string>
+    <string name="places_found_within">Showing %1$d places within %2$d km of %3$s</string>
+    <string name="places_empty_radius">No places found within %1$d km. Try a larger radius or another city.</string>
+    <string name="places_empty_no_origin">No location yet. Tap the location button to find places near you.</string>
+    <string name="explore_location_needed">Turn on location to find places near you.</string>
+    <string name="location_denied_needed">Location is off. Turn it on to find places near you.</string>
+    <string name="location_unavailable_needed">Could not get your location. Try again.</string>
+    <string name="location_found">Location found</string>
+    <string name="map_lines_note">Straight guide lines show direction only, not walking or driving routes.</string>
+    <string name="error_places_location">Turn on location to load places around you.</string>
+    <string name="place_saved_no_pin">Place saved. Add a map pin to show it in Near me.</string>
+    <string name="empty_places_no_city">No city detected yet. Open Explore with location on to detect your city.</string>
+    <string name="home_city_not_detected">City not detected</string>
+    <string name="emergency_origin_none">No detected city yet. Open Explore with location on.</string>
+    <string name="settings_city_pending_value">Detected automatically (open Explore with location on)</string>
     <string name="osm_copyright_url" translatable="false">https://www.openstreetmap.org/copyright</string>
     <string name="web_title_osm">OpenStreetMap</string>
     <string name="title_web">Web page</string>
@@ -240,7 +263,7 @@
     <!-- Settings -->
     <string name="settings_city_label">Your city</string>
     <string name="settings_city_hint">City</string>
-    <string name="settings_city_helper">Choose from the list. Shown on Home and used to find nearby places in Explore.</string>
+    <string name="settings_city_helper">Detected automatically from phone location in Explore. It changes to the nearest supported city after a location fix.</string>
     <string name="settings_theme_label">Appearance</string>
     <string name="settings_theme_system">Same as my phone</string>
     <string name="settings_theme_light">Light</string>

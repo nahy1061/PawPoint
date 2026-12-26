@@ -27,6 +27,11 @@ import org.osmdroid.views.MapView;
 /** Add / edit dialog for a place (Stage 3 adds optional WhatsApp, Stage 4 adds a map pin). */
 public final class PlaceDialog {
 
+    private static final double PAKISTAN_LAT = 30.3753;
+    private static final double PAKISTAN_LNG = 69.3451;
+    private static final double COUNTRY_ZOOM = 5.0;
+    private static final double PICK_ZOOM = 15.0;
+
     private PlaceDialog() {
     }
 
@@ -37,6 +42,15 @@ public final class PlaceDialog {
      */
     public static void show(Context context, @Nullable Place existing, String defaultCategory,
                             Runnable onSaved) {
+        show(context, existing, defaultCategory, null, onSaved);
+    }
+
+    /**
+     * Stage 5 overload: defaultCity is the city currently being browsed in Explore
+     * (or null to use the detected city). It is only used for a new place without a pin.
+     */
+    public static void show(Context context, @Nullable Place existing, String defaultCategory,
+                            @Nullable String defaultCity, Runnable onSaved) {
         // Only the owner can edit a user-added place. Sample and OpenStreetMap rows are read-only.
         if (existing != null
                 && !existing.isOwnedBy(new SessionManager(context).getUid())) {
@@ -130,11 +144,18 @@ public final class PlaceDialog {
             p.setOpen24(cbOpen24.isChecked());
             p.setLat(hasPicked[0] ? pickedLat[0] : 0);
             p.setLng(hasPicked[0] ? pickedLng[0] : 0);
-            // Stage 4 follow-up: remember the chosen city for places without a map pin.
-            // Pinned places are also filtered by distance (PlaceArea).
+            // Remember the browsed or detected city for a place without a map pin.
+            // Pinned places are filtered by their actual coordinates and radius instead.
             if (p.getCity() == null || p.getCity().trim().isEmpty()) {
-                p.setCity(new AppPrefs(context).getCity());
+                String fallback = CityCoords.normalize(defaultCity);
+                if (fallback == null) {
+                    fallback = new AppPrefs(context).getDetectedCity();
+                }
+                if (fallback != null) {
+                    p.setCity(fallback);
+                }
             }
+            boolean hasPin = hasPicked[0];
             if (existing == null) {
                 p.setUserAdded(true);
                 p.setSource(Place.SOURCE_USER);
@@ -146,7 +167,9 @@ public final class PlaceDialog {
                 p.setUpdatedAt(System.currentTimeMillis());
                 db.updatePlace(p);
             }
-            Toast.makeText(context, R.string.place_saved, Toast.LENGTH_SHORT).show();
+            Toast.makeText(context,
+                    hasPin ? R.string.place_saved : R.string.place_saved_no_pin,
+                    Toast.LENGTH_SHORT).show();
             dialog.dismiss();
             if (onSaved != null) {
                 onSaved.run();
@@ -173,13 +196,17 @@ public final class PlaceDialog {
         MapView pickerMap = pickerView.findViewById(R.id.picker_map);
 
         double[] center = pickerCenter(context, hasPicked[0], pickedLat[0], pickedLng[0]);
+        boolean hasStart = center != null;
+        if (!hasStart) {
+            center = new double[]{PAKISTAN_LAT, PAKISTAN_LNG};
+        }
         pickerMap.setTileSource(OsmTileSource.get());
         pickerMap.setTilesScaledToDpi(true);
         pickerMap.setMultiTouchControls(true);
         pickerMap.setBuiltInZoomControls(false);
-        pickerMap.setMinZoomLevel(5.0);
+        pickerMap.setMinZoomLevel(COUNTRY_ZOOM);
         pickerMap.setMaxZoomLevel(19.0);
-        pickerMap.getController().setZoom(15.0);
+        pickerMap.getController().setZoom(hasStart ? PICK_ZOOM : COUNTRY_ZOOM);
         pickerMap.getController().setCenter(new GeoPoint(center[0], center[1]));
 
         AlertDialog picker = new MaterialAlertDialogBuilder(context)
@@ -207,7 +234,8 @@ public final class PlaceDialog {
 
     /**
      * Picker start point: an existing pin, else a recent phone fix (only if permission is
-     * already granted), else the chosen city centre, else Rawalpindi as a last resort.
+     * already granted), else the detected city centre. Null means no location yet; the
+     * picker then opens at the country level instead of guessing a preset city.
      */
     private static double[] pickerCenter(Context context, boolean hasPicked, double pickedLat,
                                          double pickedLng) {
@@ -215,13 +243,10 @@ public final class PlaceDialog {
             return new double[]{pickedLat, pickedLng};
         }
         double[] lastKnown = LocationHelper.getLastKnown(context);
-        if (lastKnown != null) {
+        if (lastKnown != null && LocationHelper.isValidFix(lastKnown[0], lastKnown[1])) {
             return lastKnown;
         }
-        CityCoords.Coords city = CityCoords.find(new AppPrefs(context).getCity());
-        if (city == null) {
-            city = CityCoords.find("Rawalpindi");
-        }
-        return city == null ? new double[]{33.5651, 73.0169} : new double[]{city.lat, city.lng};
+        CityCoords.Coords city = CityCoords.find(new AppPrefs(context).getDetectedCity());
+        return city == null ? null : new double[]{city.lat, city.lng};
     }
 }

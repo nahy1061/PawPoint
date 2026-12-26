@@ -72,6 +72,7 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
     private DBHelper db;
     private PlaceAdapter adapter;
     private View emptyState;
+    private TextView emptyText;
     private String query = "";
     private String sortBy = DBHelper.SORT_NAME;
 
@@ -102,7 +103,7 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
         sortBy = DBHelper.SORT_RATING.equals(savedSort) ? DBHelper.SORT_RATING : DBHelper.SORT_NAME;
 
         emptyState = view.findViewById(R.id.empty_state);
-        TextView emptyText = view.findViewById(R.id.tv_empty);
+        emptyText = view.findViewById(R.id.tv_empty);
         if (DBHelper.FILTER_FAVOURITES.equals(filter)) {
             emptyText.setText(R.string.empty_favourites);
         } else if (emergency) {
@@ -207,9 +208,15 @@ public class PlacesFragment extends Fragment implements PlaceAdapter.Listener {
             adapter.setOrigin(originLat, originLng);
         } else {
             if (!DBHelper.FILTER_FAVOURITES.equals(filter)) {
-                // Keep the directory in step with Settings city as well.
-                places = PlaceArea.filterForCity(places,
-                        new AppPrefs(requireContext()).getCity());
+                // Keep the directory in step with the auto-detected city (never a manual pick).
+                String detected = new AppPrefs(requireContext()).getDetectedCity();
+                if (detected == null) {
+                    places = new java.util.ArrayList<>();
+                    emptyText.setText(R.string.empty_places_no_city);
+                } else {
+                    places = PlaceArea.filterForCity(places, detected);
+                    emptyText.setText(R.string.empty_places);
+                }
             }
             adapter.setOrigin(0, 0);
         }

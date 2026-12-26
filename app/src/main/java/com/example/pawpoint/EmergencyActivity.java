@@ -25,8 +25,9 @@ import com.example.pawpoint.util.UiUtils;
 import java.util.List;
 
 /**
- * Stage 4 Emergency screen: all saved vets, ordered 24-hour first and then nearest to the
- * phone location (or the chosen city centre when location is denied/unavailable).
+ * Stage 4-5 Emergency screen: all saved vets, ordered 24-hour first and then nearest to
+ * the phone location (or the detected city centre when location is denied/unavailable).
+ * A successful fix also updates the city detected for Settings and Home.
  * The call button uses ACTION_DIAL and skips vets that have no saved phone number.
  */
 public class EmergencyActivity extends AppCompatActivity {
@@ -35,6 +36,7 @@ public class EmergencyActivity extends AppCompatActivity {
     private static final String STATE_LAT = "state_lat";
     private static final String STATE_LNG = "state_lng";
 
+    private AppPrefs prefs;
     private TextView tvOrigin;
     private double originLat;
     private double originLng;
@@ -76,6 +78,7 @@ public class EmergencyActivity extends AppCompatActivity {
         UiUtils.setupBackToolbar(this, (Toolbar) findViewById(R.id.toolbar), R.string.title_emergency);
 
         tvOrigin = findViewById(R.id.tv_emergency_origin);
+        prefs = new AppPrefs(this);
         findViewById(R.id.btn_emergency_call).setOnClickListener(v -> callTopVet());
         findViewById(R.id.btn_emergency_use_location).setOnClickListener(v -> locateMe());
 
@@ -125,11 +128,16 @@ public class EmergencyActivity extends AppCompatActivity {
         tvOrigin.setText(R.string.location_finding);
         LocationHelper.requestSingle(getApplicationContext(), new LocationHelper.Callback() {
             @Override
-            public void onLocation(double lat, double lng) {
+            public void onLocation(double lat, double lng, float accuracyMeters) {
                 locating = false;
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
+                if (!LocationHelper.isValidFix(lat, lng)) {
+                    onLocationFailed(R.string.location_unavailable);
+                    return;
+                }
+                prefs.detectCityFromLocation(lat, lng);
                 usingDeviceLocation = true;
                 originLat = lat;
                 originLng = lng;
@@ -158,7 +166,7 @@ public class EmergencyActivity extends AppCompatActivity {
     }
 
     private void applyCityOrigin() {
-        CityCoords.Coords coords = CityCoords.find(new AppPrefs(this).getCity());
+        CityCoords.Coords coords = CityCoords.find(prefs.getDetectedCity());
         if (coords != null) {
             originLat = coords.lat;
             originLng = coords.lng;
@@ -176,7 +184,12 @@ public class EmergencyActivity extends AppCompatActivity {
         if (usingDeviceLocation) {
             tvOrigin.setText(R.string.emergency_origin_you);
         } else {
-            tvOrigin.setText(getString(R.string.emergency_origin_city, new AppPrefs(this).getCity()));
+            String city = prefs.getDetectedCity();
+            if (city == null) {
+                tvOrigin.setText(R.string.emergency_origin_none);
+            } else {
+                tvOrigin.setText(getString(R.string.emergency_origin_city, city));
+            }
         }
     }
 

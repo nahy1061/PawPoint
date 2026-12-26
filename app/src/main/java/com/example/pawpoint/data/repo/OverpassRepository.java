@@ -10,8 +10,9 @@ import com.example.pawpoint.data.Place;
 import com.example.pawpoint.data.remote.OverpassClient;
 import com.example.pawpoint.data.remote.OverpassMapper;
 import com.example.pawpoint.data.remote.OverpassResponse;
-import com.example.pawpoint.util.CityCoords;
+import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.OverpassQuery;
+import com.example.pawpoint.util.PlaceArea;
 
 import java.util.List;
 
@@ -19,8 +20,9 @@ import retrofit2.Call;
 import retrofit2.Response;
 
 /**
- * Stage 3: asks Overpass for vets, shelters and pet shops around the chosen city,
- * converts the JSON and caches it in SQLite so the list also works offline.
+ * Stage 3-5: asks Overpass for vets, shelters and pet shops around a search point
+ * (the phone location or a city centre) and inside the chosen 5-15 km radius.
+ * Results are converted to Place rows and cached in SQLite for offline use.
  */
 public final class OverpassRepository {
 
@@ -33,17 +35,21 @@ public final class OverpassRepository {
     private OverpassRepository() {
     }
 
-    public static void fetchAndCache(Context context, String city, Callback cb) {
+    public static void fetchAndCache(Context context, double lat, double lng, int radiusKm,
+                                     String cityLabel, String fallbackAddress, Callback cb) {
         final Context app = context.getApplicationContext();
-        final String safeCity = city == null ? "" : city.trim();
+        final String safeCity = cityLabel == null ? "" : cityLabel.trim();
+        if (!LocationHelper.isValidFix(lat, lng)) {
+            cb.onError(app.getString(R.string.error_places_location));
+            return;
+        }
         if (safeCity.isEmpty()) {
             cb.onError(app.getString(R.string.error_places_city));
             return;
         }
 
-        CityCoords.Coords coords = CityCoords.find(safeCity);
-        String query = OverpassQuery.build(safeCity, coords);
-        String fallbackAddress = app.getString(R.string.osm_address_fallback, safeCity);
+        final int safeRadius = PlaceArea.clampRadiusKm(radiusKm);
+        String query = OverpassQuery.buildAround(lat, lng, safeRadius);
 
         OverpassClient.api().search(OverpassQuery.USER_AGENT, query)
                 .enqueue(new retrofit2.Callback<OverpassResponse>() {

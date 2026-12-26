@@ -86,6 +86,32 @@ public class SyncPolicyTest {
     }
 
     @Test
+    public void exploreCacheKeySeparatesCityGpsAndRadius() {
+        assertEquals("city|lahore|10",
+                SyncPolicy.exploreCacheKey(" Lahore ", "Rawalpindi", true, 31, 74, 10));
+        assertEquals("gps|33.565|73.017|15",
+                SyncPolicy.exploreCacheKey("", "Rawalpindi", true, 33.56514, 73.01694, 15));
+        assertEquals("city|rawalpindi|10",
+                SyncPolicy.exploreCacheKey("", " Rawalpindi ", false, 0, 0, 10));
+        assertTrue(SyncPolicy.exploreCacheKey("", "Rawalpindi", true, 33.5651, 73.0169, 5)
+                .endsWith("|5"));
+        assertEquals(SyncPolicy.exploreCacheKey("", "Rawalpindi", true, 33.56511, 73.01691, 10),
+                SyncPolicy.exploreCacheKey("", "Rawalpindi", true, 33.56514, 73.01694, 10));
+    }
+
+    @Test
+    public void shouldRefreshOsmWhenSearchKeyChangesOrExpires() {
+        long now = 1_000_000_000_000L;
+        long day = 24L * 60 * 60 * 1000;
+        String key = SyncPolicy.exploreCacheKey("", "Rawalpindi", true, 33.5651, 73.0169, 10);
+
+        assertTrue(SyncPolicy.shouldRefreshOsm("city|lahore|10", now, key, now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm(key, now, key, now, day, true));
+        assertFalse(SyncPolicy.shouldRefreshOsm(key, now, key, now, day, false));
+        assertTrue(SyncPolicy.shouldRefreshOsm(key, now - day, key, now, day, false));
+    }
+
+    @Test
     public void onlyTheOwnerOfAUserPlaceCanEditOrDeleteIt() {
         Place p = new Place();
         p.setSource(Place.SOURCE_USER);

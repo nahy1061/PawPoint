@@ -76,9 +76,10 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        // City can be changed in Settings, so refresh it every time Home is shown.
+        // Stage 5: show the city detected from phone location, or a waiting label.
         if (tvCity != null) {
-            tvCity.setText(new AppPrefs(requireContext()).getCity());
+            String city = new AppPrefs(requireContext()).getDetectedCity();
+            tvCity.setText(city == null ? getString(R.string.home_city_not_detected) : city);
         }
     }
 

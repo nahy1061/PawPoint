@@ -11,12 +11,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import com.example.pawpoint.data.local.AppPrefs;
-import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.UiUtils;
 
-import java.util.List;
+import java.util.Collections;
 
-/** Settings (Stages 2-4): city from a fixed list and theme, saved with SharedPreferences. */
+/** Settings (Stages 2-5): read-only detected city and theme saved in SharedPreferences. */
 public class SettingsActivity extends AppCompatActivity {
 
     private AppPrefs prefs;
@@ -34,17 +33,35 @@ public class SettingsActivity extends AppCompatActivity {
         prefs = new AppPrefs(this);
         spinnerCity = findViewById(R.id.spinner_city);
         rgTheme = findViewById(R.id.rg_theme);
+        // Stage 5: the city is detected from the phone fix and cannot be changed here.
+        spinnerCity.setEnabled(false);
+        spinnerCity.setClickable(false);
+        spinnerCity.setFocusable(false);
+        showDetectedCity();
 
-        List<String> cities = CityCoords.supportedCities();
-        ArrayAdapter<String> cityAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, cities);
-        cityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerCity.setAdapter(cityAdapter);
-        int selected = cities.indexOf(prefs.getCity());
-        spinnerCity.setSelection(selected < 0 ? 0 : selected);
         showSavedTheme(prefs.getTheme());
-
         findViewById(R.id.btn_save_settings).setOnClickListener(v -> saveSettings());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // A location fix in Explore may have detected the city while Settings was open.
+        showDetectedCity();
+    }
+
+    /** Shows the one detected city greyed out, or a clear waiting state before detection. */
+    private void showDetectedCity() {
+        String city = prefs.getDetectedCity();
+        String shown = city == null
+                ? getString(R.string.settings_city_pending_value)
+                : city;
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, Collections.singletonList(shown));
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCity.setAdapter(adapter);
+        spinnerCity.setSelection(0, false);
+        spinnerCity.setAlpha(city == null ? 0.55f : 0.7f);
     }
 
     private void showSavedTheme(String theme) {
@@ -69,14 +86,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void saveSettings() {
-        Object selected = spinnerCity.getSelectedItem();
-        String city = CityCoords.normalize(selected == null ? null : selected.toString());
-        if (city == null) {
-            Toast.makeText(this, R.string.error_city, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        prefs.setCity(city);
+        // The city is not saved here: it only changes when a phone fix detects it.
         prefs.setTheme(selectedTheme());
         Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show();
     }

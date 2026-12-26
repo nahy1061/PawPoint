@@ -20,7 +20,7 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- City preference (stored in SharedPreferences) -->
+            <!-- City is detected from phone location (read-only, greyed out) -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/PawPoint.ModuleCard"
                 android:layout_width="match_parent"
@@ -40,13 +40,17 @@
                         android:layout_height="wrap_content"
                         android:text="@string/settings_city_label" />
 
-                    <!-- A fixed list means gibberish/typos can never be saved as a city. -->
+                    <!-- Detected automatically in Explore; disabled so it cannot be overridden. -->
                     <Spinner
                         android:id="@+id/spinner_city"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_pill_white"
+                        android:clickable="false"
+                        android:contentDescription="@string/settings_city_label"
+                        android:enabled="false"
+                        android:focusable="false"
                         android:paddingStart="18dp"
                         android:paddingEnd="18dp"
                         android:spinnerMode="dropdown" />

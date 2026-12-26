@@ -61,6 +61,10 @@
     <color name="pp_pin_ink">#102653</color>
     <color name="pp_pin_you">#008F7A</color>
     <color name="pp_pin_ring">#FFFFFF</color>
+    <!-- Explore map guides: straight lines and the GPS accuracy circle -->
+    <color name="pp_map_line">#CC008F7A</color>
+    <color name="pp_map_accuracy_fill">#1A00B99A</color>
+    <color name="pp_map_accuracy_stroke">#66008F7A</color>
 
     <!-- Always white in both themes for the launcher icon (owner's choice). -->
     <color name="pp_icon_background">#FFFFFF</color>

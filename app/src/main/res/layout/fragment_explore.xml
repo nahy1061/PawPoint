@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stage 3-4 Explore: toolbar options, tabs, map/list switch, filter chips,
-     list and map states, map bottom card, attribution. -->
+<!-- Stage 3-5 Explore: toolbar options, tabs, map/list switch, filter chips,
+     city/radius controls, list and map states, map note, bottom card, attribution. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -40,6 +40,66 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 tools:text="Around Rawalpindi" />
+
+            <!-- Stage 5: browse another city or change the Near me radius -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/PawPoint.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@+id/spinner_explore_city"
+                        android:text="@string/explore_browse_city_label" />
+
+                    <Spinner
+                        android:id="@+id/spinner_explore_city"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@drawable/bg_pill_white"
+                        android:contentDescription="@string/explore_browse_city_label"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="0.55"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/PawPoint.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@+id/spinner_explore_radius"
+                        android:text="@string/explore_radius_label" />
+
+                    <Spinner
+                        android:id="@+id/spinner_explore_radius"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@drawable/bg_pill_white"
+                        android:contentDescription="@string/explore_radius_label"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -346,6 +406,26 @@
                     android:paddingBottom="6dp"
                     android:text="@string/map_attribution"
                     android:textColor="@color/pp_secondary" />
+
+                <!-- Shown only while straight lines to nearby places are drawn -->
+                <TextView
+                    android:id="@+id/tv_map_lines_note"
+                    style="@style/PawPoint.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|center_horizontal"
+                    android:layout_marginStart="68dp"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginEnd="68dp"
+                    android:background="@drawable/bg_pill_white"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="4dp"
+                    android:text="@string/map_lines_note"
+                    android:textColor="@color/pp_secondary"
+                    android:visibility="gone" />
 
                 <!-- Bottom card for the tapped map pin -->
                 <com.google.android.material.card.MaterialCardView

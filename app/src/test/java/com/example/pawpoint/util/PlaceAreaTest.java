@@ -114,4 +114,56 @@ public class PlaceAreaTest {
         assertEquals(1, filtered.size());
         assertTrue(PlaceArea.filterNear(null, 33.5651, 73.0169).isEmpty());
     }
+
+    @Test
+    public void radiusChoicesOnlyAcceptFiveTenOrFifteen() {
+        assertEquals(5, PlaceArea.normalizeRadiusKm(5));
+        assertEquals(10, PlaceArea.normalizeRadiusKm(10));
+        assertEquals(15, PlaceArea.normalizeRadiusKm(15));
+        assertEquals(10, PlaceArea.normalizeRadiusKm(7));
+        assertEquals(10, PlaceArea.normalizeRadiusKm(0));
+        assertEquals(10, PlaceArea.normalizeRadiusKm(20));
+        assertEquals(5, PlaceArea.clampRadiusKm(-1));
+        assertEquals(15, PlaceArea.clampRadiusKm(99));
+        assertEquals(12, PlaceArea.clampRadiusKm(12));
+    }
+
+    @Test
+    public void radiusFilterKeepsOnlyPinnedPlacesInsideTheRadius() {
+        Place near = place(Place.SOURCE_USER, null, "Rawalpindi", 33.5751, 73.0169);
+        Place far = place(Place.SOURCE_USER, null, "Lahore", 31.5204, 74.3587);
+        Place noPin = place(Place.SOURCE_USER, "Rawalpindi", "Rawalpindi", 0, 0);
+
+        assertTrue(PlaceArea.isWithinRadius(near, 33.5651, 73.0169, 5));
+        assertFalse(PlaceArea.isWithinRadius(far, 33.5651, 73.0169, 15));
+        assertFalse(PlaceArea.isWithinRadius(noPin, 33.5651, 73.0169, 10));
+        assertFalse(PlaceArea.isWithinRadius(near, 0, 0, 10));
+        assertFalse(PlaceArea.isWithinRadius(near, 33.5651, 73.0169, 0));
+        assertFalse(PlaceArea.isWithinRadius(null, 33.5651, 73.0169, 10));
+
+        List<Place> out = PlaceArea.filterByRadius(
+                Arrays.asList(near, far, noPin), 33.5651, 73.0169, 10);
+        assertEquals(1, out.size());
+        assertEquals("Rawalpindi", out.get(0).getAddress());
+        assertTrue(PlaceArea.filterByRadius(null, 33.5651, 73.0169, 10).isEmpty());
+    }
+
+    @Test
+    public void cityBrowseIncludesUnpinnedRowsInThatCityOnly() {
+        Place nearPinned = place(Place.SOURCE_USER, null, "", 33.5751, 73.0169);
+        Place farPinned = place(Place.SOURCE_USER, null, "", 31.5204, 74.3587);
+        Place unpinnedLocal = place(Place.SOURCE_USER, "Rawalpindi", "", 0, 0);
+        Place unpinnedLahore = place(Place.SOURCE_USER, "Lahore", "", 0, 0);
+
+        List<Place> out = PlaceArea.filterForCityBrowse(Arrays.asList(
+                nearPinned, farPinned, unpinnedLocal, unpinnedLahore), "Rawalpindi", 10);
+        assertEquals(2, out.size());
+        assertTrue(out.contains(nearPinned));
+        assertTrue(out.contains(unpinnedLocal));
+        assertTrue(PlaceArea.filterForCityBrowse(null, "Rawalpindi", 10).isEmpty());
+        assertTrue(PlaceArea.filterForCityBrowse(
+                Arrays.asList(nearPinned, unpinnedLocal), "Rawalpindi", 0).isEmpty());
+        assertTrue(PlaceArea.filterForCityBrowse(
+                Arrays.asList(nearPinned, unpinnedLocal), "Gibberish", 10).isEmpty());
+    }
 }

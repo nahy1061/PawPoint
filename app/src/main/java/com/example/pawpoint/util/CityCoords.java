@@ -8,11 +8,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Approximate city-centre coordinates used when the phone has no GPS location
- * (Stage 3: "works with location denied, city chosen manually").
- * These are city centres, not any business or vet location.
- * Stage 4 follow-up: Settings only lets the user pick from this list, so a typo
- * or random text can never be saved as a city.
+ * Approximate city-centre coordinates. These are city centres, not any business
+ * or vet location. Stage 5: the app detects the nearest city from the phone's
+ * location and Settings only displays it (read-only); Explore searches around
+ * the actual coordinates instead of using a city as the search area.
  */
 public final class CityCoords {
 
@@ -88,5 +87,38 @@ public final class CityCoords {
             return null;
         }
         return KNOWN.get(key);
+    }
+
+    /**
+     * Picks the closest supported city centre for a device location. Returns null
+     * for invalid coordinates or (0,0), which is not a useful phone fix.
+     */
+    public static Coords nearest(double lat, double lng) {
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            return null;
+        }
+        if (lat == 0 && lng == 0) {
+            return null;
+        }
+        Coords best = null;
+        double bestKm = Double.MAX_VALUE;
+        for (String name : NAMES) {
+            Coords candidate = KNOWN.get(key(name));
+            if (candidate == null) {
+                continue;
+            }
+            double km = GeoUtils.distanceKm(lat, lng, candidate.lat, candidate.lng);
+            if (km < bestKm) {
+                bestKm = km;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    /** Nearest supported city name for a phone fix, or null when the fix is not valid. */
+    public static String detectCity(double lat, double lng) {
+        Coords nearest = nearest(lat, lng);
+        return nearest == null ? null : nearest.name;
     }
 }

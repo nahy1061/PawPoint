@@ -18,13 +18,15 @@ import androidx.core.content.ContextCompat;
 import java.util.List;
 
 /**
- * Stage 4: asks Android for one phone location. It only runs after the user grants the
- * location permission. When location is off or denied, callers fall back to the city centre.
+ * Stage 4-5: asks Android for one phone location and its accuracy. It only runs
+ * after the user grants the location permission. When location is off or denied,
+ * callers fall back to the detected city centre or ask the user to enable location.
  */
 public final class LocationHelper {
 
     public interface Callback {
-        void onLocation(double lat, double lng);
+        /** @param accuracyMeters reported GPS accuracy in metres, or 0 when unknown */
+        void onLocation(double lat, double lng, float accuracyMeters);
 
         void onUnavailable();
     }
@@ -32,6 +34,13 @@ public final class LocationHelper {
     private static final long TIMEOUT_MS = 12000L;
 
     private LocationHelper() {
+    }
+
+    /** False for impossible coordinates and the useless (0,0) placeholder fix. */
+    public static boolean isValidFix(double lat, double lng) {
+        return lat >= -90 && lat <= 90
+                && lng >= -180 && lng <= 180
+                && (lat != 0 || lng != 0);
     }
 
     /** True when coarse or fine location permission is already granted. */
@@ -109,7 +118,8 @@ public final class LocationHelper {
 
     private static void deliver(Location location, Callback callback) {
         if (location != null) {
-            callback.onLocation(location.getLatitude(), location.getLongitude());
+            callback.onLocation(location.getLatitude(), location.getLongitude(),
+                    location.getAccuracy());
         } else {
             callback.onUnavailable();
         }

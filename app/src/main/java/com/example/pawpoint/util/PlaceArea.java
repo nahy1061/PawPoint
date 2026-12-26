@@ -6,18 +6,42 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keeps places from other cities out of the chosen city's list.
+ * Pure-Java rules for which places belong in a list.
  *
- * OpenStreetMap rows already know which city they were fetched for. User-added rows
- * may have a map pin, a saved city, or (older rows) only an address, so each case is
- * checked safely. Pure Java, so the rules can be unit tested.
+ * Explore searches around coordinates inside a radius chosen by the user (5-15 km).
+ * The city rules below are still used by the directory and Emergency, and by
+ * city browsing for a saved user place that has no map pin.
  */
 public final class PlaceArea {
 
-    /** Same reach as the Overpass query (20 km) plus a small edge for user pins. */
+    /** Radius used by Emergency and the old directory grouping. */
     public static final double NEAR_CITY_KM = 25.0;
 
+    /** The Explore radius filter allows 5, 10 or 15 km around the search point. */
+    public static final int MIN_RADIUS_KM = 5;
+    public static final int MAX_RADIUS_KM = 15;
+    public static final int DEFAULT_RADIUS_KM = 10;
+
     private PlaceArea() {
+    }
+
+    /** Only the three radio-style radius choices are saved; anything else uses 10 km. */
+    public static int normalizeRadiusKm(int radiusKm) {
+        if (radiusKm == 5 || radiusKm == 10 || radiusKm == 15) {
+            return radiusKm;
+        }
+        return DEFAULT_RADIUS_KM;
+    }
+
+    /** Keeps any requested proximity search inside the supported 5-15 km range. */
+    public static int clampRadiusKm(int radiusKm) {
+        if (radiusKm < MIN_RADIUS_KM) {
+            return MIN_RADIUS_KM;
+        }
+        if (radiusKm > MAX_RADIUS_KM) {
+            return MAX_RADIUS_KM;
+        }
+        return radiusKm;
     }
 
     /**
@@ -72,6 +96,61 @@ public final class PlaceArea {
         }
         for (Place place : places) {
             if (belongsToCity(place, city)) {
+                out.add(place);
+            }
+        }
+        return out;
+    }
+
+    /** True when a pinned place is inside the radius around a valid search point. */
+    public static boolean isWithinRadius(Place place, double originLat, double originLng,
+                                         int radiusKm) {
+        if (place == null || !place.hasCoordinates() || radiusKm <= 0) {
+            return false;
+        }
+        if (originLat == 0 && originLng == 0) {
+            return false;
+        }
+        return GeoUtils.distanceKm(originLat, originLng, place) <= radiusKm;
+    }
+
+    /** Copies only pinned places inside the radius of the search point. */
+    public static List<Place> filterByRadius(List<Place> places, double originLat,
+                                             double originLng, int radiusKm) {
+        List<Place> out = new ArrayList<>();
+        if (places == null) {
+            return out;
+        }
+        for (Place place : places) {
+            if (isWithinRadius(place, originLat, originLng, radiusKm)) {
+                out.add(place);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Browsing another city: pinned places must be inside the radius around that city's
+     * centre. A saved user place without a pin can still appear when its saved city or
+     * address matches, because there is no coordinate to measure.
+     */
+    public static List<Place> filterForCityBrowse(List<Place> places, String city,
+                                                  int radiusKm) {
+        List<Place> out = new ArrayList<>();
+        CityCoords.Coords centre = CityCoords.find(city);
+        String wanted = CityCoords.normalize(city);
+        if (places == null || centre == null || wanted == null || radiusKm <= 0) {
+            return out;
+        }
+        for (Place place : places) {
+            if (place == null) {
+                continue;
+            }
+            if (place.hasCoordinates()) {
+                if (GeoUtils.distanceKm(centre.lat, centre.lng, place) <= radiusKm) {
+                    out.add(place);
+                }
+            } else if (belongsToCity(place, wanted)) {
                 out.add(place);
             }
         }
