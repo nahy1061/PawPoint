@@ -140,11 +140,20 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 
 ## Stage 4: Map, location, Emergency and WebView
 - **Explore map/list:** the Places tab has a **Map / List** switch. The map uses the free
-  **osmdroid 6.1.18** library with OpenStreetMap's standard tile layer (`MAPNIK`); no map API key
-  is needed. Pins are coloured by type (vet = teal + cross, shelter = navy + house, shop = peach +
-  bag), and the user's own position has a separate pin. An app-specific tile cache (80-100 MB) is
-  configured in `PawPointApp` with the same descriptive `User-Agent` as Overpass, and attribution
-  stays visible and tappable on both the list footer and the map.
+  **osmdroid 6.1.18** library with OpenStreetMap's standard tile layer through `util/OsmTileSource`;
+  no map API key is needed. Pins are coloured by type (vet = teal + cross, shelter = navy + house,
+  shop = peach + bag), and the user's own position has a separate pin. An app-specific tile cache
+  (80-100 MB) is configured in `PawPointApp` with the same descriptive `User-Agent` as Overpass,
+  and attribution stays visible and tappable on both the list footer and the map.
+- **OSM tiles and the User-Agent:** osmdroid's built-in `TileSourceFactory.MAPNIK` source turns on
+  user-agent normalisation, which ignores the configured string and sends
+  `com.example.pawpoint/<version>` instead. OSM's tile servers block that generic package id with
+  a 403 "Access blocked" tile. `OsmTileSource` uses the same official
+  `https://tile.openstreetmap.org/` URL and the same limits (2 concurrent downloads, no bulk or
+  preventive downloads) but without normalisation, so the meaningful
+  `PawPoint/1.0 (com.example.pawpoint; Android student project)` User-Agent is sent. Its distinct
+  cache name (`PawPointMapnik`) also avoids reusing blocked tiles cached under the old source. Both
+  Explore and the pin picker use it.
 - **Bottom card:** tapping a pin opens a card with the place name, address, distance, category,
   optional 24-hour and source tags, favourite toggle, Call, WhatsApp and Directions. Tapping the
   card opens full details; close or an empty-map tap hides it. Missing phone/WhatsApp controls stay
@@ -179,10 +188,12 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   from the new **OpenStreetMap credits** card in About, and is ready for future welfare/owner
   sites without inventing URLs.
 - **Tests:** run `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`.
-  **63 local JUnit tests pass** (10 suites, 0 failures). Stage 4 adds 9 tests:
+  **66 local JUnit tests pass** (11 suites, 0 failures). Stage 4 adds 12 tests:
   `EmergencyOrderTest` covers 24-hour priority, nearest ordering, missing pins, name ties, phone
   skipping and null safety; `WebAddressTest` covers allowed web URLs and rejected local/script/
-  invalid schemes. Phone UI flows still need testing on an attached device.
+  invalid schemes; `OsmTileSourceTest` checks the official tile URL, cache name, concurrency and
+  no-bulk limits, and that user-agent normalisation is off so PawPoint's own UA is used. Phone UI
+  flows still need testing on an attached device.
 
 ## Project structure
 ```
@@ -198,7 +209,8 @@ com.example.pawpoint
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
        ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, GeoUtils, NetworkUtils,
-       OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress
+       OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress,
+       OsmTileSource
 postman/PawPoint-Overpass.postman_collection.json
 ```
 

@@ -36,6 +36,7 @@ import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.GeoUtils;
 import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.NetworkUtils;
+import com.example.pawpoint.util.OsmTileSource;
 import com.example.pawpoint.util.PlaceActions;
 import com.example.pawpoint.util.PlaceBadges;
 import com.example.pawpoint.util.PlaceDetailsDialog;
@@ -48,7 +49,6 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.osmdroid.events.MapEventsReceiver;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
@@ -281,7 +281,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     }
 
     private void setupMap() {
-        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        mapView.setTileSource(OsmTileSource.get());
         mapView.setTilesScaledToDpi(true);
         mapView.setMultiTouchControls(true);
         mapView.setBuiltInZoomControls(false);

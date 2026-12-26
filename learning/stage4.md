@@ -23,8 +23,8 @@
 ## Concepts used
 | Concept | Where in the code | Why |
 |---|---|---|
-| Map widget and tiles | `ExploreFragment.setupMap`, `dialog_map_picker.xml`, `PawPointApp.initOsmdroid` | `MapView` draws slippy map tiles. osmdroid needs a tile source, zoom limits, touch controls and a cache. `MAPNIK` is OpenStreetMap's standard free tile layer. |
-| User-Agent and tile cache | `PawPointApp.initOsmdroid`, `OverpassQuery.USER_AGENT` | Free OSM services expect the app to identify itself and avoid downloading the whole world. Tiles are cached in app-specific storage, so no storage permission is needed. |
+| Map widget and tiles | `ExploreFragment.setupMap`, `dialog_map_picker.xml`, `PawPointApp.initOsmdroid`, `util/OsmTileSource` | `MapView` draws slippy map tiles. osmdroid needs a tile source, zoom limits, touch controls and a cache. `OsmTileSource` uses OpenStreetMap's standard free tile URL without osmdroid's user-agent normalisation. |
+| User-Agent and tile cache | `PawPointApp.initOsmdroid`, `OverpassQuery.USER_AGENT`, `OsmTileSource` | Free OSM services expect the app to identify itself and avoid downloading the whole world. Tiles are cached in app-specific storage, so no storage permission is needed. The tile source must actually send PawPoint's UA, not osmdroid's normalised package id. |
 | Map overlays | `ExploreFragment.updateMapMarkers`, `buildPlaceMarker`, `buildUserMarker` | Markers are overlays drawn above the tiles. Removing old overlays before adding new ones prevents duplicate pins after search, sort, refresh or rotation. |
 | Drawable bounds and density | `ExploreFragment.dp`, `Marker.setBounds`, `Marker.setAnchor` | A marker icon is a `Drawable`; it needs pixel bounds and an anchor point. `dp()` converts design sizes to the phone's density. `mutate()` keeps the icon state separate. |
 | Map event order | `ExploreFragment.setupMap` (`MapEventsOverlay` added before markers) | Empty-map taps and marker taps arrive through the same map. Adding the background tap receiver first lets a marker tap still show its card, while an empty tap closes the card. Returning `false` from the map event keeps pan/zoom working. |
@@ -67,8 +67,10 @@
 - `ExploreFragment.onViewCreated` creates the list adapter and sets up the map. `mapMode` chooses
   whether `listContainer` or `mapContainer` is visible. `updateViewMode()` also updates the
   toggle button label/icon and pauses/resumes the map.
-- The `MapView` uses `TileSourceFactory.MAPNIK`, `setTilesScaledToDpi(true)` so tiles look sharp
-  on high-density screens, zoom limits 5–19 and multi-touch controls.
+- Both the Explore map and the pin picker use `OsmTileSource.get()`, which wraps the official
+  `https://tile.openstreetmap.org/` URL with OSM's limits: at most 2 concurrent downloads, no bulk
+  downloads and no preventive off-screen downloads. The maps also use `setTilesScaledToDpi(true)`
+  so tiles look sharp on high-density screens, zoom limits 5–19 and multi-touch controls.
 - `updateMapMarkers(places)` removes old dynamic markers, adds one marker for each loaded place
   that `hasCoordinates()`, adds a user marker if a device origin exists, then invalidates the map.
 - Each place marker stores the `Place` with `marker.setRelatedObject(p)`. When tapped, the click
@@ -90,6 +92,33 @@
   up by half its height so its bottom tip points at the exact map centre. Confirming saves the
   centre coordinates; cancelling closes without changing the old pin. `onDismiss` pauses and
   detaches the map to stop tile work.
+
+## Follow-up fix: why the map showed 403 "Access Blocked"
+- **Symptom:** the map showed a tile image reading "403 Access Blocked — App is not following the
+  tile usage policy of OpenStreetMap's volunteer-run servers". That picture comes from
+  `tile.openstreetmap.org` when it blocks an app's requests, even though it is drawn like a map
+  tile (the HTTP status for the image can even look like 200 in a network panel).
+- **Root cause in osmdroid 6.1.18:** `TileSourceFactory.MAPNIK` creates its source with
+  `FLAG_USER_AGENT_NORMALIZED`. In `TileDownloader.downloadTile`, if the source wants a normalised
+  User-Agent, osmdroid calls `Configuration.getInstance().getNormalizedUserAgent()` first. That
+  value is built in `DefaultConfigurationProvider.computeNormalizedUserAgent` as
+  `packageName + "/" + versionCode`, so our configured `User-Agent` was ignored and requests sent
+  `com.example.pawpoint/1`. OSM blocks generic example/library strings because they do not
+  identify a real, contactable app. Testing the same tile URL confirmed it: `com.example.pawpoint/1`
+  returned the blocked tile, while `PawPoint/1.0 (com.example.pawpoint; Android student project)`
+  returned the real map tile.
+- **Fix (`util/OsmTileSource`):** subclass/construct an `XYTileSource` with the official URL, the
+  copyright text and `TileSourcePolicy(2, FLAG_NO_BULK | FLAG_NO_PREVENTIVE |
+  FLAG_USER_AGENT_MEANINGFUL)` — the same limits as MAPNIK, but **without**
+  `FLAG_USER_AGENT_NORMALIZED`. Then `TileDownloader` falls back to
+  `Configuration.getInstance().getUserAgentValue()`, which `PawPointApp` sets to
+  `OverpassQuery.USER_AGENT`. Both `ExploreFragment` and `PlaceDialog` use `OsmTileSource.get()`.
+- **Cache detail:** the tile cache folder is keyed by the source name. The new source is named
+  `PawPointMapnik` instead of `Mapnik`, so the phone starts a new cache instead of reusing the
+  blocked tiles that were already saved. No app-data clearing is required.
+- **Rule to remember:** for any free public tile service, identify the app with a stable,
+  meaningful User-Agent, keep attribution visible, respect concurrency and do not bulk-download.
+  A library's default or "normalised" package name is not a meaningful app identity.
 
 ## How Emergency ordering works
 - `DBHelper.getPlaces(FILTER_EMERGENCY, ...)` now selects all rows with `category = vet`.
@@ -154,14 +183,19 @@
 
 ## What was tested (and what was not)
 - `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` succeeded:
-  debug APK built, **63 tests passed in 10 suites, 0 failures**.
+  debug APK built, **66 tests passed in 11 suites, 0 failures**.
 - New Stage 4 tests: `EmergencyOrderTest` (6 tests: 24-hour priority, nearest order, missing
-  coordinates, no-origin name order, name tie ignoring case, phone skipping/null handling) and
-  `WebAddressTest` (3 tests: allowed http/https forms and rejected schemes/bad addresses).
-- No phone or emulator is attached to the coding environment. Not yet phone-tested: runtime
-  permission allow/deny/approximate, location fix and timeout, OSM tile online/offline loading,
-  marker/card taps, picker drag/save/cancel, Emergency ordering/origin/button call, WebView
-  progress/error/retry/back/rotation, and light/dark mode appearance.
+  coordinates, no-origin name order, name tie ignoring case, phone skipping/null handling),
+  `WebAddressTest` (3 tests: allowed http/https forms and rejected schemes/bad addresses) and
+  `OsmTileSourceTest` (3 tests: official URL/cache name, own User-Agent instead of normalised
+  package id, and OSM concurrency/no-bulk/no-preventive limits).
+- Live tile check from the development machine: requesting a tile with `User-Agent:
+  com.example.pawpoint/1` returned the 403 blocked image, while the same URL with
+  `PawPoint/1.0 (com.example.pawpoint; Android student project)` returned a real map tile.
+- No phone or emulator is attached to the coding environment. Not yet phone-tested after the tile
+  fix: the map showing real tiles again, runtime permission allow/deny/approximate, location fix
+  and timeout, marker/card taps, picker drag/save/cancel, Emergency ordering/origin/button call,
+  WebView progress/error/retry/back/rotation, and light/dark mode appearance.
 
 ## Small exercises (try them yourself)
 1. Open `util/EmergencyOrder.java`. Change the first comparison so `open24` is ignored (sort

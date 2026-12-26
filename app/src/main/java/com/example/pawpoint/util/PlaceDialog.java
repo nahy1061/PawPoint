@@ -21,7 +21,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 
@@ -169,7 +168,7 @@ public final class PlaceDialog {
         MapView pickerMap = pickerView.findViewById(R.id.picker_map);
 
         double[] center = pickerCenter(context, hasPicked[0], pickedLat[0], pickedLng[0]);
-        pickerMap.setTileSource(TileSourceFactory.MAPNIK);
+        pickerMap.setTileSource(OsmTileSource.get());
         pickerMap.setTilesScaledToDpi(true);
         pickerMap.setMultiTouchControls(true);
         pickerMap.setBuiltInZoomControls(false);
