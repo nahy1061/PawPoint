@@ -21,7 +21,7 @@ import retrofit2.Response;
 
 /**
  * Stage 3-5: asks Overpass for vets, shelters and pet shops around a search point
- * (the phone location or a city centre) and inside the chosen 5-15 km radius.
+ * (the phone location or a city centre) and inside the chosen 5-30 km radius.
  * Results are converted to Place rows and cached in SQLite for offline use.
  */
 public final class OverpassRepository {

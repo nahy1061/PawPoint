@@ -28,10 +28,18 @@ public final class LocationHelper {
         /** @param accuracyMeters reported GPS accuracy in metres, or 0 when unknown */
         void onLocation(double lat, double lng, float accuracyMeters);
 
+        /**
+         * Optional fast preview from the best last-known location while a fresh fix is
+         * still being requested. A final onLocation or onUnavailable callback follows.
+         */
+        default void onLocationPreview(double lat, double lng, float accuracyMeters) {
+            // Callers that do not need an instant preview can ignore this.
+        }
+
         void onUnavailable();
     }
 
-    private static final long TIMEOUT_MS = 12000L;
+    private static final long TIMEOUT_MS = 6000L;
 
     private LocationHelper() {
     }
@@ -88,7 +96,8 @@ public final class LocationHelper {
 
     /**
      * Requests one fresh fix and falls back to the best last known location if the phone
-     * cannot answer within 12 seconds. The callback runs on the main thread.
+     * cannot answer within 6 seconds. A last-known preview is delivered first when one
+     * exists so the UI can respond at once. The callback runs on the main thread.
      */
     public static void requestSingle(Context context, Callback callback) {
         if (callback == null) {
@@ -106,12 +115,14 @@ public final class LocationHelper {
         }
 
         Location fallback = bestLastKnown(lm);
-        boolean hasFine = ContextCompat.checkSelfPermission(context,
-                Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        String provider = chooseProvider(lm, hasFine);
+        String provider = chooseProvider(lm);
         if (provider == null) {
             deliver(fallback, callback);
             return;
+        }
+        if (fallback != null) {
+            callback.onLocationPreview(fallback.getLatitude(), fallback.getLongitude(),
+                    fallback.getAccuracy());
         }
         new SingleRequest(lm, callback, fallback).start(provider);
     }
@@ -151,13 +162,10 @@ public final class LocationHelper {
     }
 
     /**
-     * GPS needs fine permission; approximate-only location uses the network provider.
-     * If only GPS is enabled we still try it, and a SecurityException falls back safely.
+     * Prefers the network provider because it usually answers faster and the accuracy
+     * circle shows its uncertainty. GPS is the fallback when network location is off.
      */
-    private static String chooseProvider(LocationManager lm, boolean hasFine) {
-        if (hasFine && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            return LocationManager.GPS_PROVIDER;
-        }
+    private static String chooseProvider(LocationManager lm) {
         if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
             return LocationManager.NETWORK_PROVIDER;
         }

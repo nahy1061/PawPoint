@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Pure-Java rules for which places belong in a list.
  *
- * Explore searches around coordinates inside a radius chosen by the user (5-15 km).
+ * Explore searches around coordinates inside a radius chosen by the user (5-30 km).
  * The city rules below are still used by the directory and Emergency, and by
  * city browsing for a saved user place that has no map pin.
  */
@@ -17,23 +17,23 @@ public final class PlaceArea {
     /** Radius used by Emergency and the old directory grouping. */
     public static final double NEAR_CITY_KM = 25.0;
 
-    /** The Explore radius filter allows 5, 10 or 15 km around the search point. */
+    /** The Explore radius filter allows 5, 10, 15, 20, 25 or 30 km around the search point. */
     public static final int MIN_RADIUS_KM = 5;
-    public static final int MAX_RADIUS_KM = 15;
+    public static final int MAX_RADIUS_KM = 30;
     public static final int DEFAULT_RADIUS_KM = 10;
 
     private PlaceArea() {
     }
 
-    /** Only the three radio-style radius choices are saved; anything else uses 10 km. */
+    /** Only 5 km steps from 5 to 30 are saved; anything else uses the 10 km default. */
     public static int normalizeRadiusKm(int radiusKm) {
-        if (radiusKm == 5 || radiusKm == 10 || radiusKm == 15) {
+        if (radiusKm >= MIN_RADIUS_KM && radiusKm <= MAX_RADIUS_KM && radiusKm % 5 == 0) {
             return radiusKm;
         }
         return DEFAULT_RADIUS_KM;
     }
 
-    /** Keeps any requested proximity search inside the supported 5-15 km range. */
+    /** Keeps any requested proximity search inside the supported 5-30 km range. */
     public static int clampRadiusKm(int radiusKm) {
         if (radiusKm < MIN_RADIUS_KM) {
             return MIN_RADIUS_KM;

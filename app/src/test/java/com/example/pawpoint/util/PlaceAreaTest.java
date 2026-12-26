@@ -116,15 +116,18 @@ public class PlaceAreaTest {
     }
 
     @Test
-    public void radiusChoicesOnlyAcceptFiveTenOrFifteen() {
+    public void radiusChoicesOnlyAcceptStepsFromFiveToThirty() {
         assertEquals(5, PlaceArea.normalizeRadiusKm(5));
         assertEquals(10, PlaceArea.normalizeRadiusKm(10));
         assertEquals(15, PlaceArea.normalizeRadiusKm(15));
+        assertEquals(20, PlaceArea.normalizeRadiusKm(20));
+        assertEquals(25, PlaceArea.normalizeRadiusKm(25));
+        assertEquals(30, PlaceArea.normalizeRadiusKm(30));
         assertEquals(10, PlaceArea.normalizeRadiusKm(7));
         assertEquals(10, PlaceArea.normalizeRadiusKm(0));
-        assertEquals(10, PlaceArea.normalizeRadiusKm(20));
+        assertEquals(10, PlaceArea.normalizeRadiusKm(35));
         assertEquals(5, PlaceArea.clampRadiusKm(-1));
-        assertEquals(15, PlaceArea.clampRadiusKm(99));
+        assertEquals(30, PlaceArea.clampRadiusKm(99));
         assertEquals(12, PlaceArea.clampRadiusKm(12));
     }
 

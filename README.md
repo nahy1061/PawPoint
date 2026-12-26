@@ -58,9 +58,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 ## Stage 2: Firebase Auth, SQLite, SharedPreferences, sync and security rules
 - **Firebase Auth:** email/password login, register and emailed password reset. Session
   (`SessionManager`) stores uid, name and email. After login `MainActivity` opens.
-- **SharedPreferences (`data/local/AppPrefs`):** auto-detected city, Explore radius (5/10/15 km),
-  saved place filters, onboarding flag and theme (System / Light / Dark). Theme is applied in
-  `PawPointApp` before any screen is created.
+- **SharedPreferences (`data/local/AppPrefs`):** auto-detected city, Explore radius (5–30 km,
+  5 km steps), saved place filters, onboarding flag and theme (System / Light / Dark). Theme is
+  applied in `PawPointApp` before any screen is created.
 - **SQLite v2 (`DBHelper`):** places gained `cloudId`, `updatedAt`, `ownerUid`, `source`; new tables
   `favourites`, `pets`, `reminders`, `expenses`, `checklist`. Version 1 databases are migrated on
   upgrade (the old local `users` table is dropped). There is no sample/demo account in SQLite.
@@ -224,9 +224,22 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 
 ## Stage 5: live-location Explore, city detection and radius
 - **Near me is the default:** Explore searches around the phone's real coordinates inside a
-  radius of **5, 10 or 15 km** (default 10 km, saved in `AppPrefs`). `OverpassQuery.buildAround`
-  builds the coordinate query and clamps the radius safely; `OverpassRepository` validates the
-  fix and caches results by the active city label.
+  radius of **5, 10, 15, 20, 25 or 30 km** (default 10 km, saved in `AppPrefs`).
+  `OverpassQuery.buildAround` builds the coordinate query and clamps the radius safely to 5–30 km;
+  `OverpassRepository` validates the fix and caches results by the active city label.
+- **Faster, smoother location:** `LocationHelper` prefers the faster network provider (falling back
+  to GPS), uses a 6-second timeout, and first sends the best last-known fix through the optional
+  `Callback.onLocationPreview`. Explore fills the list/map from cache immediately, then glides to
+  the fresh fix. Only the final fix updates the detected city or triggers an Overpass refresh.
+- **Map motion and button feedback:** `centerMapOnOrigin` uses osmdroid
+  `animateTo(..., MAP_ANIM_MS)` so centering glides instead of jumping. Locate and map controls
+  bounce/scale with an overshoot spring and light haptic feedback when pressed; the toolbar
+  my-location action pulses the matching on-screen button.
+- **Smoother local search:** the search box debounces filtering by 160 ms, and map markers/lines
+  are rebuilt only while the map is visible. Search is honestly a filter over the places already
+  loaded for the active radius and city, not a global Overpass search. The hint says "Filter places
+  in this area", and empty states mention the search text, radius and area; typing another supported
+  city name points the user to that city in the Browse city spinner.
 - **Automatic city detection:** a valid phone fix finds the closest of the 20 built-in city
   centres (`CityCoords.nearest/detectCity`) and saves it via `AppPrefs.detectCityFromLocation`.
   Explore and Emergency update it; **Settings is read-only** (the spinner is disabled and greyed).
@@ -246,12 +259,12 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   detected city, and the save toast says to add a map pin to show the place in Near me. The map
   picker centres on the existing pin, a valid last-known fix when permission is already granted,
   the detected city centre, or opens at country zoom instead of guessing a city.
-- **Map guides and state:** the map centres on the origin at a zoom for the chosen radius (13,
-  12 or 11.5), draws a user marker, a GPS accuracy circle from the reported accuracy, straight
-  guide lines to each displayed pinned place, then place pins. The UI labels these as direction
-  guides, not walking/driving routes. The map can stay visible with zero places so the location
-  button can show the user marker; the empty illustration is only for list mode. Rotation saves
-  the browsed city, fix/accuracy, radius, filters, tab, mode and selected card. The map note
+- **Map guides and state:** the map glides to the origin at a zoom for the chosen radius (13, 12,
+  11.5, 11, 10.5 or 10), draws a user marker, a GPS accuracy circle from the reported accuracy,
+  straight guide lines to each displayed pinned place, then place pins. The UI labels these as
+  direction guides, not walking/driving routes. The map can stay visible with zero places so the
+  location button can show the user marker; the empty illustration is only for list mode. Rotation
+  saves the browsed city, fix/accuracy, radius, filters, tab, mode and selected card. The map note
   text comes from resources and overlay colours have light/night values.
 - **Directory, Emergency and Home:** directory tabs use the detected city and explain when none
   is detected yet. Emergency uses the device fix when available, otherwise the detected city
@@ -262,8 +275,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   and `SyncPolicyTest` cover the new coordinate query, detection, radius/filter rules and keys.
 - **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
   **83 local JUnit tests in 13 suites** with 0 failures. Stage 5 adds/updates 6 net tests
-  (77 before). Phone permission, GPS/accuracy circles, map overlay drawing, rotation,
-  accessibility and light/dark rendering still need a physical-device check.
+  (77 before), including the 5–30 km radius choices and 30 km Overpass clamp. Phone permission,
+  preview/fresh location timing, map animations, button bounce, GPS/accuracy circles, overlay
+  drawing, rotation, accessibility and light/dark rendering still need a physical-device check.
 
 ## Project structure
 ```

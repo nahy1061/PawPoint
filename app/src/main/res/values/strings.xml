@@ -167,6 +167,9 @@
     <string name="places_found_within">Showing %1$d places within %2$d km of %3$s</string>
     <string name="places_empty_radius">No places found within %1$d km. Try a larger radius or another city.</string>
     <string name="places_empty_no_origin">No location yet. Tap the location button to find places near you.</string>
+    <string name="explore_search_hint">Filter places in this area</string>
+    <string name="places_empty_search">No places in this area match %1$s within %2$d km of %3$s. Try a larger radius or browse a city.</string>
+    <string name="places_empty_search_city">No places here match %1$s. Choose %2$s in Browse city to look there.</string>
     <string name="explore_location_needed">Turn on location to find places near you.</string>
     <string name="location_denied_needed">Location is off. Turn it on to find places near you.</string>
     <string name="location_unavailable_needed">Could not get your location. Try again.</string>

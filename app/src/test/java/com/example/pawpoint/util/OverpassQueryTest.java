@@ -22,13 +22,15 @@ public class OverpassQueryTest {
     }
 
     @Test
-    public void radiusIsClampedBetweenFiveAndFifteenKilometres() {
+    public void radiusIsClampedBetweenFiveAndThirtyKilometres() {
         assertTrue(OverpassQuery.buildAround(31.5204, 74.3587, 1)
                 .contains("(around:5000,31.5204,74.3587)"));
         assertTrue(OverpassQuery.buildAround(31.5204, 74.3587, 99)
-                .contains("(around:15000,31.5204,74.3587)"));
+                .contains("(around:30000,31.5204,74.3587)"));
         assertTrue(OverpassQuery.buildAround(31.5204, 74.3587, 15)
                 .contains("(around:15000,31.5204,74.3587)"));
+        assertTrue(OverpassQuery.buildAround(31.5204, 74.3587, 30)
+                .contains("(around:30000,31.5204,74.3587)"));
     }
 
     @Test

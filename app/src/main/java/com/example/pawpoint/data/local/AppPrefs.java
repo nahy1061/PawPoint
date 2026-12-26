@@ -67,7 +67,7 @@ public class AppPrefs {
 
     // ------------------------------------------------------- Explore search
 
-    /** Saved Explore radius: 5, 10 or 15 km (default 10 km). */
+    /** Saved Explore radius: 5, 10, 15, 20, 25 or 30 km (default 10 km). */
     public int getRadiusKm() {
         return PlaceArea.normalizeRadiusKm(
                 prefs.getInt(KEY_RADIUS_KM, PlaceArea.DEFAULT_RADIUS_KM));

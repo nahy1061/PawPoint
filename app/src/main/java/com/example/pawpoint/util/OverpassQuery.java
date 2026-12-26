@@ -17,7 +17,7 @@ public final class OverpassQuery {
     private OverpassQuery() {
     }
 
-    /** Builds an around query with the radius kept between 5 and 15 km. */
+    /** Builds an around query with the radius kept between 5 and 30 km. */
     public static String buildAround(double lat, double lng, int radiusKm) {
         int safeRadius = PlaceArea.clampRadiusKm(radiusKm);
         int radiusMeters = safeRadius * 1000;
