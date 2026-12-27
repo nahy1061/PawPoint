@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// PawPoint Firestore security rules (Stages 2 and 3).
+// PawPoint Firestore security rules (Stages 2, 3, 8).
 // Deny by default. Nothing here is test mode.
 // NOTE: the Firebase console (owner) bypasses these rules, so staff-only flags
 // such as vetVerified must only be set there, never from the app.
@@ -13,10 +13,6 @@ service cloud.firestore {
 
     function isSameUser(uid) {
       return isSignedIn() && request.auth.uid == uid;
-    }
-
-    function isTimestampOrNumber(value) {
-      return value is timestamp || value is number;
     }
 
     function noVetVerified(data) {
@@ -131,42 +127,55 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // prices/{priceId}: signed-in read; creator owns edits/deletes.
-    // (Client code arrives in Stage 7; shape kept small and owner-checked.)
+    // prices/{priceId}: Stage 8 price board. Signed-in users read all rows
+    // and create rows for themselves with the exact schema below. Only the
+    // owner can delete (or edit while keeping owner and createdAt fixed).
+    // No vetVerified or extra staff-only fields are accepted from clients.
     // ---------------------------------------------------------------
     match /prices/{priceId} {
+      function validPrice(data) {
+        return data.keys().hasAll(['ownerUid', 'item', 'brand', 'weightKg', 'price',
+              'shop', 'city', 'reportedAt', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['ownerUid', 'item', 'brand', 'weightKg', 'price',
+              'shop', 'city', 'reportedAt', 'createdAt', 'updatedAt'])
+          && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+          && data.item is string && data.item.size() > 0 && data.item.size() <= 80
+          && data.brand is string && data.brand.size() > 0 && data.brand.size() <= 80
+          && data.weightKg is number && data.weightKg > 0 && data.weightKg <= 1000
+          && data.price is number && data.price > 0 && data.price <= 10000000
+          && data.shop is string && data.shop.size() > 0 && data.shop.size() <= 100
+          && data.city is string && data.city.size() > 0 && data.city.size() <= 80
+          && data.reportedAt is number && data.reportedAt > 0
+          && data.createdAt is number && data.createdAt > 0
+          && data.reportedAt <= data.createdAt + 86400000
+          && data.updatedAt is number && data.updatedAt >= data.createdAt
+          && noVetVerified(data);
+      }
+
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.ownerUid == request.auth.uid
-        && noVetVerified(request.resource.data);
+        && request.resource.data.updatedAt == request.resource.data.createdAt
+        && validPrice(request.resource.data);
       allow update: if isSignedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
-        && noVetVerified(request.resource.data);
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validPrice(request.resource.data);
       allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
     // ---------------------------------------------------------------
-    // Community: posts, comments, likes, reports (used from Stage 7;
-    // rules are in place now so we never run in test mode).
-    // Post fields: authorUid, username, text, likeCount, commentCount,
-    // reportCount, hidden, createdAt.
+    // Community: posts, comments, likes, reports (Stage 8).
+    // Post fields: authorUid, username, text, category, petType, city,
+    // likeCount, reportCount, hidden, vetVerified, createdAt.
+    // commentCount was removed so no client can fake or drift a counter.
+    // Posts are not edited or deleted from the app: only the likeCount and
+    // reportCount/hidden transaction updates below are allowed.
     // ---------------------------------------------------------------
     match /posts/{postId} {
-      function postUnchangedExceptCounts(before, after) {
-        return before.authorUid == after.authorUid
-          && before.username == after.username
-          && before.text == after.text
-          && before.createdAt == after.createdAt;
-      }
-
-      function isAuthorEdit(before, after) {
-        return before.authorUid == request.auth.uid
-          && after.text is string && after.text.size() > 0 && after.text.size() <= 1000
-          && before.likeCount == after.likeCount
-          && before.commentCount == after.commentCount
-          && before.reportCount == after.reportCount
-          && before.hidden == after.hidden;
+      function postPath() {
+        return /databases/$(database)/documents/posts/$(postId);
       }
 
       function likeDocPath() {
@@ -177,110 +186,189 @@ service cloud.firestore {
         return /databases/$(database)/documents/posts/$(postId)/reports/$(request.auth.uid);
       }
 
-      function likeDelta(before, after) {
-        return before.likeCount + 1 == after.likeCount
-            && !exists(likeDocPath()) && existsAfter(likeDocPath())
-          || before.likeCount - 1 == after.likeCount
-            && exists(likeDocPath()) && !existsAfter(likeDocPath());
+      function validPost(data) {
+        return data.keys().hasAll(['authorUid', 'username', 'text', 'category',
+              'petType', 'city', 'likeCount', 'reportCount', 'hidden',
+              'vetVerified', 'createdAt'])
+          && data.keys().hasOnly(['authorUid', 'username', 'text', 'category',
+              'petType', 'city', 'likeCount', 'reportCount', 'hidden',
+              'vetVerified', 'createdAt'])
+          && data.authorUid is string && data.authorUid.size() > 0
+          && data.authorUid.size() <= 128
+          && data.username is string && data.username.size() > 0
+          && data.username.size() <= 40
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+          && data.category is string && data.category in
+              ['Advice', 'Questions', 'Experiences', 'Adoption stories']
+          && data.petType is string && data.petType in
+              ['General', 'Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
+          && data.city is string && data.city.size() > 0 && data.city.size() <= 80
+          && data.likeCount is int && data.likeCount >= 0 && data.likeCount <= 1000000
+          && data.reportCount is int && data.reportCount >= 0 && data.reportCount <= 3
+          && data.hidden is bool
+          && data.vetVerified is bool
+          && data.createdAt is number && data.createdAt > 0;
       }
 
-      function reportDelta(before, after) {
-        return before.reportCount + 1 == after.reportCount
-            && !exists(reportDocPath()) && existsAfter(reportDocPath())
-            && (after.reportCount < 3 || after.hidden == true);
+      // Everything except the like/report counters and hidden stays fixed.
+      function samePostContent(before, after) {
+        return before.authorUid == after.authorUid
+          && before.username == after.username
+          && before.text == after.text
+          && before.category == after.category
+          && before.petType == after.petType
+          && before.city == after.city
+          && before.createdAt == after.createdAt
+          && before.vetVerified == after.vetVerified;
       }
 
-      function commentDelta(before, after) {
-        return before.commentCount + 1 == after.commentCount
-          || before.commentCount - 1 == after.commentCount;
+      function likeIncrement(before, after) {
+        return before.hidden == false
+          && after.hidden == before.hidden
+          && after.reportCount == before.reportCount
+          && after.likeCount == before.likeCount + 1
+          && !exists(likeDocPath()) && existsAfter(likeDocPath());
       }
 
+      function likeDecrement(before, after) {
+        return before.hidden == false
+          && before.likeCount > 0
+          && after.hidden == before.hidden
+          && after.reportCount == before.reportCount
+          && after.likeCount == before.likeCount - 1
+          && exists(likeDocPath()) && !existsAfter(likeDocPath());
+      }
+
+      function reportIncrement(before, after) {
+        return before.authorUid != request.auth.uid
+          && before.hidden == false
+          && after.authorUid == before.authorUid
+          && after.likeCount == before.likeCount
+          && after.reportCount == before.reportCount + 1
+          && after.reportCount <= 3
+          && after.hidden == (after.reportCount >= 3)
+          && !exists(reportDocPath()) && existsAfter(reportDocPath());
+      }
+
+      // Hidden posts are readable only by their author (and the console owner).
       allow read: if isSignedIn()
-        && (resource.data.get('hidden', false) == false
+        && (resource.data.hidden == false
             || resource.data.authorUid == request.auth.uid);
 
       allow create: if isSignedIn()
         && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.username is string
-        && request.resource.data.username.size() > 0
-        && request.resource.data.username.size() <= 40
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 1000
         && request.resource.data.likeCount == 0
-        && request.resource.data.commentCount == 0
         && request.resource.data.reportCount == 0
         && request.resource.data.hidden == false
-        && noVetVerified(request.resource.data);
+        && request.resource.data.vetVerified == false
+        && validPost(request.resource.data);
 
-      allow update: if isSignedIn() && (
-        // Author edits their own text; counters and hidden cannot be changed directly.
-        isAuthorEdit(resource.data, request.resource.data)
-        // Or a counter changes by exactly 1 in the same transaction/batch as
-        // the matching like/report/comment document.
-        || (postUnchangedExceptCounts(resource.data, request.resource.data)
-            && resource.data.hidden == request.resource.data.hidden
-            && likeDelta(resource.data, request.resource.data))
-        || (postUnchangedExceptCounts(resource.data, request.resource.data)
-            && (request.resource.data.hidden == resource.data.hidden
-                || request.resource.data.hidden == true)
-            && reportDelta(resource.data, request.resource.data))
-        || (postUnchangedExceptCounts(resource.data, request.resource.data)
-            && resource.data.hidden == request.resource.data.hidden
-            && commentDelta(resource.data, request.resource.data))
-      );
+      allow update: if isSignedIn()
+        && validPost(request.resource.data)
+        && samePostContent(resource.data, request.resource.data)
+        && (likeIncrement(resource.data, request.resource.data)
+            || likeDecrement(resource.data, request.resource.data)
+            || reportIncrement(resource.data, request.resource.data));
 
-      allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+      // No client delete: posts stay for review, and the console owner can remove them.
+      allow delete: if false;
 
       // One like per user: document id is the user's uid.
+      // The parent likeCount must move by exactly 1 in the same transaction.
       match /likes/{uid} {
+        function parentPath() {
+          return /databases/$(database)/documents/posts/$(postId);
+        }
+
         allow read: if isSignedIn();
+
         allow create: if isSameUser(uid)
+          && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
-          && isTimestampOrNumber(request.resource.data.createdAt)
-          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.likeCount
-             == get(/databases/$(database)/documents/posts/$(postId)).data.likeCount + 1;
+          && request.resource.data.createdAt is number
+          && request.resource.data.createdAt > 0
+          && exists(parentPath())
+          && get(parentPath()).data.hidden == false
+          && getAfter(parentPath()).data.likeCount
+             == get(parentPath()).data.likeCount + 1;
+
         allow delete: if isSameUser(uid)
-          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.likeCount
-             == get(/databases/$(database)/documents/posts/$(postId)).data.likeCount - 1;
+          && exists(parentPath())
+          && getAfter(parentPath()).data.likeCount
+             == get(parentPath()).data.likeCount - 1;
+
+        allow update: if false;
       }
 
-      // One report per user. 3 reports hide the post until the owner reviews it.
+      // One report per user. The third report must hide the post in the same
+      // transaction; unlike and re-report are not possible.
       match /reports/{uid} {
-        allow read: if isSignedIn();
+        function parentPath() {
+          return /databases/$(database)/documents/posts/$(postId);
+        }
+
+        allow read: if isSameUser(uid);
+
         allow create: if isSameUser(uid)
+          && request.resource.data.keys().hasAll(['uid', 'reason', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'reason', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.reason is string
           && request.resource.data.reason.size() > 0
           && request.resource.data.reason.size() <= 500
-          && isTimestampOrNumber(request.resource.data.createdAt)
-          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.reportCount
-             == get(/databases/$(database)/documents/posts/$(postId)).data.reportCount + 1
-          && (getAfter(/databases/$(database)/documents/posts/$(postId)).data.reportCount < 3
-              || getAfter(/databases/$(database)/documents/posts/$(postId)).data.hidden == true);
-        // Updates and deletes are not allowed: users cannot edit or remove reports.
+          && request.resource.data.createdAt is number
+          && request.resource.data.createdAt > 0
+          && exists(parentPath())
+          && get(parentPath()).data.authorUid != request.auth.uid
+          && get(parentPath()).data.hidden == false
+          && getAfter(parentPath()).data.reportCount
+             == get(parentPath()).data.reportCount + 1
+          && getAfter(parentPath()).data.reportCount <= 3
+          && getAfter(parentPath()).data.hidden
+             == (getAfter(parentPath()).data.reportCount >= 3);
+
+        allow update: if false;
+        // No delete: reports stay for review.
+        allow delete: if false;
       }
 
+      // Comments: authors create and delete their own comments. No edits.
       match /comments/{commentId} {
-        allow read: if isSignedIn();
+        function parentPath() {
+          return /databases/$(database)/documents/posts/$(postId);
+        }
+
+        function parentVisible() {
+          return exists(parentPath()) && get(parentPath()).data.hidden == false;
+        }
+
+        function parentMine() {
+          return exists(parentPath())
+            && get(parentPath()).data.authorUid == request.auth.uid;
+        }
+
+        allow read: if isSignedIn() && (parentVisible() || parentMine());
+
         allow create: if isSignedIn()
+          && request.resource.data.keys().hasAll(['authorUid', 'username', 'text',
+                'createdAt'])
+          && request.resource.data.keys().hasOnly(['authorUid', 'username', 'text',
+                'createdAt'])
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.username is string
           && request.resource.data.username.size() > 0
+          && request.resource.data.username.size() <= 40
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 1000
-          && isTimestampOrNumber(request.resource.data.createdAt)
-          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.commentCount
-             == get(/databases/$(database)/documents/posts/$(postId)).data.commentCount + 1;
-        allow update: if isSameUser(resource.data.authorUid)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 1000;
-        allow delete: if isSameUser(resource.data.authorUid)
-          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.commentCount
-             == get(/databases/$(database)/documents/posts/$(postId)).data.commentCount - 1;
+          && request.resource.data.createdAt is number
+          && request.resource.data.createdAt > 0
+          && parentVisible();
+
+        allow update: if false;
+
+        allow delete: if isSameUser(resource.data.authorUid);
       }
     }
 

@@ -71,8 +71,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Stage 3-5 Explore screen.
- * - Tabs: Places (live) / Prices (placeholder until the price board stage).
+ * Stage 3-8 Explore screen.
+ * - Tabs: Places (live) / Prices (Stage 8 price board scoped to the active city).
  * - Filter chips, 24-hour filter, search, sort by distance/name/rating.
  * - Overpass API via Retrofit fills the SQLite cache; cached rows show offline.
  * - Stage 4: list/map switch, OpenStreetMap tiles (osmdroid), coloured pins,
@@ -96,6 +96,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private static final String STATE_DEVICE_LNG = "state_device_lng";
     private static final String STATE_DEVICE_ACCURACY = "state_device_accuracy";
     private static final String STATE_SELECTED_PLACE = "state_selected_place";
+    private static final String ARG_OPEN_PRICES = "arg_open_prices";
 
     private static final long OSM_CACHE_MS = 24L * 60 * 60 * 1000;
     private static final long MAP_ANIM_MS = 650L;
@@ -134,7 +135,10 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
     private TextView chipShelter;
     private TextView chip24h;
     private View placesContent;
-    private View pricesPlaceholder;
+    private View pricesContainer;
+    private View radiusGroup;
+    private PriceBoardFragment priceBoard;
+    private boolean ignoreSearchChanges;
     private View progressLoading;
     private View statusBanner;
     private View emptyState;
@@ -232,6 +236,16 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             });
 
     @Nullable
+    public static ExploreFragment newInstance(boolean openPrices) {
+        ExploreFragment fragment = new ExploreFragment();
+        if (openPrices) {
+            Bundle args = new Bundle();
+            args.putBoolean(ARG_OPEN_PRICES, true);
+            fragment.setArguments(args);
+        }
+        return fragment;
+    }
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
@@ -260,7 +274,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         chipShelter = view.findViewById(R.id.chip_shelter);
         chip24h = view.findViewById(R.id.chip_24h);
         placesContent = view.findViewById(R.id.places_content);
-        pricesPlaceholder = view.findViewById(R.id.prices_placeholder);
+        pricesContainer = view.findViewById(R.id.price_board_container);
+        radiusGroup = view.findViewById(R.id.explore_radius_group);
         progressLoading = view.findViewById(R.id.progress_loading);
         statusBanner = view.findViewById(R.id.status_banner);
         emptyState = view.findViewById(R.id.empty_state);
@@ -309,6 +324,8 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             if (!isKnownSort(sortBy)) {
                 sortBy = DBHelper.SORT_DISTANCE;
             }
+            pricesTab = getArguments() != null
+                    && getArguments().getBoolean(ARG_OPEN_PRICES, false);
         }
         radiusKm = prefs.getRadiusKm();
 
@@ -317,6 +334,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         recycler.setAdapter(adapter);
 
+        attachPriceBoard();
         setupMap();
         setupSpinners();
         resolveOrigin();
@@ -584,6 +602,9 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
             searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
                 @Override
                 public boolean onQueryTextSubmit(String text) {
+                    if (ignoreSearchChanges) {
+                        return true;
+                    }
                     searchHandler.removeCallbacks(searchLoadRunnable);
                     query = text == null ? "" : text;
                     load();
@@ -593,6 +614,9 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
 
                 @Override
                 public boolean onQueryTextChange(String text) {
+                    if (ignoreSearchChanges) {
+                        return true;
+                    }
                     query = text == null ? "" : text;
                     searchHandler.removeCallbacks(searchLoadRunnable);
                     searchHandler.postDelayed(searchLoadRunnable, SEARCH_DEBOUNCE_MS);
@@ -764,10 +788,22 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         load();
     }
 
+    private void attachPriceBoard() {
+        priceBoard = (PriceBoardFragment) getChildFragmentManager()
+                .findFragmentById(R.id.price_board_container);
+        if (priceBoard == null) {
+            priceBoard = new PriceBoardFragment();
+            getChildFragmentManager().beginTransaction()
+                    .replace(R.id.price_board_container, priceBoard)
+                    .commit();
+        }
+    }
+
     private void showPricesTab(boolean showPrices) {
         pricesTab = showPrices;
         updateTabStyles();
         updateTabContent();
+        updateOriginUi();
     }
 
     private void updateTabStyles() {
@@ -777,9 +813,31 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
 
     private void updateTabContent() {
         placesContent.setVisibility(pricesTab ? View.GONE : View.VISIBLE);
-        pricesPlaceholder.setVisibility(pricesTab ? View.VISIBLE : View.GONE);
-        // The map/list switch only makes sense while the Places tab is showing.
+        pricesContainer.setVisibility(pricesTab ? View.VISIBLE : View.GONE);
+        // Map/list switch, radius and Places toolbar actions only apply to Places.
         btnViewToggle.setVisibility(pricesTab ? View.GONE : View.VISIBLE);
+        if (radiusGroup != null) {
+            radiusGroup.setVisibility(pricesTab ? View.GONE : View.VISIBLE);
+        }
+        updateToolbarForTab();
+        if (priceBoard != null) {
+            priceBoard.setActive(pricesTab);
+        }
+    }
+
+    private void updateToolbarForTab() {
+        if (toolbar == null || toolbar.getMenu() == null) {
+            return;
+        }
+        android.view.Menu menu = toolbar.getMenu();
+        for (int i = 0; i < menu.size(); i++) {
+            menu.getItem(i).setVisible(!pricesTab);
+        }
+        if (pricesTab && searchItem != null && searchItem.isActionViewExpanded()) {
+            ignoreSearchChanges = true;
+            searchItem.collapseActionView();
+            ignoreSearchChanges = false;
+        }
     }
 
     private void updateChips() {
@@ -944,6 +1002,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         mapMode = true;
         updateTabStyles();
         updateTabContent();
+        updateOriginUi();
         updateViewMode();
     }
 
@@ -1054,6 +1113,7 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         mapHasCentered = false;
         updateTabStyles();
         updateTabContent();
+        updateOriginUi();
         updateViewMode();
         if (resumed && mapView != null) {
             mapView.invalidate();
@@ -1095,23 +1155,29 @@ public class ExploreFragment extends Fragment implements PlaceAdapter.Listener {
         if (tvCity == null) {
             return;
         }
+        String city = activeCityName();
+        if (pricesTab) {
+            if (city != null && !city.isEmpty()) {
+                tvCity.setText(getString(R.string.prices_in_city, city));
+            } else {
+                tvCity.setText(R.string.prices_choose_city_title);
+            }
+            if (priceBoard != null) {
+                priceBoard.setCity(city);
+            }
+            return;
+        }
         if (usingDeviceLocation) {
             tvCity.setText(getString(R.string.explore_near_you_radius, radiusKm));
-            return;
-        }
-        if (locating) {
+        } else if (locating) {
             tvCity.setText(R.string.location_finding);
-            return;
-        }
-        if (hasOrigin()) {
-            String city = activeCityName();
-            if (city != null && !city.isEmpty()) {
-                tvCity.setText(getString(R.string.explore_city_radius, city, radiusKm));
-            } else {
-                tvCity.setText(R.string.explore_no_origin);
-            }
+        } else if (hasOrigin() && city != null && !city.isEmpty()) {
+            tvCity.setText(getString(R.string.explore_city_radius, city, radiusKm));
         } else {
             tvCity.setText(R.string.explore_no_origin);
+        }
+        if (priceBoard != null) {
+            priceBoard.setCity(city);
         }
     }
 

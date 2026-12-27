@@ -405,23 +405,94 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   dashboard, dialogs, quiz, plan, rotation, keyboard, dark mode and live online/offline refresh
   still need a physical device.
 
+## Stage 8: Community and price board
+- **Price board (`fragment/PriceBoardFragment`, `fragment_price_board.xml`, `AddPriceActivity`,
+  `activity_add_price.xml`):** Explore's Prices tab now shows user-reported shop prices for the
+  active Explore city (browsed city, detected city, or the phone's nearest supported city).
+  Rows show price per kg first, sorted cheapest per kg, with item, brand, shop, city, weight,
+  amount paid and report date. A report older than 60 days gets an **Old price** badge. No price
+  appears without a valid date; future dates are blocked in the form and on read. All fields
+  (item, brand, weight in kg, price in PKR, shop, date) are required. The add form validates
+  positive numbers with up to 2 decimals, survives rotation, blocks offline saving, and reloads
+  the board after saving. Only the report owner sees the delete button, with a confirmation
+  dialog. While an Explore city is not known, the tab explains how to choose one.
+- **Explore wiring (`ExploreFragment`, `MainActivity`, `HomeFragment`):** the Prices tab is a
+  child fragment (`PriceBoardFragment`) inside `price_board_container`. It uses the same active
+  Explore city; switching to Prices hides the Places radius, map/list switch and Places toolbar
+  items (search is collapsed safely), while the city spinner stays available. Home's
+  **Cheapest food** card opens Explore directly on the Prices tab.
+- **Community feed (`fragment/CommunityFragment`, `fragment_community.xml`, `PostAdapter`):**
+  the bottom Community tab now loads text-only posts from Firestore (`hidden == false`), with
+  category tabs (All, Advice, Questions, Experiences, Adoption stories, Saved), pet-type and
+  city filters, and manual **Refresh** in the toolbar. Feed filters run on the loaded posts.
+  Each post card shows category, optional console-only **Vet verified** badge, username and city,
+  text, pet tag, relative time, like count, local save toggle and a three-dot menu (save,
+  report). No email addresses are shown. A report asks for a reason; your own posts cannot be
+  reported. The third report hides a post for everyone except its author.
+- **Local saved posts (`AppPrefs.getSavedPostIds/setPostSaved`):** saved post ids are stored on
+  the phone per signed-in uid, not in Firestore. The Saved tab shows only saved posts that are
+  still visible; hidden saved posts stay out of the feed.
+- **New post (`NewPostActivity`, `activity_new_post.xml`):** text-only composer (up to 1000
+  characters) with category, pet type, city and health disclaimer marked **Needs vet review**.
+  It explains posts are public and asks users not to share personal contact details or private
+  medical information. Selections and draft text survive rotation; publishing needs internet and
+  uses the signed-in profile name as the public username.
+- **Post detail (`PostDetailActivity`, `activity_post_detail.xml`, `CommentAdapter`):** shows
+  the full post, like count and a Like/Save/Report row, plus comments with 200-comment limit,
+  loading/empty/error states and Retry. The like button is disabled on hidden posts; the comment
+  composer is hidden on hidden posts. Comment authors can delete their own comments after a
+  confirmation. Offline reads use Firestore's cache and show an offline note; likes, reports,
+  comments, posts and price writes are blocked while offline with a clear message.
+- **Security rules (`firestore.rules`):** Stage 8 rewrites `prices` and community rules:
+  - `prices/{id}` accepts only the exact price fields; `ownerUid` matches the signed-in user,
+    values are range-checked, `updatedAt == createdAt` on create, and only the owner can update
+    or delete. Reads need sign-in.
+  - `posts/{id}` accepts the exact post schema with no `commentCount`; only the author creates
+    it with zero counters, `hidden == false` and `vetVerified == false`. Content is immutable;
+    the only updates allowed are +1/-1 `likeCount` paired with the user's like document, or +1
+    `reportCount` (max 3) paired with the user's report document and `hidden = reportCount >= 3`.
+    Hidden posts are readable only by their author; posts cannot be deleted from the client.
+  - `posts/{id}/likes/{uid}` allows only the matching uid to create or delete; the transaction
+    must change the parent count by exactly one in the same commit. `reports/{uid}` is
+    one-per-user, needs a 1-500 character reason, forbids reporting your own or hidden posts,
+    and cannot be edited or deleted. `comments` allow signed-in reads only for visible posts or
+    the post author, author-owned create within limits, and author-only delete.
+  - The Firebase console still bypasses rules, so **Vet verified** is set only there. Publish
+    the updated `firestore.rules` in the Firebase console before testing Stage 8 on a phone.
+- **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
+  **147 local JUnit tests in 22 suites**, 0 failures. Stage 8 adds **17 tests in 2 new suites**:
+  `PriceBoardRulesTest` (8) covers strict positive-number parsing, price per kg, future-date
+  rejection, the 60-day old-badge boundary, missing/bad fields, cheapest-per-kg sorting with
+  tie-breaking and text limits. `CommunityRulesTest` (9) covers username cleaning/fallback,
+  fixed categories and pet types, draft validation, text limits, report reasons, hiding at
+  three reports, author-only comment deletion, report restrictions and feed
+  filtering/sorting/saved-post behavior.
+- **Still needs a phone and Firebase console check:** publishing the rules, live
+  create/read/update/delete against Firestore, third-report hiding on the feed and author view,
+  two-account like/report uniqueness, offline cache reads/writes, rotation, dark mode, keyboard
+  and small-screen layout. No emulator or live Firebase project was available during these
+  local changes.
+
 ## Project structure
 ```
 com.example.pawpoint
   PawPointApp, SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
   MainActivity (bottom tabs + drawer), ProfileActivity, PlacesActivity, FavouritesActivity,
   EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity, PetDetailActivity,
-  AllRemindersActivity, AdoptionQuizActivity, GuidePlanActivity
+  AllRemindersActivity, AdoptionQuizActivity, GuidePlanActivity, AddPriceActivity,
+  NewPostActivity, PostDetailActivity
   adapter/PlaceAdapter, PetAdapter, ReminderAdapter, ExpenseAdapter, AllReminderAdapter,
-          HomeReminderAdapter
+          HomeReminderAdapter, PriceReportAdapter, PostAdapter, CommentAdapter
   data/DBHelper, data/Place
   data/local/AppPrefs, PhotoStore
   data/remote/OverpassApi, OverpassClient, OverpassResponse, OverpassElement, OverpassCenter, OverpassMapper
-  data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository
+  data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository,
+            PriceBoardRepository, CommunityRepository
   dialog/PetEditDialogFragment, GuideCostDialogFragment
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment,
-           MyPetsFragment, RemindersFragment, SpendingFragment, GuideFragment
-  model/Pet, Reminder, Expense, ReminderWithPet
+           MyPetsFragment, RemindersFragment, SpendingFragment, GuideFragment,
+           PriceBoardFragment, CommunityFragment
+  model/Pet, Reminder, Expense, ReminderWithPet, PriceReport, Post, Comment
   notify/NotificationHelper, ReminderScheduler, ReminderWorker, ReminderActionReceiver, BootReceiver
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
        ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, PlaceArea, GeoUtils, NetworkUtils,
@@ -429,7 +500,8 @@ com.example.pawpoint
        OsmTileSource, PetFormat, PetDeletion, PetPickerDialog, ReminderDialog, ReminderRules,
        ReminderFormat, VaccineCardParser, OcrConfirmDialog, ExpenseDialog, BudgetDialog,
        ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete,
-       ReminderDeckMath, GuidePlanRules, AdoptionQuizRules, GuideContent
+       ReminderDeckMath, GuidePlanRules, AdoptionQuizRules, GuideContent, PriceBoardRules,
+       CommunityRules, CommunityFormat, CommunityReportDialog
 postman/PawPoint-Overpass.postman_collection.json
 ```
 
@@ -437,12 +509,16 @@ postman/PawPoint-Overpass.postman_collection.json
 There are no built-in fictional places in the directory. Explore shows real OpenStreetMap data
 (around the live phone fix or a browsed city, cached locally) and user-added places from Firestore
 for the active area. Many OSM places in Pakistan have no phone or WhatsApp number, so the app hides
-those actions and does not invent numbers. Home now shows the owner's active reminders nearest
-first; the tip remains clearly labelled "Sample" and "Needs vet review". Pet photos and Stage 6
-data stay on
-the phone; Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored;
-never commit it.
+those actions and does not invent numbers. Price reports and community posts come only from
+signed-in users via Firestore; no prices, posts, comments or vets are invented by the app, and
+health-related community copy is marked "Needs vet review". Saved community posts stay on the
+phone in SharedPreferences. Home shows the owner's active reminders nearest first; the tip remains
+clearly labelled "Sample" and "Needs vet review". Pet photos and Stage 6 data stay on the phone.
+Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored; never
+commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list. Stages 0-7 are done (last: Guide, checklist, calculator,
-readiness quiz and rule-based plan). Next: Stage 8, Community and price board, with rules.
+`docs/STAGES.md` holds the stage list. Stages 0-8 are done (last: Community, price board and
+tightened Firestore rules). Next: Stage 9, animations, dark-mode polish, tests, README and
+release APK. Publish the updated `firestore.rules` in the Firebase console before testing Stage 8
+on a phone.

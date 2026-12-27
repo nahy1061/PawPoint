@@ -51,6 +51,9 @@
         <activity android:name=".AllRemindersActivity" android:exported="false" />
         <activity android:name=".AdoptionQuizActivity" android:exported="false" />
         <activity android:name=".GuidePlanActivity" android:exported="false" />
+        <activity android:name=".AddPriceActivity" android:exported="false" />
+        <activity android:name=".NewPostActivity" android:exported="false" />
+        <activity android:name=".PostDetailActivity" android:exported="false" />
 
         <!-- Notification Done / Snooze buttons -->
         <receiver

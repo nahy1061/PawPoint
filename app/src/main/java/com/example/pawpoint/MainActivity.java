@@ -15,11 +15,11 @@ import androidx.fragment.app.Fragment;
 
 import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
+import com.example.pawpoint.fragment.CommunityFragment;
 import com.example.pawpoint.fragment.ExploreFragment;
 import com.example.pawpoint.fragment.GuideFragment;
 import com.example.pawpoint.fragment.HomeFragment;
 import com.example.pawpoint.fragment.MyPetsFragment;
-import com.example.pawpoint.fragment.PlaceholderFragment;
 import com.example.pawpoint.notify.ReminderScheduler;
 import com.example.pawpoint.util.LocationHelper;
 import com.example.pawpoint.util.SessionManager;
@@ -41,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
     private SessionManager session;
     private AppPrefs prefs;
     private int currentTab = R.id.nav_home;
+    private boolean openExplorePrices;
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -168,15 +169,23 @@ public class MainActivity extends AppCompatActivity {
         bottomNav.setSelectedItemId(id);
     }
 
+    /** Home's Cheapest food shortcut opens Explore on the Prices tab. */
+    public void openExplorePrices() {
+        if (currentTab != R.id.nav_explore) {
+            openExplorePrices = true;
+        }
+        bottomNav.setSelectedItemId(R.id.nav_explore);
+    }
+
     private void showTab(int id) {
         Fragment fragment;
         if (id == R.id.nav_explore) {
-            fragment = new ExploreFragment();
+            fragment = ExploreFragment.newInstance(openExplorePrices);
+            openExplorePrices = false;
         } else if (id == R.id.nav_guide) {
             fragment = new GuideFragment();
         } else if (id == R.id.nav_community) {
-            fragment = PlaceholderFragment.newInstance(
-                    getString(R.string.shell_community_title), getString(R.string.shell_community_message));
+            fragment = new CommunityFragment();
         } else if (id == R.id.nav_pets) {
             fragment = new MyPetsFragment();
         } else {

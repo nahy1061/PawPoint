@@ -154,7 +154,7 @@ public class HomeFragment extends Fragment {
         view.findViewById(R.id.card_scan).setOnClickListener(v ->
                 openForPet(main, PetDetailActivity.ACTION_SCAN_CARD));
         view.findViewById(R.id.card_food).setOnClickListener(v ->
-                main.selectTab(R.id.nav_explore));
+                main.openExplorePrices());
         view.findViewById(R.id.card_adopt).setOnClickListener(v ->
                 main.selectTab(R.id.nav_guide));
     }

@@ -9,6 +9,10 @@ import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.GuidePlanRules;
 import com.example.pawpoint.util.PlaceArea;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * SharedPreferences (Stage 2): small user choices that are not rows in SQLite.
  * Stage 5: the city is detected from the phone location and kept read-only; the
@@ -28,6 +32,7 @@ public class AppPrefs {
     private static final String KEY_LOCATION_PROMPT_DONE = "location_prompt_done";
     private static final String KEY_GUIDE_PET_TYPE = "guide_pet_type";
     private static final String KEY_GUIDE_COST_PREFIX = "guide_cost_";
+    private static final String KEY_SAVED_POSTS_PREFIX = "saved_posts_";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -259,5 +264,36 @@ public class AppPrefs {
         String type = GuidePlanRules.normalizeType(petType);
         String safeKey = costKey == null ? GuidePlanRules.COST_OTHER : costKey.trim();
         return KEY_GUIDE_COST_PREFIX + type + "_" + safeKey;
+    }
+
+    // ---------------------------------------------------- Community (Stage 8)
+
+    /** A copy of the visible post ids saved locally for one account. */
+    public Set<String> getSavedPostIds(String uid) {
+        Set<String> stored = prefs.getStringSet(savedPostsKey(uid), Collections.emptySet());
+        return stored == null ? new HashSet<>() : new HashSet<>(stored);
+    }
+
+    public boolean isPostSaved(String uid, String postId) {
+        return postId != null && !postId.isEmpty()
+                && getSavedPostIds(uid).contains(postId);
+    }
+
+    public void setPostSaved(String uid, String postId, boolean saved) {
+        if (postId == null || postId.trim().isEmpty()) {
+            return;
+        }
+        Set<String> ids = getSavedPostIds(uid);
+        if (saved) {
+            ids.add(postId);
+        } else {
+            ids.remove(postId);
+        }
+        prefs.edit().putStringSet(savedPostsKey(uid), ids).apply();
+    }
+
+    private static String savedPostsKey(String uid) {
+        String safeUid = uid == null || uid.isEmpty() ? "local" : uid.replaceAll("[^A-Za-z0-9_-]", "_");
+        return KEY_SAVED_POSTS_PREFIX + safeUid;
     }
 }
