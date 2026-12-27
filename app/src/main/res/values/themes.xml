@@ -177,7 +177,7 @@
         <item name="android:paddingEnd">14dp</item>
     </style>
 
-    <!-- Round pet avatar for photos and bundled dog/cat images -->
+    <!-- Round pet avatar for photos and bundled pet-type images -->
     <style name="PawPoint.AvatarShape" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>

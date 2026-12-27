@@ -10,8 +10,8 @@ import com.example.pawpoint.data.local.PhotoStore;
 import com.example.pawpoint.model.Pet;
 
 /**
- * Shows a pet's own copied photo, else the bundled dog/cat avatar,
- * else the pet's initial (docs/DESIGN.md).
+ * Shows a pet's own copied photo, else the bundled avatar for its type
+ * (dog, cat, bird, rabbit or other).
  */
 public final class PetAvatar {
 
@@ -32,20 +32,20 @@ public final class PetAvatar {
             return;
         }
         image.setImageDrawable(null);
+        int fallback;
         if (Pet.TYPE_DOG.equalsIgnoreCase(type)) {
-            image.setImageResource(R.drawable.avatar_dog);
-            image.setVisibility(View.VISIBLE);
-            initial.setVisibility(View.GONE);
+            fallback = R.drawable.avatar_dog;
         } else if (Pet.TYPE_CAT.equalsIgnoreCase(type)) {
-            image.setImageResource(R.drawable.avatar_cat);
-            image.setVisibility(View.VISIBLE);
-            initial.setVisibility(View.GONE);
+            fallback = R.drawable.avatar_cat;
+        } else if (Pet.TYPE_BIRD.equalsIgnoreCase(type)) {
+            fallback = R.drawable.avatar_bird;
+        } else if (Pet.TYPE_RABBIT.equalsIgnoreCase(type)) {
+            fallback = R.drawable.avatar_rabbit;
         } else {
-            image.setVisibility(View.GONE);
-            String letter = initialText == null || initialText.trim().isEmpty()
-                    ? "?" : initialText.trim().substring(0, 1).toUpperCase();
-            initial.setText(letter);
-            initial.setVisibility(View.VISIBLE);
+            fallback = R.drawable.avatar_other;
         }
+        image.setImageResource(fallback);
+        image.setVisibility(View.VISIBLE);
+        initial.setVisibility(View.GONE);
     }
 }

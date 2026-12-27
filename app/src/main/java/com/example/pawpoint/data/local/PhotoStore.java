@@ -3,6 +3,8 @@ package com.example.pawpoint.data.local;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.util.Log;
 
@@ -107,7 +109,8 @@ public final class PhotoStore {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSize);
             Bitmap bitmap = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
-            return scaleDown(bitmap, maxSize);
+            int orientation = readFileOrientation(file.getAbsolutePath());
+            return applyOrientation(scaleDown(bitmap, maxSize), orientation);
         } catch (RuntimeException e) {
             Log.w(TAG, "Could not load pet photo", e);
             return null;
@@ -140,10 +143,80 @@ public final class PhotoStore {
                 }
                 bitmap = BitmapFactory.decodeStream(in, null, opts);
             }
-            return scaleDown(bitmap, maxSize);
+            int orientation = readUriOrientation(context, uri);
+            return applyOrientation(scaleDown(bitmap, maxSize), orientation);
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Could not load image for OCR", e);
             return null;
+        }
+    }
+
+    /** Reads EXIF rotation from a local photo; missing EXIF means no rotation. */
+    private static int readFileOrientation(String path) {
+        try {
+            return new ExifInterface(path).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        } catch (IOException | RuntimeException e) {
+            return ExifInterface.ORIENTATION_NORMAL;
+        }
+    }
+
+    /** Reads EXIF rotation from a picked content URI; unsupported URIs mean no rotation. */
+    private static int readUriOrientation(Context context, Uri uri) {
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return ExifInterface.ORIENTATION_NORMAL;
+            }
+            return new ExifInterface(in).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        } catch (IOException | RuntimeException e) {
+            return ExifInterface.ORIENTATION_NORMAL;
+        }
+    }
+
+    /** Rotates/flips a bitmap so camera and gallery photos are upright before OCR or display. */
+    private static Bitmap applyOrientation(Bitmap source, int orientation) {
+        if (source == null) {
+            return null;
+        }
+        Matrix matrix = new Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                matrix.setScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                matrix.setRotate(180f);
+                break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                matrix.setScale(1f, -1f);
+                break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                matrix.setRotate(90f);
+                matrix.postScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                matrix.setRotate(90f);
+                break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                matrix.setRotate(270f);
+                matrix.postScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                matrix.setRotate(270f);
+                break;
+            default:
+                return source;
+        }
+        try {
+            Bitmap rotated = Bitmap.createBitmap(source, 0, 0,
+                    source.getWidth(), source.getHeight(), matrix, true);
+            if (rotated != source) {
+                source.recycle();
+            }
+            return rotated;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not rotate photo", e);
+            return source;
         }
     }
 

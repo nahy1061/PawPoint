@@ -42,9 +42,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Drawer:** secondary menu (Profile, Favourites, Settings, About, Logout), opened from the Home
   menu button or by swiping on Home. Locked on other tabs so it never fights the bottom bar.
 - **Home:** mint header, greeting with the logged-in user's first name, search pill (opens the place
-  directory for now), reminder card (now the real next reminder since Stage 6), emergency banner
-  (opens Emergency), 4 quick actions and a sample tip. Sample content is labelled "Sample"; the tip
-  is marked "Needs vet review".
+  directory for now), reminder card (swipeable nearest reminders; opens All reminders), emergency
+  banner (opens Emergency), 4 quick actions and a sample tip. Sample content is labelled "Sample";
+  the tip is marked "Needs vet review".
 - **Design system:** Fredoka (headings) + Nunito (body) fonts, mint/peach/navy palette in
   `values/colors.xml` (+ `values-night`), shared styles in `values/themes.xml`, new app icon and logo.
 - **Dark mode:** separate night palette (deep navy background, teal surfaces, `pp_on_primary` /
@@ -287,7 +287,7 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   Owners add, edit, open and delete local pet profiles (`pets` table in SQLite). A profile has a
   name, optional breed and birth date, type, and optional photo. Photos are copied into app-private
   storage with `data/local/PhotoStore`; there is no gallery permission prompt. Without a photo the
-  list/detail shows the bundled dog/cat avatar, or the pet's initial for other types.
+  list/detail shows a bundled avatar for each pet type (dog, cat, bird, rabbit or other).
 - **Pet details:** `PetDetailActivity` shows the pet header with Reminders and Spending tabs.
   Deleting a pet removes its reminders, expenses, pending work and owned photo, and cancels its
   notifications (`util/PetDeletion`). Local data is owner-scoped by the signed-in Firebase uid.
@@ -302,39 +302,53 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   `BootReceiver` restores pending future work after reboot, app update, clock or timezone changes.
 - **Vaccine-card OCR:** `fragment/RemindersFragment` takes a photo through the system camera (with
   a temporary `FileProvider` cache file) or picks a gallery image, then reads it **on the phone**
-  with bundled ML Kit text recognition. `util/VaccineCardParser` only suggests dates from text
-  patterns. `util/OcrConfirmDialog` always asks the user to confirm a found date or choose another
-  from a date picker labelled "Needs vet review"; `ReminderDialog` saves only when the user taps
-  Save. OCR never auto-saves a reminder, never gives medical advice, and shows an error state if
-  the image cannot be read. The reminder form notes that vaccine/deworming schedules need vet review.
+  with bundled ML Kit text recognition. Before OCR, `PhotoStore` applies EXIF orientation rotation
+  and decodes up to 2400 px; `VaccineCardParser` suggests dates from text patterns, accepts two-digit
+  years with month names and fixes common O/0 and I/l OCR lookalikes in numeric dates.
+  `util/OcrConfirmDialog` always asks the user to confirm a found date or choose another from a
+  date picker labelled "Needs vet review"; `ReminderDialog` saves only when the user taps Save.
+  OCR never auto-saves a reminder and never gives medical advice. If the image cannot be read, the
+  error dialog also offers manual date entry. The reminder form notes that vaccine/deworming
+  schedules need vet review.
 - **Spending and budget:** `fragment/SpendingFragment` shows one pet's expenses for a selected
   month in PKR, with previous/next month arrows (next stops at the current month). The summary
   card shows total spent and the per-pet monthly budget saved in `AppPrefs`; progress clamps at
   100% and over-budget text uses `pp_error`. Expenses can be added, edited and deleted; dates
   cannot be in the future. Money parsing, totals and budget progress are unit-tested pure Java.
-- **Home integration:** the Home reminder card now reads the owner's real next active reminder
-  (or an empty hint) and opens My Pets. Add reminder and Scan card quick actions open a
-  `PetPickerDialog` and route to that pet's detail screen, or go to My Pets when there are none.
-  The Stage 1 sample reminder content and strings were removed; the tip remains clearly labelled
-  Sample / Needs vet review.
+- **Swipe to delete:** expenses, reminders and pets can be swiped left; the row snaps back while the
+  existing confirmation dialog asks before deleting. Popup-menu delete still works too.
+- **Home and all reminders:** the Home reminder card reads every active reminder tied for the
+  nearest due date. Each is one swipeable page with an "x of y" counter, so two reminders for the
+  same closest day are both reachable on the card. The card (or a page) opens the new
+  `AllRemindersActivity`, which lists every pet's reminders nearest first, keeps completed ones at
+  the bottom, and opens that pet's details when tapped. Add reminder and Scan card quick actions
+  open a `PetPickerDialog` and route to that pet's detail screen, or go to My Pets when there are
+  none. The Stage 1 sample reminder content and strings were removed; the tip remains clearly
+  labelled Sample / Needs vet review.
+- **Polish:** the pet dialog has extra bottom padding and a taller gallery/photo button row so the
+  gallery button is not cut off; the bundled dog, cat, bird, rabbit and other avatars are used for
+  the five pet types.
 - **Local only for Stage 6:** pets, reminders, expenses, budgets and photos are not synced to
   Firestore/Storage in this stage. Existing Stage 2 `firestore.rules` already reserve owner-only
   paths for these collections if sync is added later.
 - **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
-  **105 local JUnit tests in 17 suites**, 0 failures. Stage 6 adds 22 tests in
-  `ReminderRulesTest` (6), `VaccineCardParserTest` (7), `ExpenseRulesTest` (6) and `PetAgeTest`
+  **107 local JUnit tests in 17 suites**, 0 failures. Stage 6 adds 24 tests in
+  `ReminderRulesTest` (6), `VaccineCardParserTest` (9), `ExpenseRulesTest` (6) and `PetAgeTest`
   (3). These cover date rules, repeat/done/snooze math, OCR date suggestions, PKR parsing and
-  budget math, month boundaries and birth-date age. Notification delivery, permission flow,
-  reboot restoration, camera/gallery, real OCR cards, photo cleanup, rotation, dark mode and
-  visual layout still need a physical-device check.
+  budget math, month boundaries and birth-date age. The follow-up adds two parser tests for
+  two-digit month-name years and OCR letter lookalikes. Notification delivery, permission flow,
+  reboot restoration, camera/gallery, real OCR cards, photo cleanup, rotation, dark mode, swipe
+  feel and visual layout still need a physical-device check.
 
 ## Project structure
 ```
 com.example.pawpoint
   PawPointApp, SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
   MainActivity (bottom tabs + drawer), ProfileActivity, PlacesActivity, FavouritesActivity,
-  EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity, PetDetailActivity
-  adapter/PlaceAdapter, PetAdapter, ReminderAdapter, ExpenseAdapter
+  EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity, PetDetailActivity,
+  AllRemindersActivity
+  adapter/PlaceAdapter, PetAdapter, ReminderAdapter, ExpenseAdapter, AllReminderAdapter,
+          HomeReminderAdapter
   data/DBHelper, data/Place
   data/local/AppPrefs, PhotoStore
   data/remote/OverpassApi, OverpassClient, OverpassResponse, OverpassElement, OverpassCenter, OverpassMapper
@@ -342,14 +356,14 @@ com.example.pawpoint
   dialog/PetEditDialogFragment
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment,
            MyPetsFragment, RemindersFragment, SpendingFragment
-  model/Pet, Reminder, Expense
+  model/Pet, Reminder, Expense, ReminderWithPet
   notify/NotificationHelper, ReminderScheduler, ReminderWorker, ReminderActionReceiver, BootReceiver
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
        ReportDialog, AuthErrorMapper, SyncPolicy, CityCoords, PlaceArea, GeoUtils, NetworkUtils,
        OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress,
        OsmTileSource, PetFormat, PetDeletion, PetPickerDialog, ReminderDialog, ReminderRules,
        ReminderFormat, VaccineCardParser, OcrConfirmDialog, ExpenseDialog, BudgetDialog,
-       ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar
+       ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete
 postman/PawPoint-Overpass.postman_collection.json
 ```
 

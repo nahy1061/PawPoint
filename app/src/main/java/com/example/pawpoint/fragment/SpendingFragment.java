@@ -33,6 +33,7 @@ import com.example.pawpoint.util.MonthUtils;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.ReminderFormat;
 import com.example.pawpoint.util.SessionManager;
+import com.example.pawpoint.util.SwipeToDelete;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Collections;
@@ -125,6 +126,12 @@ public class SpendingFragment extends Fragment implements ExpenseAdapter.Listene
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new ExpenseAdapter(this);
         recycler.setAdapter(adapter);
+        SwipeToDelete.attach(recycler, position -> {
+            Expense expense = adapter.getItem(position);
+            if (expense != null) {
+                onDelete(expense);
+            }
+        });
 
         view.findViewById(R.id.btn_prev_month).setOnClickListener(v -> {
             viewedMonth = MonthUtils.addMonths(viewedMonth, -1);

@@ -44,6 +44,10 @@ public class PetAdapter extends RecyclerView.Adapter<PetAdapter.PetViewHolder> {
         notifyDataSetChanged();
     }
 
+    public Pet getItem(int position) {
+        return position >= 0 && position < items.size() ? items.get(position) : null;
+    }
+
     @NonNull
     @Override
     public PetViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

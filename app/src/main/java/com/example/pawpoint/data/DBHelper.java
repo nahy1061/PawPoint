@@ -522,6 +522,44 @@ public class DBHelper extends SQLiteOpenHelper {
         }
     }
 
+    /** All incomplete reminders tied for the earliest due date, for Home's swipe card. */
+    public List<Reminder> getNearestReminders(String ownerUid) {
+        List<Reminder> result = new ArrayList<>();
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return result;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS
+                        + " WHERE owner_uid = ? AND done = 0 AND due_date = ("
+                        + "SELECT MIN(due_date) FROM " + T_REMINDERS
+                        + " WHERE owner_uid = ? AND done = 0) "
+                        + "ORDER BY due_date ASC, id ASC",
+                new String[]{ownerUid, ownerUid})) {
+            while (c.moveToNext()) {
+                result.add(readReminder(c));
+            }
+        }
+        return result;
+    }
+
+    /** Every reminder across all pets: active first by due date, completed last. */
+    public List<Reminder> getAllReminders(String ownerUid) {
+        List<Reminder> result = new ArrayList<>();
+        if (ownerUid == null || ownerUid.isEmpty()) {
+            return result;
+        }
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS
+                        + " WHERE owner_uid = ? "
+                        + "ORDER BY done ASC, due_date ASC, id ASC",
+                new String[]{ownerUid})) {
+            while (c.moveToNext()) {
+                result.add(readReminder(c));
+            }
+        }
+        return result;
+    }
+
     public Reminder getReminder(long id) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS + " WHERE id = ? LIMIT 1",

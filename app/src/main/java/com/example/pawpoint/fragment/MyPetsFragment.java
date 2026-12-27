@@ -26,6 +26,7 @@ import com.example.pawpoint.model.Pet;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.PetDeletion;
 import com.example.pawpoint.util.SessionManager;
+import com.example.pawpoint.util.SwipeToDelete;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -77,6 +78,12 @@ public class MyPetsFragment extends Fragment implements PetAdapter.Listener {
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new PetAdapter(this);
         recycler.setAdapter(adapter);
+        SwipeToDelete.attach(recycler, position -> {
+            Pet pet = adapter.getItem(position);
+            if (pet != null) {
+                onDelete(pet);
+            }
+        });
 
         view.findViewById(R.id.btn_add_pet).setOnClickListener(v ->
                 PetEditDialogFragment.newInstance(-1)

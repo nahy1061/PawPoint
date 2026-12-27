@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +42,7 @@ import com.example.pawpoint.util.ReminderDialog;
 import com.example.pawpoint.util.ReminderFormat;
 import com.example.pawpoint.util.ReminderRules;
 import com.example.pawpoint.util.SessionManager;
+import com.example.pawpoint.util.SwipeToDelete;
 import com.example.pawpoint.util.VaccineCardParser;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.mlkit.vision.common.InputImage;
@@ -61,6 +63,7 @@ import java.util.concurrent.Executors;
  */
 public class RemindersFragment extends Fragment implements ReminderAdapter.Listener {
 
+    private static final String TAG = "RemindersFragment";
     private static final String ARG_PET_ID = "pet_id";
     private static final String ARG_ACTION = "auto_action";
 
@@ -163,6 +166,12 @@ public class RemindersFragment extends Fragment implements ReminderAdapter.Liste
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new ReminderAdapter(this);
         recycler.setAdapter(adapter);
+        SwipeToDelete.attach(recycler, position -> {
+            Reminder reminder = adapter.getItem(position);
+            if (reminder != null) {
+                onDelete(reminder);
+            }
+        });
 
         btnAdd.setOnClickListener(v -> openAddReminder());
         cardScan.setOnClickListener(v -> showScanChooser());
@@ -449,7 +458,7 @@ public class RemindersFragment extends Fragment implements ReminderAdapter.Liste
         setOcrBusy(true);
         final android.content.Context app = requireContext().getApplicationContext();
         io.execute(() -> {
-            Bitmap bitmap = PhotoStore.loadFromUri(app, uri, 1600);
+            Bitmap bitmap = PhotoStore.loadFromUri(app, uri, 2400);
             if (tempFile != null) {
                 PhotoStore.deleteTempFile(tempFile);
             }
@@ -484,6 +493,7 @@ public class RemindersFragment extends Fragment implements ReminderAdapter.Liste
                     handleScanText(text);
                 })
                 .addOnFailureListener(e -> {
+                    Log.w(TAG, "ML Kit OCR failed", e);
                     recognizer.close();
                     recycle(bitmap);
                     setOcrBusy(false);
@@ -501,7 +511,10 @@ public class RemindersFragment extends Fragment implements ReminderAdapter.Liste
     }
 
     private void handleScanText(Text text) {
-        List<Long> dates = VaccineCardParser.findDates(text == null ? "" : text.getText());
+        String rawText = text == null ? "" : text.getText();
+        List<Long> dates = VaccineCardParser.findDates(rawText);
+        Log.d(TAG, "OCR read " + rawText.length() + " characters and found " + dates.size()
+                + " date(s)");
         if (!isAdded() || getContext() == null) {
             return;
         }
@@ -521,6 +534,11 @@ public class RemindersFragment extends Fragment implements ReminderAdapter.Liste
                 .setTitle(R.string.reminder_scan_error_title)
                 .setMessage(R.string.reminder_scan_error_message)
                 .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.reminder_scan_enter_manual, (d, w) -> {
+                    if (isAdded() && getContext() != null) {
+                        ReminderDialog.show(requireContext(), null, petId, 0, this::loadReminders);
+                    }
+                })
                 .show();
     }
 

@@ -44,6 +44,10 @@ public class ReminderAdapter extends RecyclerView.Adapter<ReminderAdapter.Remind
         notifyDataSetChanged();
     }
 
+    public Reminder getItem(int position) {
+        return position >= 0 && position < items.size() ? items.get(position) : null;
+    }
+
     @NonNull
     @Override
     public ReminderViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

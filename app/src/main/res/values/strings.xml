@@ -287,6 +287,7 @@
     <string name="home_next_reminder">NEXT REMINDER</string>
     <string name="home_no_reminders_title">No reminders yet</string>
     <string name="home_no_reminders_sub">Add a pet and set a vaccine or deworming reminder.</string>
+    <string name="home_reminder_page">%1$d of %2$d</string>
     <string name="home_open_my_pets">Open My Pets</string>
     <string name="home_emergency_title">Need a vet right now?</string>
     <string name="home_emergency_sub">Find 24-hour vets near you</string>
@@ -411,6 +412,11 @@
     <string name="reminder_scan_gallery">Choose image</string>
     <string name="reminder_scan_error_title">Could not read that image</string>
     <string name="reminder_scan_error_message">Check that the photo is sharp and try again. You can also add the date by hand.</string>
+    <string name="reminder_scan_enter_manual">Enter date manually</string>
+    <string name="title_all_reminders">All reminders</string>
+    <string name="all_reminders_empty_title">No reminders yet</string>
+    <string name="all_reminders_empty_message">Add a reminder to any pet and it will appear here, nearest first.</string>
+    <string name="all_reminders_error">Could not load reminders.</string>
     <string name="reminder_scan_no_text">No text found. You can choose the date yourself from the card.</string>
     <string name="reminder_scan_found_dates">Dates found on the card</string>
     <string name="reminder_scan_no_dates">No date found — choose it from the card</string>

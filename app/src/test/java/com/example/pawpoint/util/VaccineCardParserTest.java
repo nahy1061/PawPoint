@@ -43,6 +43,23 @@ public class VaccineCardParserTest {
     }
 
     @Test
+    public void twoDigitYearWorksWithMonthNames() {
+        List<Long> dates = VaccineCardParser.findDates(
+                "Booster 12 Mar 26\nNext Mar 5, 27");
+        assertEquals(2, dates.size());
+        assertEquals(ReminderRules.atNineAm(2026, Calendar.MARCH, 12), (long) dates.get(0));
+        assertEquals(ReminderRules.atNineAm(2027, Calendar.MARCH, 5), (long) dates.get(1));
+    }
+
+    @Test
+    public void ocrLetterLookalikesInNumericDatesAreFixed() {
+        List<Long> dates = VaccineCardParser.findDates(
+                "Deworming l2/O3/2O26 and 2O26-O3-l2");
+        assertEquals(1, dates.size());
+        assertEquals(ReminderRules.atNineAm(2026, Calendar.MARCH, 12), (long) dates.get(0));
+    }
+
+    @Test
     public void duplicatesAreRemovedAndDatesAreSorted() {
         List<Long> dates = VaccineCardParser.findDates(
                 "05/01/2027, 12 Mar 2026, 2026-03-12, 12/03/2026");

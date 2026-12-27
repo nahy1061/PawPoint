@@ -48,6 +48,7 @@
         <activity android:name=".EmergencyActivity" android:exported="false" />
         <activity android:name=".WebViewActivity" android:exported="false" />
         <activity android:name=".PetDetailActivity" android:exported="false" />
+        <activity android:name=".AllRemindersActivity" android:exported="false" />
 
         <!-- Notification Done / Snooze buttons -->
         <receiver

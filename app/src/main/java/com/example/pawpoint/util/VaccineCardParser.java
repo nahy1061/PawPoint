@@ -29,11 +29,11 @@ public final class VaccineCardParser {
                     + "(20\\d{2}|\\d{2})(?!\\d)");
     private static final Pattern DAY_MONTH_NAME_YEAR = Pattern.compile(
             "(?<![A-Za-z0-9])(0?[1-9]|[12]\\d|3[01])\\s*[\\-/. ]\\s*" + MONTH
-                    + "\\s*[,\\-/. ]+\\s*(20\\d{2})(?!\\d)",
+                    + "\\s*[,\\-/. ]+\\s*(20\\d{2}|\\d{2})(?!\\d)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern MONTH_NAME_DAY_YEAR = Pattern.compile(
             "(?<![A-Za-z0-9])" + MONTH + "\\s*[\\-/. ]+\\s*"
-                    + "(0?[1-9]|[12]\\d|3[01])\\s*[,\\-/. ]+\\s*(20\\d{2})(?!\\d)",
+                    + "(0?[1-9]|[12]\\d|3[01])\\s*[,\\-/. ]+\\s*(20\\d{2}|\\d{2})(?!\\d)",
             Pattern.CASE_INSENSITIVE);
 
     private VaccineCardParser() {
@@ -46,38 +46,43 @@ public final class VaccineCardParser {
             return found;
         }
         Set<Long> unique = new HashSet<>();
+        // OCR often reads the digits 0 and 1 as letters O/o and I/l.
+        // Fix only numeric date matches, keeping month-name matching on the original text.
+        String numericText = ocrText.replace('O', '0').replace('o', '0')
+                .replace('I', '1').replace('l', '1');
 
-        Matcher m = ISO.matcher(ocrText);
+        Matcher m = ISO.matcher(numericText);
         while (m.find()) {
-            addDate(unique, parse(Integer.parseInt(m.group(1)),
+            addDate(unique, parse(parseYear(m.group(1)),
                     Integer.parseInt(m.group(2)) - 1, Integer.parseInt(m.group(3))));
         }
 
-        m = DAY_MONTH_YEAR_NUMBERS.matcher(ocrText);
+        m = DAY_MONTH_YEAR_NUMBERS.matcher(numericText);
         while (m.find()) {
-            int year = Integer.parseInt(m.group(3));
-            if (year < 100) {
-                year += 2000;
-            }
-            addDate(unique, parse(year, Integer.parseInt(m.group(2)) - 1,
+            addDate(unique, parse(parseYear(m.group(3)), Integer.parseInt(m.group(2)) - 1,
                     Integer.parseInt(m.group(1))));
         }
 
         m = DAY_MONTH_NAME_YEAR.matcher(ocrText);
         while (m.find()) {
-            addDate(unique, parse(Integer.parseInt(m.group(3)), monthIndex(m.group(2)),
+            addDate(unique, parse(parseYear(m.group(3)), monthIndex(m.group(2)),
                     Integer.parseInt(m.group(1))));
         }
 
         m = MONTH_NAME_DAY_YEAR.matcher(ocrText);
         while (m.find()) {
-            addDate(unique, parse(Integer.parseInt(m.group(3)), monthIndex(m.group(1)),
+            addDate(unique, parse(parseYear(m.group(3)), monthIndex(m.group(1)),
                     Integer.parseInt(m.group(2))));
         }
 
         found.addAll(unique);
         Collections.sort(found);
         return found;
+    }
+
+    private static int parseYear(String value) {
+        int year = Integer.parseInt(value);
+        return year < 100 ? year + 2000 : year;
     }
 
     private static void addDate(Set<Long> unique, long value) {

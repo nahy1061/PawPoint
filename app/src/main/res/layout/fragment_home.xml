@@ -147,7 +147,7 @@
             app:drawableStartCompat="@drawable/ic_search"
             app:drawableTint="@color/pp_text_secondary" />
 
-        <!-- Next reminder: real local reminder from the owner's pets, or an empty hint -->
+        <!-- Next reminder: swipeable pages for all reminders tied at the nearest date -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_reminder"
             style="@style/PawPoint.ModuleCard"
@@ -155,20 +155,29 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
             android:layout_marginTop="16dp"
-            android:layout_marginEnd="20dp">
+            android:layout_marginEnd="20dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground">
 
-            <LinearLayout
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="18dp">
+                android:layout_height="wrap_content">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_home_reminders"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:visibility="gone" />
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/home_reminder_empty"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="18dp">
 
                     <TextView
                         style="@style/PawPoint.Chip.Text"
@@ -199,51 +208,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/home_no_reminders_sub" />
-
-                    <TextView
-                        android:id="@+id/tv_reminder_review"
-                        style="@style/PawPoint.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_chip_sun"
-                        android:paddingStart="10dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/reminder_scan_needs_review"
-                        android:textColor="@color/pp_sun_text"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
                 </LinearLayout>
-
-                <FrameLayout
-                    android:id="@+id/reminder_avatar_frame"
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:layout_marginStart="12dp"
-                    android:visibility="gone">
-
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:id="@+id/img_reminder_pet"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@null"
-                        android:scaleType="centerCrop"
-                        app:shapeAppearanceOverlay="@style/PawPoint.AvatarShape" />
-
-                    <TextView
-                        android:id="@+id/tv_reminder_initial"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/bg_avatar"
-                        android:gravity="center"
-                        android:textColor="@color/pp_on_primary"
-                        android:textSize="24sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-                </FrameLayout>
-            </LinearLayout>
+            </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Emergency banner -->
