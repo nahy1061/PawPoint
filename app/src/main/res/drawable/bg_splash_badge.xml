@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crisp warm-white badge behind the logo so BOTH dark navy ("Paw")
+     and bright teal ("Point") + the transparent dog/cat cutout stay super sharp. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#FFFDFA" />
+    <stroke
+        android:width="3dp"
+        android:color="#66DDF4EE" />
+</shape>

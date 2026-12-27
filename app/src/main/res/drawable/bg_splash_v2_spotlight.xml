@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tight feathered spotlight right behind the logo (does NOT bleed behind the tagline). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="118dp"
+        android:startColor="#FAFFFFFF"
+        android:centerColor="#D8E9FAFF"
+        android:endColor="#00030D2E" />
+</shape>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Option A harmony tint: very gentle navy-to-teal wash laid over splash_bg.png.
+     Keeps the blue silk waves intact while subtly hinting at PawPoint's teal accent. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="135"
+        android:startColor="#240B1E42"
+        android:centerColor="#14006E7A"
+        android:endColor="#29008F7A"
+        android:type="linear" />
+</shape>

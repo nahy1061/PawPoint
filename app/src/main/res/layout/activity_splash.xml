@@ -5,30 +5,195 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/pp_background"
+    android:background="@drawable/bg_splash_animated"
     tools:context=".SplashActivity">
 
-    <ImageView
-        android:id="@+id/img_logo"
-        android:layout_width="220dp"
-        android:layout_height="220dp"
-        android:contentDescription="@string/app_name"
-        android:src="@drawable/logo_wordmark"
+    <!-- Subtle background glowing map-node dots (calm drifting field) -->
+    <View
+        android:id="@+id/node_1"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:layout_marginStart="42dp"
+        android:layout_marginTop="110dp"
+        android:background="@drawable/bg_splash_dot_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/node_2"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:layout_marginTop="160dp"
+        android:layout_marginEnd="56dp"
+        android:background="@drawable/bg_splash_dot_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/node_3"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginStart="28dp"
+        android:layout_marginBottom="190dp"
+        android:background="@drawable/bg_splash_dot_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <View
+        android:id="@+id/node_4"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_marginEnd="36dp"
+        android:layout_marginBottom="150dp"
+        android:background="@drawable/bg_splash_dot_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <View
+        android:id="@+id/node_5"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:layout_marginStart="84dp"
+        android:layout_marginBottom="96dp"
+        android:background="@drawable/bg_splash_dot_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <View
+        android:id="@+id/node_6"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginTop="76dp"
+        android:layout_marginEnd="108dp"
+        android:background="@drawable/bg_splash_dot_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Soft teal aura glowing behind the logo badge -->
+    <View
+        android:id="@+id/img_glow"
+        android:layout_width="330dp"
+        android:layout_height="330dp"
+        android:background="@drawable/bg_splash_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/logo_badge"
+        app:layout_constraintEnd_toEndOf="@id/logo_badge"
+        app:layout_constraintStart_toStartOf="@id/logo_badge"
+        app:layout_constraintTop_toTopOf="@id/logo_badge" />
+
+    <!-- Concentric GPS / map-pin ripple rings that burst outward when the logo lands -->
+    <View
+        android:id="@+id/ring_1"
+        android:layout_width="236dp"
+        android:layout_height="236dp"
+        android:alpha="0"
+        android:background="@drawable/bg_splash_ripple_ring"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/logo_badge"
+        app:layout_constraintEnd_toEndOf="@id/logo_badge"
+        app:layout_constraintStart_toStartOf="@id/logo_badge"
+        app:layout_constraintTop_toTopOf="@id/logo_badge" />
+
+    <View
+        android:id="@+id/ring_2"
+        android:layout_width="236dp"
+        android:layout_height="236dp"
+        android:alpha="0"
+        android:background="@drawable/bg_splash_ripple_ring"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/logo_badge"
+        app:layout_constraintEnd_toEndOf="@id/logo_badge"
+        app:layout_constraintStart_toStartOf="@id/logo_badge"
+        app:layout_constraintTop_toTopOf="@id/logo_badge" />
+
+    <View
+        android:id="@+id/ring_3"
+        android:layout_width="236dp"
+        android:layout_height="236dp"
+        android:alpha="0"
+        android:background="@drawable/bg_splash_ripple_ring"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/logo_badge"
+        app:layout_constraintEnd_toEndOf="@id/logo_badge"
+        app:layout_constraintStart_toStartOf="@id/logo_badge"
+        app:layout_constraintTop_toTopOf="@id/logo_badge" />
+
+    <!-- Crisp white circular badge so BOTH dark navy ("Paw") and bright teal ("Point")
+         plus the transparent dog/cat cutout stay super sharp against the navy-teal gradient. -->
+    <FrameLayout
+        android:id="@+id/logo_badge"
+        android:layout_width="236dp"
+        android:layout_height="236dp"
+        android:background="@drawable/bg_splash_badge"
+        android:clipToOutline="true"
+        android:elevation="10dp"
         app:layout_constraintBottom_toTopOf="@id/tv_tagline"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed" />
+        app:layout_constraintVertical_chainStyle="packed">
 
+        <ImageView
+            android:id="@+id/img_logo"
+            android:layout_width="184dp"
+            android:layout_height="184dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/logo_wordmark" />
+
+        <!-- Glossy diagonal sheen that sweeps once across the badge after landing -->
+        <View
+            android:id="@+id/shimmer_band"
+            android:layout_width="86dp"
+            android:layout_height="320dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_splash_shimmer"
+            android:importantForAccessibility="no"
+            android:rotation="24" />
+    </FrameLayout>
+
+    <!-- Crisp mint-white tagline with high contrast on the deep navy-teal background -->
     <TextView
         android:id="@+id/tv_tagline"
         style="@style/PawPoint.Body"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="24dp"
+        android:letterSpacing="0.02"
         android:text="@string/tagline"
+        android:textColor="#E6F9F5"
+        android:textSize="16sp"
+        app:layout_constraintBottom_toTopOf="@id/progress_track"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/logo_badge" />
+
+    <!-- Sleek rounded loading pill that fills left-to-right -->
+    <FrameLayout
+        android:id="@+id/progress_track"
+        android:layout_width="148dp"
+        android:layout_height="5dp"
+        android:layout_marginTop="26dp"
+        android:background="@drawable/bg_splash_progress_track"
+        android:importantForAccessibility="noHideDescendants"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/img_logo" />
+        app:layout_constraintTop_toBottomOf="@id/tv_tagline">
+
+        <View
+            android:id="@+id/progress_fill"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_splash_progress_fill"
+            android:transformPivotX="0dp" />
+    </FrameLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
