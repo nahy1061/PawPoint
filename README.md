@@ -315,7 +315,7 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   card shows total spent and the per-pet monthly budget saved in `AppPrefs`; progress clamps at
   100% and over-budget text uses `pp_error`. Expenses can be added, edited and deleted; dates
   cannot be in the future. Money parsing, totals and budget progress are unit-tested pure Java.
-- **Swipe to delete:** expenses, reminders and pets can be swiped left; the row snaps back while the
+- **Swipe to delete:** expenses, reminders and pets can be swiped left; the row snaps back, then the
   existing confirmation dialog asks before deleting. Popup-menu delete still works too.
 - **Home and all reminders:** the Home reminder card reads every active reminder tied for the
   nearest due date. Each is one swipeable page with an "x of y" counter, so two reminders for the
