@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pages on Home's reminder card. Each page is one reminder tied for the
- * nearest due date, so the user can swipe left to see the others.
+ * Pages in Home's reminder deck. Each page is one active reminder, nearest
+ * first, so the user can swipe through all of them.
  */
 public class HomeReminderAdapter extends RecyclerView.Adapter<HomeReminderAdapter.ViewHolder> {
 
@@ -59,6 +59,12 @@ public class HomeReminderAdapter extends RecyclerView.Adapter<HomeReminderAdapte
         Reminder reminder = entry.getReminder();
         Pet pet = entry.getPet();
         Context context = holder.itemView.getContext();
+
+        // HomeFragment applies the deck peek after layout; reset recycled views first.
+        holder.itemView.setAlpha(1f);
+        holder.itemView.setScaleX(1f);
+        holder.itemView.setScaleY(1f);
+        holder.itemView.setTranslationY(0f);
 
         PetAvatar.bind(holder.avatar, holder.initial, pet);
         holder.title.setText(reminder.getTitle());

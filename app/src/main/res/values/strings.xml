@@ -284,10 +284,11 @@
     <string name="home_greeting">Hi, %1$s!</string>
     <string name="home_prompt">What do your pets need today?</string>
     <string name="home_search_hint">Search vets, food, shelters</string>
-    <string name="home_next_reminder">NEXT REMINDER</string>
+    <string name="home_upcoming_reminder">UPCOMING REMINDER</string>
     <string name="home_no_reminders_title">No reminders yet</string>
     <string name="home_no_reminders_sub">Add a pet and set a vaccine or deworming reminder.</string>
     <string name="home_reminder_page">%1$d of %2$d</string>
+    <string name="home_reminder_swipe_more">Swipe for more</string>
     <string name="home_open_my_pets">Open My Pets</string>
     <string name="home_emergency_title">Need a vet right now?</string>
     <string name="home_emergency_sub">Find 24-hour vets near you</string>

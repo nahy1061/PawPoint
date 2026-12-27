@@ -12,9 +12,12 @@
 - **Pet details** (`PetDetailActivity`) has Reminders and Spending tabs and a delete action.
   Deleting a pet removes its reminders, expenses, pending reminder work, notifications and its
   owned photo. The pet/reminder/expense rows are always filtered by the signed-in `uid`.
-- **Home** shows the active reminders tied for the earliest due date as one swipeable card page
-  each, with an "x of y" counter ("1 of 2") so tied nearest reminders can both be reached. If
-  there are none it shows a friendly empty hint. Pressing the card or any page opens the new
+- **Home** shows a calm stacked deck of every active reminder across all pets, nearest due date
+  first. The current page is full size; the next card peeks on the right, slightly smaller, lower
+  and fainter. Each page has an "x of y" counter. Below the deck, dots (up to 6, sliding in a
+  window) show the position and a "Swipe for more" hint hides on the last page. When the phone's
+  animator duration scale is off, the scale/fade/drop decoration is skipped. If there are no
+  active reminders it shows a friendly empty card. Pressing a page or the empty card opens the new
   `AllRemindersActivity`, which lists all of the owner's reminders from all pets nearest first
   (completed ones last); tapping a row opens that pet. Add reminder and Scan card quick actions
   first open a pet picker, then go to that pet's Reminders tab. If there are no pets, they send
@@ -61,11 +64,11 @@
 | Offline OCR with a human checkpoint | `RemindersFragment.recognizeFromUri/startOcr/handleScanText`, `PhotoStore.loadFromUri`, `VaccineCardParser.findDates`, `OcrConfirmDialog`, `ReminderDialog` | ML Kit reads text locally. `PhotoStore` rotates using EXIF orientation before OCR and decodes at up to 2400 px. The parser only finds date patterns (ISO, day/month/year, month names) and checks real calendar dates; it does not decide the vaccine schedule. `OcrConfirmDialog` shows suggested dates plus "Choose another date" and "Needs vet review". The reminder is not saved until the user continues and taps Save in `ReminderDialog`. |
 | OCR preprocessing and lookalike fixes | `PhotoStore.readFileOrientation/readUriOrientation/applyOrientation`, `VaccineCardParser.findDates/parseYear` | Camera photos often store pixels sideways with an EXIF rotation flag; applying it before ML Kit makes card text horizontal. OCR often reads 0 as O and 1 as I/l, so the parser normalizes those letters only for numeric date matching while keeping month-name matching on the original text. `parseYear` turns two-digit years into 2000s for both numeric and month-name forms. |
 | OCR lifecycle cleanup | `RemindersFragment.setOcrBusy`, callbacks, `recycle` | OCR runs in the background. Buttons are disabled while busy; the busy flag and bitmap are cleaned in both success and failure callbacks, even if the view went away. Failures log a diagnostic and open an error dialog with a manual date-entry fallback. The temp camera file is deleted after loading/cancel. |
-| Cross-pet reminder queries and Home pager | `DBHelper.getNearestReminders/getAllReminders`, `HomeFragment.refreshReminder`, `HomeReminderAdapter`, `PagerSnapHelper`, `AllRemindersActivity`, `AllReminderAdapter` | `getNearestReminders` returns every active reminder tied at `MIN(due_date)` so Home does not hide a second pet's equally soon reminder. A horizontal RecyclerView with one match-parent page per reminder and `PagerSnapHelper` shows one card at a time; swiping left reaches the others. `getAllReminders` orders active reminders by due date then completed ones, and `AllRemindersActivity` pairs each row with its pet on a worker thread. |
+| Cross-pet reminder queries and Home deck | `DBHelper.getActiveReminders/getAllReminders`, `HomeFragment.refreshReminder/updateReminderDeck/updateReminderFooter/scheduleDeckAfterLayout`, `HomeReminderAdapter`, `ReminderDeckMath`, `PagerSnapHelper`, `AllRemindersActivity`, `AllReminderAdapter` | `getActiveReminders` returns every incomplete reminder ordered by `due_date`, then id, so Home shows all active reminders nearest first. A horizontal RecyclerView with 12dp end padding and match-parent pages leaves the next card peeking; `PagerSnapHelper` snaps one page at a time. `ReminderDeckMath.peekFraction` turns a card's left offset into 0 (current) to 1 (next), driving 94% scale, 88% alpha and a 6dp drop. `ReminderDeckMath.dotWindowStart` shows at most 6 dots and slides the window around the current page. A one-shot pre-draw listener applies transforms after the pages are laid out; animator scale 0 skips the decorative effects. `getAllReminders` orders active reminders by due date then completed ones, and `AllRemindersActivity` pairs each row with its pet on a worker thread. |
 | Swipe-to-delete with confirmation | `util/SwipeToDelete`, `ExpenseAdapter.getItem`, `ReminderAdapter.getItem`, `PetAdapter.getItem`, the three fragments | `ItemTouchHelper.SimpleCallback(0, LEFT)` detects the swipe and draws a red card with the delete icon behind the row. The red card uses the row's bounds and `MaterialCardView.getRadius()` so both cards match. The native full-swipe is disabled (`getSwipeThreshold`/`getSwipeEscapeVelocity` return `Float.MAX_VALUE`), so ItemTouchHelper always snaps the row back; `clearView()` opens the confirmation after that snap-back. This avoids leftover red background or elevation if the user taps Cancel. A 25%-of-row drag arms the delete; data changes only after confirmation. |
 | Money, months and budgets | `ExpenseRules`, `MoneyFormat`, `MonthUtils`, `SpendingFragment`, `BudgetDialog`, `ExpenseDialog`, `AppPrefs.getMonthlyBudget/setMonthlyBudget` | Amounts are checked with `BigDecimal` before converting to `double`, avoiding invalid scientific/negative input. `MoneyFormat` always displays `PKR` with US-style grouping so the phone's currency setting cannot change it. Month starts/ends use the local calendar. Progress is clamped to 0-100; over-budget is a separate boolean so text can still show the exact overage. Budget keys include the owner uid and pet id. |
 | Background loading and lifecycle state | `MyPetsFragment`, `RemindersFragment`, `SpendingFragment`, `HomeFragment`, `AllRemindersActivity` | DB reads run on a single-thread executor and post results to the main `Handler`. A load token lets old callbacks be ignored after a newer load, `onDestroyView`, or activity destruction. `SpendingFragment` saves `viewedMonth` in `onSaveInstanceState`. `RemindersFragment` removes the one-time quick-action argument after using it so rotation does not open the dialog again. |
-| Pure-Java testable rules | `util/ReminderRules`, `VaccineCardParser`, `ExpenseRules`, `MoneyFormat`, `MonthUtils`, `PetAge`, matching tests in `app/src/test` | Keeping dates, parsing and budget math free of Android UI code lets local JUnit tests run quickly without a phone. |
+| Pure-Java testable rules | `util/ReminderRules`, `VaccineCardParser`, `ExpenseRules`, `MoneyFormat`, `MonthUtils`, `PetAge`, `ReminderDeckMath`, matching tests in `app/src/test` | Keeping dates, parsing, budget and deck math free of Android UI code lets local JUnit tests run quickly without a phone. |
 
 ## How the data flows
 1. **Add or edit a pet:** My Pets opens `PetEditDialogFragment`. Gallery/camera work copies a photo
@@ -93,12 +96,14 @@
    Add/edit uses `ExpenseDialog`; set/clear budget uses `BudgetDialog`. Budget changes only touch
    the key for that uid + pet id.
 6. **Home preview:** `HomeFragment.onResume` runs a background load of
-   `DBHelper.getNearestReminders(uid)` plus the owner's pets, pairs matching pets into
-   `ReminderWithPet` entries, and submits them to `HomeReminderAdapter`. Each page shows a title,
-   pet and due text, avatar and "x of y" when several reminders share the earliest date; swiping left
-   snaps to the next page. Pressing a page or the empty card opens `AllRemindersActivity`. Quick
-   actions call `PetPickerDialog.show` and then open `PetDetailActivity` with an
-   `ACTION_ADD_REMINDER` or `ACTION_SCAN_CARD` extra.
+   `DBHelper.getActiveReminders(uid)` plus the owner's pets, pairs matching pets into
+   `ReminderWithPet` entries in due-date order, and submits them to `HomeReminderAdapter`. Each
+   card shows a title, pet and due text, avatar and "x of y"; a one-shot pre-draw update applies
+   the peek transform after layout. As the user swipes, `updateReminderDeck` recalculates each
+   page's scale, alpha and drop from its offset, while `updateReminderFooter` slides the dots (at
+   most 6) and hides "Swipe for more" on the last page. Pressing a page or the empty card opens
+   `AllRemindersActivity`. Quick actions call `PetPickerDialog.show` and then open
+   `PetDetailActivity` with an `ACTION_ADD_REMINDER` or `ACTION_SCAN_CARD` extra.
 7. **All reminders and swipe delete:** `AllRemindersActivity` loads `DBHelper.getAllReminders(uid)`
    and the owner's pets on a worker thread, shows loading/empty/error states, and opens a pet when
    a row is tapped. In list fragments, `SwipeToDelete` uses `ItemTouchHelper` to catch a left swipe,
@@ -107,8 +112,8 @@
 
 ## Tests and what they cover
 - Run `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`.
-- Result: **`assembleDebug` succeeds; 107 local JUnit tests pass in 17 suites, 0 failures.**
-- Stage 5 ended at 83 tests in 13 suites. Stage 6 adds **24 tests in 4 new suites**:
+- Result: **`assembleDebug` succeeds; 112 local JUnit tests pass in 18 suites, 0 failures.**
+- Stage 5 ended at 83 tests in 13 suites. Stage 6 adds **29 tests in 5 new suites**:
   - `ReminderRulesTest` (6): repeat options/normalization, local day differences, one-time Done,
     repeating next date, 9:00 AM preservation and Snooze.
   - `VaccineCardParserTest` (9): day/month/year and ISO forms, month names both orders, two-digit
@@ -118,10 +123,13 @@
     over-budget/remaining, PKR formatting, month navigation and future-date rejection.
   - `PetAgeTest` (3): strict birth-date parse/format, age before/after birthday, future/invalid
     ages.
+  - `ReminderDeckMathTest` (5): peek fraction for current/next/halfway pages and clamping, zero
+    page width, showing all dots when the total fits, sliding a 6-dot window and no-dot input.
 - These are local JUnit tests only. Actual notification posting/timing, Android 13+ permission
   prompt, reboot/time-change restoration, camera/gallery flows, real vaccine-card OCR and EXIF
-  rotation, photo cleanup, swipe feel, horizontal Home paging, All reminders navigation,
-  accessibility, touch targets, dark mode and visual layout still need a physical-device check.
+  rotation, photo cleanup, swipe feel, Home deck peek sizing/dots/hint/snapping/rotation, All
+  reminders navigation, accessibility, touch targets, dark mode and visual layout still need a
+  physical-device check.
 
 ## Three small exercises (simple English)
 1. **Leap-day OCR test.** In `VaccineCardParserTest`, add a test that calls
@@ -129,11 +137,13 @@
    date (29 Feb 2024) and ignores 29 Feb 2026. Read `VaccineCardParser.parse` and explain why
    `Calendar.setLenient(false)` matters. Then explain in two sentences why the parser's result
    still must go through `OcrConfirmDialog`.
-2. **Snooze from a future date.** In `ReminderRulesTest`, add a test where `snoozeOneDay` gets a
-   due date tomorrow at 9:00 AM and `now` today at noon. Check that the result is the day after
-   tomorrow at 9:00 AM. Read `ReminderRules.snoozeOneDay` and explain why `Math.max(now, dueDate)`
-   is used instead of always using `now`.
-3. **Over-budget UI values.** In `ExpenseRulesTest`, add assertions that
-   `budgetPercent(1200, 1000)` is `100`, `remaining(1200, 1000)` is `0`, and
-   `isOverBudget(1200, 1000)` is `true`. Read `SpendingFragment.renderSummary` and explain why
-   the progress bar uses `budgetPercent` but the text uses `isOverBudget` and `MoneyFormat`.
+2. **Deck peek math.** In `ReminderDeckMathTest`, add assertions that
+   `peekFraction(95, 20, 300)` is `0.25f` and `peekFraction(170, 20, 300)` is `0.5f`. Read
+   `HomeFragment.updateReminderDeck` and explain why each card uses pivot `(0, 0)` and why the
+   next card at `peek = 1` gets scale 0.94, alpha 0.88 and a 6dp drop while the active page uses
+   `peek = 0`.
+3. **Eight reminders, six dots.** In `ReminderDeckMathTest`, add assertions that
+   `dotWindowStart(0, 8, 6)` is `0`, `dotWindowStart(4, 8, 6)` is `1`, and
+   `dotWindowStart(7, 8, 6)` is `2`. Read `HomeFragment.renderDots` and explain why the footer
+   shows at most 6 dots, how the active dot moves inside that window, and why the card still
+   needs the "x of y" counter.

@@ -42,9 +42,9 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Drawer:** secondary menu (Profile, Favourites, Settings, About, Logout), opened from the Home
   menu button or by swiping on Home. Locked on other tabs so it never fights the bottom bar.
 - **Home:** mint header, greeting with the logged-in user's first name, search pill (opens the place
-  directory for now), reminder card (swipeable nearest reminders; opens All reminders), emergency
-  banner (opens Emergency), 4 quick actions and a sample tip. Sample content is labelled "Sample";
-  the tip is marked "Needs vet review".
+  directory for now), stacked reminder deck (all active reminders nearest first, with page dots and
+  a swipe hint; opens All reminders), emergency banner (opens Emergency), 4 quick actions and a
+  sample tip. Sample content is labelled "Sample"; the tip is marked "Needs vet review".
 - **Design system:** Fredoka (headings) + Nunito (body) fonts, mint/peach/navy palette in
   `values/colors.xml` (+ `values-night`), shared styles in `values/themes.xml`, new app icon and logo.
 - **Dark mode:** separate night palette (deep navy background, teal surfaces, `pp_on_primary` /
@@ -317,14 +317,17 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   cannot be in the future. Money parsing, totals and budget progress are unit-tested pure Java.
 - **Swipe to delete:** expenses, reminders and pets can be swiped left; the row snaps back, then the
   existing confirmation dialog asks before deleting. Popup-menu delete still works too.
-- **Home and all reminders:** the Home reminder card reads every active reminder tied for the
-  nearest due date. Each is one swipeable page with an "x of y" counter, so two reminders for the
-  same closest day are both reachable on the card. The card (or a page) opens the new
-  `AllRemindersActivity`, which lists every pet's reminders nearest first, keeps completed ones at
-  the bottom, and opens that pet's details when tapped. Add reminder and Scan card quick actions
-  open a `PetPickerDialog` and route to that pet's detail screen, or go to My Pets when there are
-  none. The Stage 1 sample reminder content and strings were removed; the tip remains clearly
-  labelled Sample / Needs vet review.
+- **Home and all reminders:** the Home reminder card is a calm stacked deck of every active reminder
+  across all pets, nearest due date first. The current page is full size, while the next card peeks
+  on the right at 94% scale with a slight drop and fade. Each page has an "x of y" counter; a dot
+  row (up to 6 dots in a sliding window) and a "Swipe for more" hint sit below it, with the hint
+  hidden on the last page. Tapping a page or the empty card opens `AllRemindersActivity`, which
+  lists every pet's reminders nearest first, keeps completed ones at the bottom, and opens that
+  pet's details when tapped. When the phone's animator duration scale is off, the deck keeps the
+  peek layout but skips the scale, fade and drop decoration. Add reminder and Scan card quick
+  actions open a `PetPickerDialog` and route to that pet's detail screen, or go to My Pets when
+  there are none. The Stage 1 sample reminder content and strings were removed; the tip remains
+  clearly labelled Sample / Needs vet review.
 - **Polish:** the pet dialog has extra bottom padding and a taller gallery/photo button row so the
   gallery button is not cut off; the bundled dog, cat, bird, rabbit and other avatars are used for
   the five pet types.
@@ -332,13 +335,15 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   Firestore/Storage in this stage. Existing Stage 2 `firestore.rules` already reserve owner-only
   paths for these collections if sync is added later.
 - **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
-  **107 local JUnit tests in 17 suites**, 0 failures. Stage 6 adds 24 tests in
+  **112 local JUnit tests in 18 suites**, 0 failures. Stage 6 adds 24 tests in
   `ReminderRulesTest` (6), `VaccineCardParserTest` (9), `ExpenseRulesTest` (6) and `PetAgeTest`
   (3). These cover date rules, repeat/done/snooze math, OCR date suggestions, PKR parsing and
   budget math, month boundaries and birth-date age. The follow-up adds two parser tests for
-  two-digit month-name years and OCR letter lookalikes. Notification delivery, permission flow,
-  reboot restoration, camera/gallery, real OCR cards, photo cleanup, rotation, dark mode, swipe
-  feel and visual layout still need a physical-device check.
+  two-digit month-name years and OCR letter lookalikes, and the Home deck follow-up adds 5 tests
+  in `ReminderDeckMathTest` for peek interpolation/clamping and dot-window placement. Notification
+  delivery, permission flow, reboot restoration, camera/gallery, real OCR cards, photo cleanup,
+  rotation, dark mode, swipe feel and the Home deck layout, snapping and visual spacing still need
+  a physical-device check.
 
 ## Project structure
 ```
@@ -363,7 +368,8 @@ com.example.pawpoint
        OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress,
        OsmTileSource, PetFormat, PetDeletion, PetPickerDialog, ReminderDialog, ReminderRules,
        ReminderFormat, VaccineCardParser, OcrConfirmDialog, ExpenseDialog, BudgetDialog,
-       ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete
+       ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete,
+       ReminderDeckMath
 postman/PawPoint-Overpass.postman_collection.json
 ```
 
@@ -371,8 +377,9 @@ postman/PawPoint-Overpass.postman_collection.json
 There are no built-in fictional places in the directory. Explore shows real OpenStreetMap data
 (around the live phone fix or a browsed city, cached locally) and user-added places from Firestore
 for the active area. Many OSM places in Pakistan have no phone or WhatsApp number, so the app hides
-those actions and does not invent numbers. Home now shows the owner's real next reminder; the
-tip remains clearly labelled "Sample" and "Needs vet review". Pet photos and Stage 6 data stay on
+those actions and does not invent numbers. Home now shows the owner's active reminders nearest
+first; the tip remains clearly labelled "Sample" and "Needs vet review". Pet photos and Stage 6
+data stay on
 the phone; Firebase config (`app/google-services.json`) is owned by the app owner and is git-ignored;
 never commit it.
 

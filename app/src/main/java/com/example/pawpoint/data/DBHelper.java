@@ -522,19 +522,17 @@ public class DBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** All incomplete reminders tied for the earliest due date, for Home's swipe card. */
-    public List<Reminder> getNearestReminders(String ownerUid) {
+    /** All incomplete reminders across all pets, nearest due date first, for Home's deck. */
+    public List<Reminder> getActiveReminders(String ownerUid) {
         List<Reminder> result = new ArrayList<>();
         if (ownerUid == null || ownerUid.isEmpty()) {
             return result;
         }
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT " + REMINDER_COLUMNS + " FROM " + T_REMINDERS
-                        + " WHERE owner_uid = ? AND done = 0 AND due_date = ("
-                        + "SELECT MIN(due_date) FROM " + T_REMINDERS
-                        + " WHERE owner_uid = ? AND done = 0) "
+                        + " WHERE owner_uid = ? AND done = 0 "
                         + "ORDER BY due_date ASC, id ASC",
-                new String[]{ownerUid, ownerUid})) {
+                new String[]{ownerUid})) {
             while (c.moveToNext()) {
                 result.add(readReminder(c));
             }
