@@ -80,7 +80,7 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 
 ## Stage 3: Explore, Overpass, places and reports
 - **Explore (`fragment/ExploreFragment`, `fragment_explore.xml`):** the Places tab is live; the
-  Prices tab is an honest placeholder because the price board arrives in Stage 7. Filter chips
+  Prices tab is an honest placeholder because the price board arrives in Stage 8. Filter chips
   (All / Vets / Pet Shops / Shelters / 24 hours), search (name or address), sort by distance, name
   or rating, and manual refresh. Shows loading, offline, retry/error, informational and empty
   states. The OpenStreetMap attribution opens `openstreetmap.org/copyright`.
@@ -345,22 +345,82 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   rotation, dark mode, swipe feel and the Home deck layout, snapping and visual spacing still need
   a physical-device check.
 
+## Stage 7: Guide and rule-based plan
+- **Guide tab (`fragment/GuideFragment`, `fragment_guide.xml`):** the bottom `nav_guide` tab now
+  opens a real dashboard instead of a shell. It has a permanent general-guidance disclaimer, pet
+  type tabs (Dog, Cat, Bird, Rabbit, Other) and cards for the plan, quiz, first-week checklist,
+  cost calculator, pet guide and Pakistan tips. The selected pet-type tab is saved in `AppPrefs`,
+  and the cards below the tabs change with it.
+- **First-week checklist:** 8 items per pet type - 7 shared tasks plus one type-specific task
+  (for example a dog ID tag, cat litter tray, bird cage or rabbit pen). Ticks save immediately
+  in the existing SQLite `checklist` table (`DBHelper.getDoneChecklistKeys/setChecklistDone`), so
+  the database stays at version 4. Keys are scoped as `first_week:<type>:<item>`; plan-only ticks
+  use `plan:<type>:<item>`. Reset asks for confirmation and clears both groups for the current
+  pet type only (`clearChecklistForType`). Guide reloads ticks in `onResume`, so changes made in a
+  plan are reflected when returning.
+- **Cost calculator (`dialog/GuideCostDialogFragment`, `dialog_guide_cost.xml`):** six editable
+  PKR lines per pet type (food, bedding/litter, vet fund, carrier/cage, bowls/toys and
+  grooming/other). It starts from clearly labelled **Sample** amounts that are planning
+  placeholders, not real shop prices. `GuidePlanRules.parseAmount` accepts whole amounts and up
+  to two decimals from 0 to 99,999,999.99; the dialog shows a live total, marks invalid fields
+  with errors and blocks Save until all six are valid. Reset to Sample refills the fields but
+  only changes saved values after Save. Saved amounts live in `AppPrefs` per pet type, and the
+  dialog survives rotation with unsaved edits. It is shown on `GuideFragment`'s child fragment
+  manager so its `Listener` callback updates the Guide total after Save.
+- **Guide content (`util/GuideContent`, Stage 7 strings in `strings.xml`):** three short
+  paragraphs per pet type plus four Pakistan tips (summer heat, power cuts, monsoon and emergency
+  readiness). Health-related lines carry **Needs vet review**, and the screen states that this is
+  general guidance, not a replacement for a vet.
+- **Adoption readiness check (`AdoptionQuizActivity`, `activity_adoption_quiz.xml`):** four
+  questions about budget, space, time and family support. Each answer scores 2 (most supportive),
+  1 or 0; total 0-2 suggests preparing first, 3-5 is almost ready and 6-8 looks ready.
+  `AdoptionQuizRules` is pure Java. Answers are required before showing a result, the result is
+  supportive guidance rather than pass/fail, and answers plus the result card survive rotation.
+  Nothing is sent to a server.
+- **Rule-based plan (`GuidePlanActivity`, `activity_plan.xml`):** the form takes pet type, age in
+  whole months (0-600), first-month budget above 0 and a city from the supported list, starting
+  with the Guide pet type and detected city (or the first supported city if none is detected).
+  `GuidePlanRules.ageBand` groups ages as under 6 months, 6-11 months, 1-6 years and 7 years or
+  older (rough planning groups, not health advice). Build validates the fields, then shows a
+  summary, age group, first-month estimate using the saved calculator amounts, within/over
+  budget text and a checklist of the first-week items plus an age prompt and budget review.
+  Building is the only action that updates the result; editing the inputs leaves the shown plan
+  alone until Build is tapped again, and form inputs plus the built plan survive rotation.
+- **Nearby places in the plan:** after building, the plan shows up to 5 saved places around the
+  chosen city centre within the saved Explore radius (5-30 km). `GuidePlanRules.nearbyPlaces`
+  uses `PlaceArea.filterForCityBrowse`, puts pinned places first nearest-first, then unpinned
+  city-matching user places, with name and id ties. Rows open the existing
+  `PlaceDetailsDialog`. Cached rows appear immediately; with no network the exact offline note is
+  shown while saved rows stay visible. **Refresh places** calls the existing
+  `OverpassRepository.fetchAndCache` for the city centre and shared cache key
+  (`SyncPolicy.exploreCacheKey`), and automatic checks reuse the 24-hour
+  `SyncPolicy.shouldRefreshOsm` rule. Refresh is disabled while a request is running, stale
+  callbacks are ignored, and no new permission or library is added.
+- **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
+  **130 local JUnit tests in 20 suites**, 0 failures. Stage 7 adds **18 tests in 2 new suites**:
+  `GuidePlanRulesTest` (12) covers pet-type normalization, checklist keys, age bands, sample
+  costs, strict money parsing, totals, budget comparisons, plain-amount formatting and nearby
+  place filtering/sorting/limits; `AdoptionQuizRulesTest` (6) covers scoring, invalid/missing
+  answers, score boundaries, result bands and option validation. Phone checks for the Guide
+  dashboard, dialogs, quiz, plan, rotation, keyboard, dark mode and live online/offline refresh
+  still need a physical device.
+
 ## Project structure
 ```
 com.example.pawpoint
   PawPointApp, SplashActivity, LoginActivity, RegisterActivity, ForgotPasswordActivity,
   MainActivity (bottom tabs + drawer), ProfileActivity, PlacesActivity, FavouritesActivity,
   EmergencyActivity, SettingsActivity, AboutActivity, WebViewActivity, PetDetailActivity,
-  AllRemindersActivity
+  AllRemindersActivity, AdoptionQuizActivity, GuidePlanActivity
   adapter/PlaceAdapter, PetAdapter, ReminderAdapter, ExpenseAdapter, AllReminderAdapter,
           HomeReminderAdapter
   data/DBHelper, data/Place
   data/local/AppPrefs, PhotoStore
   data/remote/OverpassApi, OverpassClient, OverpassResponse, OverpassElement, OverpassCenter, OverpassMapper
   data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository
-  dialog/PetEditDialogFragment
+  dialog/PetEditDialogFragment, GuideCostDialogFragment
   fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment,
-           MyPetsFragment, RemindersFragment, SpendingFragment
+           MyPetsFragment, RemindersFragment, SpendingFragment, GuideFragment
   model/Pet, Reminder, Expense, ReminderWithPet
   notify/NotificationHelper, ReminderScheduler, ReminderWorker, ReminderActionReceiver, BootReceiver
   util/SessionManager, Validators, UiUtils, PlaceActions, PlaceDialog, PlaceDetailsDialog,
@@ -369,7 +429,7 @@ com.example.pawpoint
        OsmTileSource, PetFormat, PetDeletion, PetPickerDialog, ReminderDialog, ReminderRules,
        ReminderFormat, VaccineCardParser, OcrConfirmDialog, ExpenseDialog, BudgetDialog,
        ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete,
-       ReminderDeckMath
+       ReminderDeckMath, GuidePlanRules, AdoptionQuizRules, GuideContent
 postman/PawPoint-Overpass.postman_collection.json
 ```
 
@@ -384,5 +444,5 @@ the phone; Firebase config (`app/google-services.json`) is owned by the app owne
 never commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list. Stages 0-6 are done (last: My Pets, reminders,
-notifications, OCR and spending). Next: Stage 7, Guide and rule-based plan.
+`docs/STAGES.md` holds the stage list. Stages 0-7 are done (last: Guide, checklist, calculator,
+readiness quiz and rule-based plan). Next: Stage 8, Community and price board, with rules.

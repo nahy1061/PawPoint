@@ -6,12 +6,14 @@ import android.content.SharedPreferences;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import com.example.pawpoint.util.CityCoords;
+import com.example.pawpoint.util.GuidePlanRules;
 import com.example.pawpoint.util.PlaceArea;
 
 /**
  * SharedPreferences (Stage 2): small user choices that are not rows in SQLite.
  * Stage 5: the city is detected from the phone location and kept read-only; the
  * Explore radius is saved here too.
+ * Stage 7: the selected Guide pet type and editable cost amounts live here.
  */
 public class AppPrefs {
 
@@ -24,6 +26,8 @@ public class AppPrefs {
     private static final String KEY_OSM_SYNC_KEY = "osm_sync_key";
     private static final String KEY_OSM_SYNC_AT = "osm_sync_at";
     private static final String KEY_LOCATION_PROMPT_DONE = "location_prompt_done";
+    private static final String KEY_GUIDE_PET_TYPE = "guide_pet_type";
+    private static final String KEY_GUIDE_COST_PREFIX = "guide_cost_";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -179,5 +183,81 @@ public class AppPrefs {
     private static String budgetKey(String uid, long petId) {
         String safeUid = uid == null ? "local" : uid.replaceAll("[^A-Za-z0-9_-]", "_");
         return "pet_budget_" + safeUid + "_" + petId;
+    }
+
+    // ------------------------------------------------------- Guide (Stage 7)
+
+    /** Last pet-type tab chosen in Guide; survives switching bottom-bar tabs. */
+    public String getGuidePetType() {
+        String saved = prefs.getString(KEY_GUIDE_PET_TYPE, GuidePlanRules.PET_TYPES[0]);
+        return GuidePlanRules.normalizeType(saved);
+    }
+
+    public void setGuidePetType(String petType) {
+        prefs.edit().putString(KEY_GUIDE_PET_TYPE,
+                GuidePlanRules.normalizeType(petType)).apply();
+    }
+
+    /** One saved calculator line for a pet type, or the sample default if not edited yet. */
+    public double getGuideCost(String petType, String costKey, double fallback) {
+        String raw = prefs.getString(guideCostKey(petType, costKey), null);
+        if (raw == null) {
+            return fallback;
+        }
+        try {
+            double value = Double.parseDouble(raw);
+            return GuidePlanRules.isValidCost(value) ? value : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    /** All six calculator amounts, using sample defaults for lines the user has not edited. */
+    public double[] getGuideCosts(String petType) {
+        String type = GuidePlanRules.normalizeType(petType);
+        double[] defaults = GuidePlanRules.defaultCosts(type);
+        double[] values = new double[defaults.length];
+        for (int i = 0; i < defaults.length; i++) {
+            values[i] = getGuideCost(type, GuidePlanRules.COST_KEYS[i], defaults[i]);
+        }
+        return values;
+    }
+
+    public void setGuideCost(String petType, String costKey, double amount) {
+        if (!GuidePlanRules.isValidCost(amount)) {
+            return;
+        }
+        prefs.edit().putString(guideCostKey(petType, costKey),
+                GuidePlanRules.plainAmount(amount)).apply();
+    }
+
+    /** Saves all six validated lines; invalid arrays are ignored. */
+    public void setGuideCosts(String petType, double[] amounts) {
+        if (amounts == null || amounts.length != GuidePlanRules.COST_KEYS.length) {
+            return;
+        }
+        for (double amount : amounts) {
+            if (!GuidePlanRules.isValidCost(amount)) {
+                return;
+            }
+        }
+        for (int i = 0; i < amounts.length; i++) {
+            setGuideCost(petType, GuidePlanRules.COST_KEYS[i], amounts[i]);
+        }
+    }
+
+    /** Removes edited amounts so the pet type falls back to the labelled sample values. */
+    public void resetGuideCosts(String petType) {
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String costKey : GuidePlanRules.COST_KEYS) {
+            editor.remove(guideCostKey(petType, costKey));
+        }
+        editor.apply();
+    }
+
+    private static String guideCostKey(String petType, String costKey) {
+        String type = GuidePlanRules.normalizeType(petType);
+        String safeKey = costKey == null ? GuidePlanRules.COST_OTHER : costKey.trim();
+        return KEY_GUIDE_COST_PREFIX + type + "_" + safeKey;
     }
 }

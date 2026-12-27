@@ -471,4 +471,159 @@
     <!-- Place labels -->
     <string name="label_sample">Sample</string>
     <string name="details_sample">Sample data: not a real place</string>
+    <string name="category_place">Place</string>
+
+    <!-- Stage 7: Guide dashboard -->
+    <string name="title_guide">Guide</string>
+    <string name="guide_subtitle">Simple, offline help for choosing and caring for a pet.</string>
+    <string name="guide_disclaimer">General guidance only — not a replacement for a vet. Look for the Needs vet review label on health-related text.</string>
+    <string name="guide_type_dog">Dog</string>
+    <string name="guide_type_cat">Cat</string>
+    <string name="guide_type_bird">Bird</string>
+    <string name="guide_type_rabbit">Rabbit</string>
+    <string name="guide_type_other">Other</string>
+    <string name="guide_plan_title">Build a simple pet plan</string>
+    <string name="guide_plan_sub">Choose a pet type, age, budget and city to get a checklist, a sample estimate and nearby places. Works offline.</string>
+    <string name="guide_open_plan">Build my plan</string>
+    <string name="guide_quiz_title">Adoption readiness check</string>
+    <string name="guide_quiz_sub">Four quick questions about budget, space, time and family support. You get supportive guidance, not a pass or fail.</string>
+    <string name="guide_start_quiz">Start check</string>
+    <string name="guide_checklist_title">First-week checklist</string>
+    <string name="guide_checklist_progress">%1$s · %2$d of %3$d done</string>
+    <string name="guide_reset">Reset</string>
+    <string name="guide_checklist_reset_title">Reset checklist?</string>
+    <string name="guide_checklist_reset_message">This clears the saved ticks for %1$s. You can tick the items again at any time.</string>
+    <string name="guide_checklist_reset_yes">Reset ticks</string>
+    <string name="guide_checklist_reset_done">Checklist reset</string>
+    <string name="guide_cost_title">First-month cost calculator</string>
+    <string name="guide_cost_sub">Starts with Sample amounts in PKR. Tap Edit amounts to change every line to match your own plan.</string>
+    <string name="guide_cost_total">Planning total: %1$s</string>
+    <string name="guide_cost_edit">Edit amounts</string>
+    <string name="guide_pet_guide_title">%1$s guide</string>
+    <string name="guide_pakistan_tips_title">Pakistan tips</string>
+
+    <!-- Stage 7: sample checklists -->
+    <string name="guide_check_space">Set up a safe, secure space for your pet</string>
+    <string name="guide_check_food_water">Get suitable food and clean water bowls</string>
+    <string name="guide_check_bedding">Prepare clean bedding or litter</string>
+    <string name="guide_check_carrier">Arrange a carrier, crate or cage for safe travel</string>
+    <string name="guide_check_vet">Book a first vet check and ask about preventive care — Needs vet review</string>
+    <string name="guide_check_contacts">Save a vet contact and an emergency plan</string>
+    <string name="guide_check_budget">Set aside a first-month budget and a small emergency fund</string>
+    <string name="guide_check_dog_tag">Get a collar and ID tag for your dog</string>
+    <string name="guide_check_cat_litter">Set up a litter tray away from food and water</string>
+    <string name="guide_check_bird_cage">Prepare a secure cage with suitable perches</string>
+    <string name="guide_check_rabbit_pen">Prepare a safe indoor pen or hutch</string>
+    <string name="guide_check_other_habitat">Ask a vet or rescue what home setup this pet needs — Needs vet review</string>
+    <string name="guide_check_age_young">Ask a vet what feeding and check-up schedule suits a very young pet — Needs vet review</string>
+    <string name="guide_check_age_junior">Ask a vet what care changes as your pet grows — Needs vet review</string>
+    <string name="guide_check_age_adult">Keep a routine check-up and daily care plan — Needs vet review</string>
+    <string name="guide_check_age_older">Ask a vet about extra check-ups for an older pet — Needs vet review</string>
+    <string name="guide_check_budget_review">Review your budget and look for cheaper options if needed</string>
+    <string name="guide_check_generic">Checklist item</string>
+
+    <!-- Stage 7: pet-type guides -->
+    <string name="guide_dog_p1">Give your dog a quiet, secure place to settle in and keep the first days calm.</string>
+    <string name="guide_dog_p2">Keep food, water, walks and toilet breaks at regular times so your dog learns the routine.</string>
+    <string name="guide_dog_p3">Ask a vet about vaccinations, deworming and the right food for your dog\'s age — Needs vet review.</string>
+    <string name="guide_cat_p1">Set up a quiet room with a litter tray, food and water in separate spots so your cat can settle slowly.</string>
+    <string name="guide_cat_p2">Cats like routine and resting spots up high. Offer gentle play and let your cat come to you.</string>
+    <string name="guide_cat_p3">Ask a vet about preventive care and a suitable diet for your cat\'s age — Needs vet review.</string>
+    <string name="guide_bird_p1">Place the cage in a calm spot away from kitchen fumes and strong draughts.</string>
+    <string name="guide_bird_p2">Give fresh food and water daily, and keep the cage clean.</string>
+    <string name="guide_bird_p3">Ask a vet who treats birds about company, cage space and preventive care — Needs vet review.</string>
+    <string name="guide_rabbit_p1">Rabbits need plenty of safe space to hop and a quiet place to hide.</string>
+    <string name="guide_rabbit_p2">Keep fresh food and water available and clean the living area often.</string>
+    <string name="guide_rabbit_p3">Ask a vet about a suitable diet, company and preventive care — Needs vet review.</string>
+    <string name="guide_other_p1">Ask a vet or rescue what kind of home, space and company this pet needs — Needs vet review.</string>
+    <string name="guide_other_p2">Keep food, water, cleaning and quiet time in a simple daily routine.</string>
+    <string name="guide_other_p3">Book a first vet check and ask what preventive care is right for this pet — Needs vet review.</string>
+
+    <!-- Stage 7: Pakistan tips -->
+    <string name="guide_tip_heat">• Summer heat: keep fresh water in the shade and move pets away from hot rooms or parked vehicles — Needs vet review.</string>
+    <string name="guide_tip_power">• Power cuts: keep a torch and spare water handy, and keep pets away from open flames or hot generators — Needs vet review.</string>
+    <string name="guide_tip_rain">• Monsoon: dry paws and bedding after rain and keep outdoor areas clean and safe — Needs vet review.</string>
+    <string name="guide_tip_emergency">• Emergency ready: save a nearby vet, plan transport and keep a carrier by the door.</string>
+
+    <!-- Stage 7: cost calculator dialog -->
+    <string name="guide_cost_note">Sample amounts in PKR. Edit every amount to match your own plan.</string>
+    <string name="guide_cost_food">Food (PKR)</string>
+    <string name="guide_cost_bedding">Bedding or litter (PKR)</string>
+    <string name="guide_cost_vet">Vet fund (PKR)</string>
+    <string name="guide_cost_carrier">Carrier, cage or crate (PKR)</string>
+    <string name="guide_cost_toys">Bowls and toys (PKR)</string>
+    <string name="guide_cost_other">Grooming and other (PKR)</string>
+    <string name="guide_cost_total_invalid">Fix any invalid amounts to see the total</string>
+    <string name="guide_cost_reset">Reset to Sample</string>
+    <string name="guide_cost_reset_done">Sample amounts filled in. Tap Save to keep them.</string>
+    <string name="guide_cost_saved">Cost calculator saved</string>
+    <string name="error_guide_cost_amount">Enter an amount from 0 to 99,999,999.99</string>
+
+    <!-- Stage 7: adoption readiness quiz -->
+    <string name="guide_quiz_intro">Answer four quick questions about budget, space, time and family support. This is supportive guidance, not a pass or fail test.</string>
+    <string name="guide_quiz_q_budget">Budget: can you set aside money for the first month and a vet fund?</string>
+    <string name="guide_quiz_budget_0">Yes, I can plan for both</string>
+    <string name="guide_quiz_budget_1">I can set aside a small amount</string>
+    <string name="guide_quiz_budget_2">Not yet</string>
+    <string name="guide_quiz_q_space">Space: do you have a safe, secure space where the pet is allowed to stay?</string>
+    <string name="guide_quiz_space_0">Yes, indoors and with permission from the household or landlord</string>
+    <string name="guide_quiz_space_1">I have some space, but need to check permission or safety</string>
+    <string name="guide_quiz_space_2">Not yet</string>
+    <string name="guide_quiz_q_time">Time: can you fit daily feeding, cleaning, play and check-ins into your routine?</string>
+    <string name="guide_quiz_time_0">Yes, most days</string>
+    <string name="guide_quiz_time_1">Some days, but my routine is busy</string>
+    <string name="guide_quiz_time_2">Not yet</string>
+    <string name="guide_quiz_q_family">Family: does your household agree, and is someone able to help with care or transport in an emergency?</string>
+    <string name="guide_quiz_family_0">Yes, we have a plan and a backup</string>
+    <string name="guide_quiz_family_1">Someone is unsure or we still need a backup</string>
+    <string name="guide_quiz_family_2">Not yet</string>
+    <string name="guide_quiz_submit">See my result</string>
+    <string name="guide_quiz_error_incomplete">Answer all four questions to see your guidance.</string>
+    <string name="guide_quiz_result_ready_title">You look ready to plan</string>
+    <string name="guide_quiz_result_ready_message">Your answers suggest the basics are in place. Keep checking costs and support before you bring a pet home.</string>
+    <string name="guide_quiz_result_ready_steps">Next steps: build a rule-based plan, set a first-month budget and save a nearby vet contact.</string>
+    <string name="guide_quiz_result_almost_title">Almost ready — build a little support</string>
+    <string name="guide_quiz_result_almost_message">Some pieces are in place. A clear budget, a safe space or a backup helper can make adoption easier.</string>
+    <string name="guide_quiz_result_almost_steps">Next steps: try the cost calculator, finish the first-week checklist and ask someone you trust to be a backup.</string>
+    <string name="guide_quiz_result_prepare_title">Take time to prepare first</string>
+    <string name="guide_quiz_result_prepare_message">Your answers show you want to think carefully, which is a good start. Build your budget, space, time and support before adopting.</string>
+    <string name="guide_quiz_result_prepare_steps">Next steps: start with the cost calculator and first-week checklist, talk with your household and ask a vet or rescue for general guidance.</string>
+    <string name="guide_quiz_retake">Start again</string>
+
+    <!-- Stage 7: rule-based plan -->
+    <string name="guide_plan_screen_title">Build a pet plan</string>
+    <string name="guide_plan_intro">Fill in four details for a simple checklist, first-month estimate and nearby places. Works offline with saved places.</string>
+    <string name="guide_plan_type_label">Pet type</string>
+    <string name="guide_plan_age_hint">Age in months</string>
+    <string name="guide_plan_age_helper">Rough age from 0 to 600 months. Used only as a planning group.</string>
+    <string name="guide_plan_age_error">Enter age in whole months from 0 to 600</string>
+    <string name="guide_plan_budget_hint">First-month budget (PKR)</string>
+    <string name="guide_plan_budget_error">Enter a budget above 0 (up to PKR 99,999,999.99)</string>
+    <string name="guide_plan_city_label">City</string>
+    <string name="guide_plan_build">Build my plan</string>
+    <string name="guide_plan_summary">%1$s · %2$d months · %3$s</string>
+    <string name="guide_plan_age_band">Rough age group: %1$s</string>
+    <string name="guide_plan_band_young">Very young (under 6 months)</string>
+    <string name="guide_plan_band_junior">Young (6 to 11 months)</string>
+    <string name="guide_plan_band_adult">Adult (1 to 6 years)</string>
+    <string name="guide_plan_band_older">Older (7 years and over)</string>
+    <string name="guide_plan_estimate_title">First-month estimate</string>
+    <string name="guide_plan_estimate_note">Based on your editable calculator amounts. Sample defaults are planning placeholders, not shop quotes.</string>
+    <string name="guide_plan_budget_within">%1$s within your budget</string>
+    <string name="guide_plan_budget_over">%1$s over your budget</string>
+    <string name="guide_plan_budget_edit_hint">You can change every amount in the cost calculator and build again.</string>
+    <string name="guide_plan_breakdown_line">%1$s: %2$s</string>
+    <string name="guide_plan_checklist_title">Your checklist</string>
+    <string name="guide_plan_checklist_sub">Tick items as you prepare. Ticks are saved on this phone.</string>
+    <string name="guide_plan_places_title">Nearby places</string>
+    <string name="guide_plan_places_sub">Saved places within %1$d km of %2$s city centre (your Explore radius).</string>
+    <string name="guide_plan_places_refresh">Refresh places</string>
+    <string name="guide_plan_places_fetching">Checking OpenStreetMap for places near %1$s…</string>
+    <string name="guide_plan_places_offline">Offline — showing saved places. Connect to the internet to check for more.</string>
+    <string name="guide_plan_places_empty">No saved places for %1$s within %2$d km yet.</string>
+    <string name="guide_plan_places_refreshed">Places refreshed from OpenStreetMap.</string>
+    <string name="guide_plan_places_no_results">OpenStreetMap returned no places in this area yet.</string>
+    <string name="guide_plan_places_attribution">Places come from OpenStreetMap and PawPoint users. Check details before visiting.</string>
+    <string name="guide_plan_place_meta">%1$s · %2$s</string>
+    <string name="guide_plan_place_no_distance">Distance not shown (no map pin)</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.SyncRepository;
 import com.example.pawpoint.fragment.ExploreFragment;
+import com.example.pawpoint.fragment.GuideFragment;
 import com.example.pawpoint.fragment.HomeFragment;
 import com.example.pawpoint.fragment.MyPetsFragment;
 import com.example.pawpoint.fragment.PlaceholderFragment;
@@ -172,8 +173,7 @@ public class MainActivity extends AppCompatActivity {
         if (id == R.id.nav_explore) {
             fragment = new ExploreFragment();
         } else if (id == R.id.nav_guide) {
-            fragment = PlaceholderFragment.newInstance(
-                    getString(R.string.shell_guide_title), getString(R.string.shell_guide_message));
+            fragment = new GuideFragment();
         } else if (id == R.id.nav_community) {
             fragment = PlaceholderFragment.newInstance(
                     getString(R.string.shell_community_title), getString(R.string.shell_community_message));

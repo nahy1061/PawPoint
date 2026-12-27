@@ -11,7 +11,9 @@ import com.example.pawpoint.model.Pet;
 import com.example.pawpoint.model.Reminder;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Local SQLite data source.
@@ -24,6 +26,7 @@ import java.util.List;
  * Version 4 removes the old fictional sample places now that Explore loads real
  * OpenStreetMap data and user places.
  * Stage 6 adds CRUD for the pet, reminder and expense tables created in version 2.
+ * Stage 7 uses the checklist table created in version 2 for Guide tick boxes.
  */
 public class DBHelper extends SQLiteOpenHelper {
 
@@ -633,6 +636,50 @@ public class DBHelper extends SQLiteOpenHelper {
         reminder.setOwnerUid(nullToEmpty(c.getString(7)));
         reminder.setUpdatedAt(c.getLong(8));
         return reminder;
+    }
+
+    // ------------------------------------------------- Stage 7: checklist
+
+    /**
+     * Keys of every Guide checklist item that is currently ticked.
+     * unchecked rows (done = 0) are left out, which keeps the UI binding simple.
+     */
+    public Set<String> getDoneChecklistKeys() {
+        Set<String> done = new HashSet<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT item_key FROM " + T_CHECKLIST + " WHERE done = 1", null)) {
+            while (c.moveToNext()) {
+                String key = c.getString(0);
+                if (key != null && !key.isEmpty()) {
+                    done.add(key);
+                }
+            }
+        }
+        return done;
+    }
+
+    /** Saves one tick box. item_key is the primary key, so replace an older row safely. */
+    public void setChecklistDone(String itemKey, boolean done) {
+        if (itemKey == null || itemKey.trim().isEmpty()) {
+            return;
+        }
+        ContentValues values = new ContentValues();
+        values.put("item_key", itemKey.trim());
+        values.put("done", done ? 1 : 0);
+        values.put("updated_at", System.currentTimeMillis());
+        getWritableDatabase().insertWithOnConflict(
+                T_CHECKLIST, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    /** Clears the first-week and plan ticks for one pet type only. */
+    public int clearChecklistForType(String petType) {
+        if (petType == null || petType.trim().isEmpty()) {
+            return 0;
+        }
+        String safeType = petType.trim();
+        return getWritableDatabase().delete(T_CHECKLIST,
+                "item_key LIKE ? OR item_key LIKE ?",
+                new String[]{"first_week:" + safeType + ":%", "plan:" + safeType + ":%"});
     }
 
     // --------------------------------------------------- Stage 6: expenses
