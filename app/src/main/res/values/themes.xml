@@ -36,6 +36,12 @@
 
     <style name="Theme.PawPoint" parent="Base.Theme.PawPoint" />
 
+    <!-- Splash-only theme fallback for Android 7-11 (API 24-30).
+         On Android 12+ (API 31+), values-v31/themes.xml overrides this. -->
+    <style name="Theme.PawPoint.Splash" parent="Theme.PawPoint">
+        <item name="android:windowBackground">#030D2E</item>
+    </style>
+
     <!-- Typography -->
     <style name="PawPoint.Title" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:fontFamily">@font/fredoka</item>

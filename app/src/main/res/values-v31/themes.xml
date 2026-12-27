@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ (API 31+) starting window for SplashActivity only.
+         Matches the deep navy center of splash_bg.png and hides the duplicate
+         launcher icon so the launch flows straight into SplashActivity. -->
+    <style name="Theme.PawPoint.Splash" parent="Theme.PawPoint">
+        <item name="android:windowSplashScreenBackground">#030D2E</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
+    </style>
+</resources>
