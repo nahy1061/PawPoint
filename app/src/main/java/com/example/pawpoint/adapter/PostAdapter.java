@@ -22,7 +22,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Stage 8: community post cards. Saving is local; reports and likes are on the detail screen. */
+/**
+ * Stage 8: community post cards. Saving is local and lives in the three-dot menu;
+ * likes and reports are handled on the detail screen.
+ */
 public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder> {
 
     public interface Listener {
@@ -74,6 +77,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         Post post = items.get(position);
         Context ctx = h.itemView.getContext();
         h.category.setText(ctx.getString(CommunityFormat.categoryLabelRes(post.getCategory())));
+        CommunityFormat.applyCategoryTag(h.category, post.getCategory());
         h.vet.setVisibility(post.isVetVerified() ? View.VISIBLE : View.GONE);
         h.author.setText(CommunityFormat.authorCity(ctx, post.getUsername(), post.getCity()));
         h.text.setText(post.getText());
@@ -83,12 +87,8 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         h.likes.setText(CommunityFormat.likeCount(ctx, post.getLikeCount()));
 
         boolean saved = post.getId() != null && savedIds.contains(post.getId());
-        h.save.setImageResource(saved ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
-        h.save.setContentDescription(ctx.getString(
-                saved ? R.string.community_unsave_cd : R.string.community_save_cd));
 
         h.itemView.setOnClickListener(v -> listener.onPostClick(post));
-        h.save.setOnClickListener(v -> listener.onToggleSave(post));
         h.more.setOnClickListener(v -> showMenu(ctx, h.more, post, saved));
     }
 
@@ -131,7 +131,6 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         final TextView pet;
         final TextView time;
         final TextView likes;
-        final ImageButton save;
         final ImageButton more;
 
         PostViewHolder(@NonNull View itemView) {
@@ -143,7 +142,6 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
             pet = itemView.findViewById(R.id.tv_post_pet);
             time = itemView.findViewById(R.id.tv_post_time);
             likes = itemView.findViewById(R.id.tv_post_likes);
-            save = itemView.findViewById(R.id.btn_post_save);
             more = itemView.findViewById(R.id.btn_post_more);
         }
     }

@@ -1,8 +1,12 @@
 package com.example.pawpoint.util;
 
 import android.content.Context;
+import android.widget.TextView;
 
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
 
 import com.example.pawpoint.R;
 import com.example.pawpoint.model.Pet;
@@ -29,6 +33,45 @@ public final class CommunityFormat {
             return R.string.community_tab_adoption;
         }
         return R.string.community_tab_advice;
+    }
+
+    /** Soft tag background for a category: each category gets its own colour. */
+    @DrawableRes
+    public static int categoryBackgroundRes(String category) {
+        if (CommunityRules.CATEGORY_QUESTIONS.equals(category)) {
+            return R.drawable.bg_chip_sun;
+        }
+        if (CommunityRules.CATEGORY_EXPERIENCES.equals(category)) {
+            return R.drawable.bg_chip_peach;
+        }
+        if (CommunityRules.CATEGORY_ADOPTION.equals(category)) {
+            return R.drawable.bg_chip_rose;
+        }
+        return R.drawable.bg_chip_sage;
+    }
+
+    @ColorRes
+    public static int categoryTextColorRes(String category) {
+        if (CommunityRules.CATEGORY_QUESTIONS.equals(category)) {
+            return R.color.pp_sun_text;
+        }
+        if (CommunityRules.CATEGORY_EXPERIENCES.equals(category)) {
+            return R.color.pp_peach_text;
+        }
+        if (CommunityRules.CATEGORY_ADOPTION.equals(category)) {
+            return R.color.pp_rose_text;
+        }
+        return R.color.pp_sage_text;
+    }
+
+    /** Applies the category's tag colour to a TextView used as a badge. */
+    public static void applyCategoryTag(TextView view, String category) {
+        if (view == null) {
+            return;
+        }
+        view.setBackgroundResource(categoryBackgroundRes(category));
+        view.setTextColor(ContextCompat.getColor(view.getContext(),
+                categoryTextColorRes(category)));
     }
 
     @StringRes

@@ -22,16 +22,19 @@
 - **Community feed (`CommunityFragment`, `fragment_community.xml`, `PostAdapter`):** the
   bottom Community tab loads visible posts from Firestore (`hidden == false`). It has category
   tabs (All, Advice, Questions, Experiences, Adoption stories, Saved), pet-type and city
-  spinners, and a toolbar Refresh. Cards show category, optional **Vet verified** badge,
-  username and city, text, pet tag, relative time, like count, save button and a three-dot menu
-  (save, report). Saved posts are saved locally on the phone per signed-in uid.
+  spinners, and a toolbar Refresh. Cards show a colour-coded category tag, optional
+  **Vet verified** badge, username and city, text, pet tag, relative time, a heart with like
+  count and a three-dot menu (save/remove from saved, report). Saving has no separate icon on
+  the card. Saved posts are stored locally on the phone per signed-in uid.
 - **New post (`NewPostActivity`, `activity_new_post.xml`):** text-only composer with category,
   pet type, city and optional detected/browsed city prefill. A health note says advice is not
   medical advice and **Needs vet review**. The form says posts are public and asks users not to
   share personal contact or private medical details. The draft and spinner choices survive
   rotation.
 - **Post detail (`PostDetailActivity`, `activity_post_detail.xml`, `CommentAdapter`):** full
-  post, like/save/report buttons, comments list with loading/empty/error/Retry states, and a
+  post with its coloured category tag and a forum-style icon action row: heart (Like/Liked),
+  bookmark (Save/Saved) and flag (Report). The heart fills rose when liked and the bookmark fills
+  green when saved. It also has a comments list with loading/empty/error/Retry states and a
   comment composer. Comments are newest last. A user can delete only their own comments after a
   confirmation. A report asks for a reason. On the third report the post is hidden; the author
   can still open it and sees a notice, but likes and comments are disabled. Other readers no
@@ -55,7 +58,8 @@
 | One like/report document per user | Collection `posts/{id}/likes/{uid}` and `.../reports/{uid}`, rules `likeIncrement`/`reportIncrement` | The document id is the user's uid. A user can create at most one like and one report per post. The rules check both the child document and the parent post in the same commit using `exists`, `existsAfter` and `getAfter`. |
 | Rules as the real gate | `firestore.rules` helpers `samePostContent`, `likeIncrement`, `likeDecrement`, `reportIncrement`, `validPost`, `validPrice` | The app checks inputs to give friendly errors, but a user can bypass the app. Rules repeat the limits and only allow the exact counter changes: content cannot be edited, likes are +1/-1, reports are +1 up to 3, and the third report sets `hidden = true`. |
 | Hidden post visibility | `posts` read rule, `CommunityRepository.loadVisiblePosts`, `PostDetailActivity.renderPost` | The feed query asks for `hidden == false`. The rule allows hidden posts to be read only by their author. After the third report the post leaves other users' feeds; the author can still read it in detail with actions disabled. |
-| Local saved posts | `AppPrefs.getSavedPostIds/setPostSaved`, `CommunityFragment.onToggleSave` | Saving a post for later is a personal phone feature and does not need a Firestore collection. A defensive copy of the id set is returned, and ids are namespaced per uid so accounts on the same phone do not share saved lists. |
+| Local saved posts | `AppPrefs.getSavedPostIds/setPostSaved`, `CommunityFragment.onToggleSave` | A saved post is only the post id in this phone's SharedPreferences (`pawpoint_prefs`, key `saved_posts_<uid>`). Nothing is uploaded to Firestore, so saves do not follow the account to another phone and disappear if app data is cleared. The Saved tab filters the loaded feed by these ids. A defensive copy of the id set is returned, and ids are namespaced per uid so accounts on the same phone do not share saved lists. |
+| Colour-coded category tags | `CommunityFormat.categoryBackgroundRes/categoryTextColorRes/applyCategoryTag`, used by `PostAdapter` and `PostDetailActivity` | Each category tag uses its own soft tag colour from `colors.xml` and `values-night/colors.xml` (Advice sage, Questions honey, Experiences peach, Adoption stories rose). One helper decides the background and readable text colour, so the feed and detail screen always match and dark mode switches automatically. |
 | Client-side feed filters | `util/CommunityRules.filterAndSort`, `CommunityFragment.render` | The feed loads the visible posts once, then category, pet, city and Saved filters run on the list already in memory. Hidden posts are always excluded. Newest posts come first, with id as a tie-breaker. |
 | Rotation state | `AddPriceActivity` and `NewPostActivity` `onSaveInstanceState`; `CommunityFragment` `STATE_*`; `PostDetailActivity.loadAll` | Spinners and typed fields are lost when views are recreated, so the screens save their important inputs and filters explicitly. Post detail re-reads the post and comments from Firestore/cache after recreation. |
 | Shared formatting helpers | `util/CommunityFormat`, `CommunityReportDialog` | Category/pet labels, author lines, like counts, relative time and the report dialog are used by more than one screen, so they live in one place and keep copy out of Java. |

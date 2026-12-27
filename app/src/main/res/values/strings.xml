@@ -695,14 +695,14 @@
     <string name="community_pet_bird">Bird</string>
     <string name="community_pet_rabbit">Rabbit</string>
     <string name="community_pet_other">Other</string>
-    <string name="community_offline_note">Offline - showing saved posts. Connect to share.</string>
+    <string name="community_offline_note">Offline - showing cached posts. Connect to share.</string>
     <string name="community_loading">Loading posts.</string>
     <string name="community_empty_title">No posts yet</string>
     <string name="community_empty_message">Start the conversation with a question or tip for other pet owners.</string>
     <string name="community_offline_empty_title">Posts need internet</string>
     <string name="community_offline_empty_message">Connect to load the community feed. Saved posts stay on this phone.</string>
     <string name="community_saved_empty_title">Nothing saved yet</string>
-    <string name="community_saved_empty_message">Tap Save on a post to keep it here for later.</string>
+    <string name="community_saved_empty_message">Open the three-dot menu on a post and choose Save to keep it here for later.</string>
     <string name="community_no_matches_title">No posts match</string>
     <string name="community_no_matches_message">Try another tab, pet type or city.</string>
     <string name="community_reset_filters">Show all posts</string>
@@ -719,7 +719,6 @@
     <string name="community_refresh">Refresh</string>
     <string name="community_post_saved">Saved to your list</string>
     <string name="community_post_unsaved">Removed from saved</string>
-    <string name="community_save_cd">Save post</string>
     <string name="community_unsave_cd">Remove from saved</string>
     <string name="community_more_cd">Post actions</string>
     <string name="community_vet_verified">Vet verified</string>

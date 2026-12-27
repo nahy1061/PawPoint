@@ -175,44 +175,110 @@
                                 tools:text="Reports: 1 of 3" />
                         </LinearLayout>
 
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@color/pp_border" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="2dp"
                             android:baselineAligned="false"
                             android:orientation="horizontal">
 
-                            <androidx.appcompat.widget.AppCompatButton
+                            <LinearLayout
                                 android:id="@+id/btn_detail_like"
-                                style="@style/PawPoint.Button.Small"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
+                                android:layout_height="56dp"
                                 android:layout_weight="1"
-                                android:paddingStart="6dp"
-                                android:paddingEnd="6dp"
-                                android:text="@string/community_like" />
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="vertical">
 
-                            <androidx.appcompat.widget.AppCompatButton
+                                <ImageView
+                                    android:id="@+id/iv_detail_like"
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_favorite_border"
+                                    app:tint="@color/pp_text_secondary" />
+
+                                <TextView
+                                    android:id="@+id/tv_detail_like_action"
+                                    style="@style/PawPoint.Label"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/community_like"
+                                    android:textColor="@color/pp_text_secondary"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:id="@+id/btn_detail_save"
-                                style="@style/PawPoint.Button.Small"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
+                                android:layout_height="56dp"
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
-                                android:paddingStart="6dp"
-                                android:paddingEnd="6dp"
-                                android:text="@string/community_save" />
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="vertical">
 
-                            <androidx.appcompat.widget.AppCompatButton
+                                <ImageView
+                                    android:id="@+id/iv_detail_save"
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_bookmark_border"
+                                    app:tint="@color/pp_text_secondary" />
+
+                                <TextView
+                                    android:id="@+id/tv_detail_save_action"
+                                    style="@style/PawPoint.Label"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/community_save"
+                                    android:textColor="@color/pp_text_secondary"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:id="@+id/btn_detail_report"
-                                style="@style/PawPoint.Button.Small"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
+                                android:layout_height="56dp"
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
-                                android:paddingStart="6dp"
-                                android:paddingEnd="6dp"
-                                android:text="@string/community_report" />
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="vertical">
+
+                                <ImageView
+                                    android:id="@+id/iv_detail_report"
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flag"
+                                    app:tint="@color/pp_text_secondary" />
+
+                                <TextView
+                                    android:id="@+id/tv_detail_report_action"
+                                    style="@style/PawPoint.Label"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/community_report"
+                                    android:textColor="@color/pp_text_secondary"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

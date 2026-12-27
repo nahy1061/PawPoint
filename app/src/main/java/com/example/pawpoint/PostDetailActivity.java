@@ -2,8 +2,10 @@ package com.example.pawpoint;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -13,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -53,9 +56,13 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
     private TextView tvHidden;
     private TextView tvLikeCount;
     private TextView tvReports;
-    private AppCompatButton btnLike;
-    private AppCompatButton btnSave;
-    private AppCompatButton btnReport;
+    private View btnLike;
+    private ImageView ivLike;
+    private TextView tvLikeAction;
+    private View btnSave;
+    private ImageView ivSave;
+    private TextView tvSaveAction;
+    private View btnReport;
     private TextView tvCommentsStatus;
     private AppCompatButton btnCommentsRetry;
     private RecyclerView recyclerComments;
@@ -132,7 +139,11 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
         tvLikeCount = findViewById(R.id.tv_detail_like_count);
         tvReports = findViewById(R.id.tv_detail_reports);
         btnLike = findViewById(R.id.btn_detail_like);
+        ivLike = findViewById(R.id.iv_detail_like);
+        tvLikeAction = findViewById(R.id.tv_detail_like_action);
         btnSave = findViewById(R.id.btn_detail_save);
+        ivSave = findViewById(R.id.iv_detail_save);
+        tvSaveAction = findViewById(R.id.tv_detail_save_action);
         btnReport = findViewById(R.id.btn_detail_report);
         tvCommentsStatus = findViewById(R.id.tv_comments_status);
         btnCommentsRetry = findViewById(R.id.btn_comments_retry);
@@ -214,6 +225,7 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
         }
         tvCategory.setText(getString(CommunityFormat.categoryLabelRes(
                 currentPost.getCategory())));
+        CommunityFormat.applyCategoryTag(tvCategory, currentPost.getCategory());
         tvVet.setVisibility(currentPost.isVetVerified() ? View.VISIBLE : View.GONE);
         tvTime.setText(CommunityFormat.timeAgo(this, currentPost.getCreatedAt(),
                 System.currentTimeMillis()));
@@ -231,11 +243,27 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
                     currentPost.getReportCount(), CommunityRules.REPORTS_TO_HIDE));
         }
 
-        btnLike.setText(likedByMe ? R.string.community_liked : R.string.community_like);
-        btnLike.setEnabled(!currentPost.isHidden() && !likeBusy);
+        boolean canLike = !currentPost.isHidden() && !likeBusy;
+        int likeColor = ContextCompat.getColor(this,
+                likedByMe ? R.color.pp_rose_text : R.color.pp_text_secondary);
+        ivLike.setImageResource(likedByMe
+                ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
+        ivLike.setImageTintList(ColorStateList.valueOf(likeColor));
+        tvLikeAction.setText(likedByMe
+                ? R.string.community_liked : R.string.community_like);
+        tvLikeAction.setTextColor(likeColor);
+        btnLike.setEnabled(canLike);
+        btnLike.setAlpha(canLike ? 1f : 0.45f);
 
         boolean saved = prefs.isPostSaved(currentUid, currentPost.getId());
-        btnSave.setText(saved ? R.string.community_saved : R.string.community_save);
+        int saveColor = ContextCompat.getColor(this,
+                saved ? R.color.pp_mint_text : R.color.pp_text_secondary);
+        ivSave.setImageResource(saved
+                ? R.drawable.ic_bookmark : R.drawable.ic_bookmark_border);
+        ivSave.setImageTintList(ColorStateList.valueOf(saveColor));
+        tvSaveAction.setText(saved
+                ? R.string.community_saved : R.string.community_save);
+        tvSaveAction.setTextColor(saveColor);
 
         boolean canReport = CommunityRules.canReportPost(currentPost, currentUid)
                 && !reportedByMe;

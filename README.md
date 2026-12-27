@@ -425,21 +425,26 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   the bottom Community tab now loads text-only posts from Firestore (`hidden == false`), with
   category tabs (All, Advice, Questions, Experiences, Adoption stories, Saved), pet-type and
   city filters, and manual **Refresh** in the toolbar. Feed filters run on the loaded posts.
-  Each post card shows category, optional console-only **Vet verified** badge, username and city,
-  text, pet tag, relative time, like count, local save toggle and a three-dot menu (save,
-  report). No email addresses are shown. A report asks for a reason; your own posts cannot be
-  reported. The third report hides a post for everyone except its author.
-- **Local saved posts (`AppPrefs.getSavedPostIds/setPostSaved`):** saved post ids are stored on
-  the phone per signed-in uid, not in Firestore. The Saved tab shows only saved posts that are
-  still visible; hidden saved posts stay out of the feed.
+  Each post card shows a colour-coded category tag (Advice sage, Questions honey, Experiences
+  peach, Adoption stories rose), optional console-only **Vet verified** badge, username and city,
+  text, pet tag, relative time, a heart with like count and a three-dot menu (save/remove from
+  saved, report). There is no separate save icon on cards. No email addresses are shown. A report
+  asks for a reason; your own posts cannot be reported. The third report hides a post for
+  everyone except its author.
+- **Local saved posts (`AppPrefs.getSavedPostIds/setPostSaved`):** saved post ids are stored only
+  on the phone in SharedPreferences (`pawpoint_prefs`, key `saved_posts_<uid>`), not in Firestore,
+  so they do not sync to another device and are lost if app data is cleared. The Saved tab shows
+  only saved posts that are still visible; hidden saved posts stay out of the feed.
 - **New post (`NewPostActivity`, `activity_new_post.xml`):** text-only composer (up to 1000
   characters) with category, pet type, city and health disclaimer marked **Needs vet review**.
   It explains posts are public and asks users not to share personal contact details or private
   medical information. Selections and draft text survive rotation; publishing needs internet and
   uses the signed-in profile name as the public username.
 - **Post detail (`PostDetailActivity`, `activity_post_detail.xml`, `CommentAdapter`):** shows
-  the full post, like count and a Like/Save/Report row, plus comments with 200-comment limit,
-  loading/empty/error states and Retry. The like button is disabled on hidden posts; the comment
+  the full post with its coloured category tag, like count and a forum-style icon action row:
+  heart (Like/Liked), bookmark (Save/Saved) and flag (Report). Active actions fill their icon and
+  change label/tint; report is hidden when unavailable. Comments have a 200-comment limit,
+  loading/empty/error states and Retry. The like action is disabled on hidden posts; the comment
   composer is hidden on hidden posts. Comment authors can delete their own comments after a
   confirmation. Offline reads use Firestore's cache and show an offline note; likes, reports,
   comments, posts and price writes are blocked while offline with a clear message.
