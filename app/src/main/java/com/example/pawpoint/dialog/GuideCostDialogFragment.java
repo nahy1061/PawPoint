@@ -25,7 +25,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 /**
  * Stage 7: editable first-month cost calculator. Every line can be changed;
- * Save stores the six amounts per pet type in SharedPreferences.
+ * Save stores the six amounts for the shared Guide scope in SharedPreferences.
  */
 public class GuideCostDialogFragment extends DialogFragment {
 

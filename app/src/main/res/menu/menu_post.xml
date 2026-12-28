@@ -6,6 +6,14 @@
         android:title="@string/community_save"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_post_edit"
+        android:title="@string/community_edit_post"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_post_delete"
+        android:title="@string/community_delete_post"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_post_report"
         android:title="@string/community_report_post"
         app:showAsAction="never" />

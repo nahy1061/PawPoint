@@ -124,15 +124,34 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <TextView
-                android:id="@+id/tv_post_likes"
-                style="@style/PawPoint.Label"
+            <LinearLayout
+                android:id="@+id/btn_post_like"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawablePadding="4dp"
-                app:drawableStartCompat="@drawable/ic_favorite_border"
-                app:drawableTint="@color/pp_rose_text"
-                tools:text="3 likes" />
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="4dp">
+
+                <ImageView
+                    android:id="@+id/iv_post_like"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_favorite_border"
+                    app:tint="@color/pp_text_secondary" />
+
+                <TextView
+                    android:id="@+id/tv_post_likes"
+                    style="@style/PawPoint.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    tools:text="3 likes" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

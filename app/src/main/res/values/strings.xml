@@ -486,18 +486,21 @@
     <string name="guide_quiz_title">Adoption readiness check</string>
     <string name="guide_quiz_sub">Four quick questions about budget, space, time and family support. You get supportive guidance, not a pass or fail.</string>
     <string name="guide_start_quiz">Start check</string>
+    <string name="guide_general_title">Pet care guide</string>
+    <string name="guide_general_p1">Give your pet a quiet, safe space to settle in and keep the first days calm.</string>
+    <string name="guide_general_p2">Keep food, water, cleaning and quiet time in a simple daily routine.</string>
+    <string name="guide_general_p3">Book a first vet check and ask about preventive care for your pet - Needs vet review.</string>
     <string name="guide_checklist_title">First-week checklist</string>
-    <string name="guide_checklist_progress">%1$s · %2$d of %3$d done</string>
+    <string name="guide_checklist_progress_general">%1$d of %2$d done</string>
     <string name="guide_reset">Reset</string>
     <string name="guide_checklist_reset_title">Reset checklist?</string>
-    <string name="guide_checklist_reset_message">This clears the saved ticks for %1$s. You can tick the items again at any time.</string>
+    <string name="guide_checklist_reset_message_general">This clears the saved Guide checklist ticks. You can tick the items again at any time.</string>
     <string name="guide_checklist_reset_yes">Reset ticks</string>
     <string name="guide_checklist_reset_done">Checklist reset</string>
     <string name="guide_cost_title">First-month cost calculator</string>
     <string name="guide_cost_sub">Starts with Sample amounts in PKR. Tap Edit amounts to change every line to match your own plan.</string>
     <string name="guide_cost_total">Planning total: %1$s</string>
     <string name="guide_cost_edit">Edit amounts</string>
-    <string name="guide_pet_guide_title">%1$s guide</string>
     <string name="guide_pakistan_tips_title">Pakistan tips</string>
 
     <!-- Stage 7: sample checklists -->
@@ -519,23 +522,6 @@
     <string name="guide_check_age_older">Ask a vet about extra check-ups for an older pet — Needs vet review</string>
     <string name="guide_check_budget_review">Review your budget and look for cheaper options if needed</string>
     <string name="guide_check_generic">Checklist item</string>
-
-    <!-- Stage 7: pet-type guides -->
-    <string name="guide_dog_p1">Give your dog a quiet, secure place to settle in and keep the first days calm.</string>
-    <string name="guide_dog_p2">Keep food, water, walks and toilet breaks at regular times so your dog learns the routine.</string>
-    <string name="guide_dog_p3">Ask a vet about vaccinations, deworming and the right food for your dog\'s age — Needs vet review.</string>
-    <string name="guide_cat_p1">Set up a quiet room with a litter tray, food and water in separate spots so your cat can settle slowly.</string>
-    <string name="guide_cat_p2">Cats like routine and resting spots up high. Offer gentle play and let your cat come to you.</string>
-    <string name="guide_cat_p3">Ask a vet about preventive care and a suitable diet for your cat\'s age — Needs vet review.</string>
-    <string name="guide_bird_p1">Place the cage in a calm spot away from kitchen fumes and strong draughts.</string>
-    <string name="guide_bird_p2">Give fresh food and water daily, and keep the cage clean.</string>
-    <string name="guide_bird_p3">Ask a vet who treats birds about company, cage space and preventive care — Needs vet review.</string>
-    <string name="guide_rabbit_p1">Rabbits need plenty of safe space to hop and a quiet place to hide.</string>
-    <string name="guide_rabbit_p2">Keep fresh food and water available and clean the living area often.</string>
-    <string name="guide_rabbit_p3">Ask a vet about a suitable diet, company and preventive care — Needs vet review.</string>
-    <string name="guide_other_p1">Ask a vet or rescue what kind of home, space and company this pet needs — Needs vet review.</string>
-    <string name="guide_other_p2">Keep food, water, cleaning and quiet time in a simple daily routine.</string>
-    <string name="guide_other_p3">Book a first vet check and ask what preventive care is right for this pet — Needs vet review.</string>
 
     <!-- Stage 7: Pakistan tips -->
     <string name="guide_tip_heat">• Summer heat: keep fresh water in the shade and move pets away from hot rooms or parked vehicles — Needs vet review.</string>
@@ -716,6 +702,11 @@
     <string name="community_error_report_failed">Could not send the report. Please try again.</string>
     <string name="community_error_already_reported">You already reported this post.</string>
     <string name="community_new_post">New post</string>
+    <string name="community_edit_post">Edit post</string>
+    <string name="community_delete_post">Delete post</string>
+    <string name="community_delete_post_title">Delete post?</string>
+    <string name="community_delete_post_message">This post will be removed for everyone.</string>
+    <string name="community_post_deleted">Post deleted</string>
     <string name="community_refresh">Refresh</string>
     <string name="community_post_saved">Saved to your list</string>
     <string name="community_post_unsaved">Removed from saved</string>
@@ -737,6 +728,9 @@
 
     <!-- Stage 8: post composer -->
     <string name="new_post_title">New post</string>
+    <string name="edit_post_title">Edit post</string>
+    <string name="edit_post_save">Save changes</string>
+    <string name="edit_post_saved">Post updated</string>
     <string name="new_post_intro">Posts are public. Do not share personal contact details or private medical information.</string>
     <string name="new_post_category_label">Category</string>
     <string name="new_post_pet_label">Pet type</string>
@@ -758,6 +752,7 @@
     <string name="community_detail_loading">Loading post.</string>
     <string name="community_like">Like</string>
     <string name="community_liked">Liked</string>
+    <string name="community_unlike">Unlike</string>
     <string name="community_save">Save</string>
     <string name="community_saved">Saved</string>
     <string name="community_report">Report</string>

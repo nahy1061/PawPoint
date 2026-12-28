@@ -33,10 +33,14 @@ import com.example.pawpoint.util.CommunityRules;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.SessionManager;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Stage 8: Community feed. Loads visible posts from Firestore (or its offline cache),
@@ -69,7 +73,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
     private TextView tvError;
     private AppCompatButton btnRetry;
     private RecyclerView recycler;
-    private AppCompatButton btnNewPost;
+    private FloatingActionButton fabNewPost;
     private Spinner spinnerPet;
     private Spinner spinnerCity;
     private TextView tabAll;
@@ -82,6 +86,9 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
     private final List<Post> allPosts = new ArrayList<>();
     private final List<String> petValues = new ArrayList<>();
     private final List<String> cityValues = new ArrayList<>();
+    private final Set<String> likedIds = new HashSet<>();
+    private final Set<String> likeBusyIds = new HashSet<>();
+    private final Set<String> deletingIds = new HashSet<>();
     private String activeTab = TAB_ALL;
     private String categoryFilter = "";
     private String petFilter = "";
@@ -111,6 +118,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
         adapter = new PostAdapter(this);
         adapter.setCurrentUid(currentUid);
         adapter.setSavedIds(prefs.getSavedPostIds(currentUid));
+        adapter.setLikedIds(likedIds);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         recycler.setAdapter(adapter);
 
@@ -151,7 +159,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
 
         btnReset.setOnClickListener(v -> resetFilters());
         btnRetry.setOnClickListener(v -> loadPosts(true));
-        btnNewPost.setOnClickListener(v -> openNewPost());
+        fabNewPost.setOnClickListener(v -> openNewPost());
 
         setupSpinners();
         updateTabStyles();
@@ -169,7 +177,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
         tvError = view.findViewById(R.id.tv_community_error);
         btnRetry = view.findViewById(R.id.btn_community_retry);
         recycler = view.findViewById(R.id.recycler_community);
-        btnNewPost = view.findViewById(R.id.btn_new_post);
+        fabNewPost = view.findViewById(R.id.fab_new_post);
         spinnerPet = view.findViewById(R.id.spinner_community_pet);
         spinnerCity = view.findViewById(R.id.spinner_community_city);
         tabAll = view.findViewById(R.id.tab_community_all);
@@ -284,7 +292,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
         CommunityRepository.loadVisiblePosts(requireContext().getApplicationContext(),
                 new CommunityRepository.PostsCallback() {
                     @Override
-                    public void onSuccess(List<Post> posts) {
+                    public void onSuccess(List<Post> posts, Set<String> likedPostIds) {
                         if (!viewReady || !isAdded() || token != loadToken) {
                             return;
                         }
@@ -295,6 +303,11 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
                         if (posts != null) {
                             allPosts.addAll(posts);
                         }
+                        likedIds.clear();
+                        if (likedPostIds != null) {
+                            likedIds.addAll(likedPostIds);
+                        }
+                        adapter.setLikedIds(likedIds);
                         render();
                         updateOfflineBanner();
                     }
@@ -322,6 +335,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
         progress.setVisibility(View.GONE);
         errorLayout.setVisibility(View.GONE);
         adapter.setSavedIds(prefs.getSavedPostIds(currentUid));
+        adapter.setLikedIds(likedIds);
         List<Post> visible = CommunityRules.filterAndSort(allPosts, categoryFilter,
                 petFilter, cityFilter, savedOnly, prefs.getSavedPostIds(currentUid));
         updateTabStyles();
@@ -448,6 +462,89 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
     }
 
     @Override
+    public void onToggleLike(Post post) {
+        if (!isAdded() || !viewReady || post == null || post.getId().isEmpty()
+                || post.isHidden()) {
+            return;
+        }
+        final String postId = post.getId();
+        if (likeBusyIds.contains(postId)) {
+            return;
+        }
+        if (!NetworkUtils.isOnline(requireContext())) {
+            Toast.makeText(requireContext(), R.string.error_offline_write,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final boolean wasLiked = likedIds.contains(postId);
+        final int previousCount = post.getLikeCount();
+        final boolean nowLiked = !wasLiked;
+        final int optimisticCount = Math.max(0, previousCount + (nowLiked ? 1 : -1));
+
+        // Change the card first so the heart feels instant; roll back if Firestore rejects it.
+        if (nowLiked) {
+            likedIds.add(postId);
+        } else {
+            likedIds.remove(postId);
+        }
+        post.setLikeCount(optimisticCount);
+        likeBusyIds.add(postId);
+        adapter.setLikedIds(likedIds);
+        adapter.notifyPostChanged(postId);
+
+        CommunityRepository.toggleLike(requireContext(), postId,
+                new CommunityRepository.LikeCallback() {
+                    @Override
+                    public void onSuccess(boolean liked, int likeCount) {
+                        if (!isAdded() || !viewReady) {
+                            return;
+                        }
+                        likeBusyIds.remove(postId);
+                        if (liked) {
+                            likedIds.add(postId);
+                        } else {
+                            likedIds.remove(postId);
+                        }
+                        Post current = findPostById(postId);
+                        if (current != null) {
+                            current.setLikeCount(likeCount);
+                        }
+                        adapter.setLikedIds(likedIds);
+                        adapter.notifyPostChanged(postId);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded() || !viewReady) {
+                            return;
+                        }
+                        likeBusyIds.remove(postId);
+                        if (wasLiked) {
+                            likedIds.add(postId);
+                        } else {
+                            likedIds.remove(postId);
+                        }
+                        Post current = findPostById(postId);
+                        if (current != null && current.getLikeCount() == optimisticCount) {
+                            current.setLikeCount(previousCount);
+                        }
+                        adapter.setLikedIds(likedIds);
+                        adapter.notifyPostChanged(postId);
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private Post findPostById(String postId) {
+        for (Post post : allPosts) {
+            if (postId.equals(post.getId())) {
+                return post;
+            }
+        }
+        return null;
+    }
+
+    @Override
     public void onToggleSave(Post post) {
         if (!isAdded() || post == null || post.getId() == null || post.getId().isEmpty()) {
             return;
@@ -462,6 +559,86 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
         } else {
             adapter.notifyDataSetChanged();
         }
+    }
+
+    @Override
+    public void onEditPost(Post post) {
+        if (!isAdded() || !viewReady || post == null
+                || !CommunityRules.canEditPost(post, currentUid)) {
+            return;
+        }
+        if (!NetworkUtils.isOnline(requireContext())) {
+            Toast.makeText(requireContext(), R.string.error_offline_write,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        startActivity(NewPostActivity.intentForEdit(requireContext(), post));
+    }
+
+    @Override
+    public void onDeletePost(Post post) {
+        if (!isAdded() || !viewReady || post == null
+                || post.getId().isEmpty()
+                || deletingIds.contains(post.getId())
+                || !CommunityRules.canDeletePost(post, currentUid)) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.community_delete_post_title)
+                .setMessage(R.string.community_delete_post_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dialog, which) -> deletePost(post))
+                .show();
+    }
+
+    private void deletePost(Post post) {
+        if (!isAdded() || !viewReady) {
+            return;
+        }
+        final String postId = post.getId();
+        if (deletingIds.contains(postId)) {
+            return;
+        }
+        if (!NetworkUtils.isOnline(requireContext())) {
+            Toast.makeText(requireContext(), R.string.error_offline_write,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        deletingIds.add(postId);
+        CommunityRepository.deletePost(requireContext(), postId,
+                new CommunityRepository.ActionCallback() {
+                    @Override
+                    public void onSuccess() {
+                        if (!isAdded() || !viewReady) {
+                            return;
+                        }
+                        deletingIds.remove(postId);
+                        removePostLocally(postId);
+                        Toast.makeText(requireContext(), R.string.community_post_deleted,
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded() || !viewReady) {
+                            return;
+                        }
+                        deletingIds.remove(postId);
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private void removePostLocally(String postId) {
+        for (int i = allPosts.size() - 1; i >= 0; i--) {
+            if (postId.equals(allPosts.get(i).getId())) {
+                allPosts.remove(i);
+            }
+        }
+        likedIds.remove(postId);
+        likeBusyIds.remove(postId);
+        prefs.setPostSaved(currentUid, postId, false);
+        render();
     }
 
     @Override

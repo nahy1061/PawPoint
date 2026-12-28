@@ -170,8 +170,9 @@ service cloud.firestore {
     // Post fields: authorUid, username, text, category, petType, city,
     // likeCount, reportCount, hidden, vetVerified, createdAt.
     // commentCount was removed so no client can fake or drift a counter.
-    // Posts are not edited or deleted from the app: only the likeCount and
-    // reportCount/hidden transaction updates below are allowed.
+    // Authors may edit content or delete their own post. Edit rules keep all
+    // counters, identity and moderation fields fixed; like/report updates may
+    // only change likeCount, reportCount and hidden as checked below.
     // ---------------------------------------------------------------
     match /posts/{postId} {
       function postPath() {
@@ -222,6 +223,20 @@ service cloud.firestore {
           && before.vetVerified == after.vetVerified;
       }
 
+      // The author may change only text/category/petType/city while visible.
+      // Counters, hidden, authorUid, username, createdAt and vetVerified stay fixed.
+      function authorEdit(before, after) {
+        return before.authorUid == request.auth.uid
+          && before.hidden == false
+          && after.hidden == false
+          && before.likeCount == after.likeCount
+          && before.reportCount == after.reportCount
+          && before.authorUid == after.authorUid
+          && before.username == after.username
+          && before.createdAt == after.createdAt
+          && before.vetVerified == after.vetVerified;
+      }
+
       function likeIncrement(before, after) {
         return before.hidden == false
           && after.hidden == before.hidden
@@ -265,13 +280,16 @@ service cloud.firestore {
 
       allow update: if isSignedIn()
         && validPost(request.resource.data)
-        && samePostContent(resource.data, request.resource.data)
-        && (likeIncrement(resource.data, request.resource.data)
-            || likeDecrement(resource.data, request.resource.data)
-            || reportIncrement(resource.data, request.resource.data));
+        && (
+          (samePostContent(resource.data, request.resource.data)
+            && (likeIncrement(resource.data, request.resource.data)
+                || likeDecrement(resource.data, request.resource.data)
+                || reportIncrement(resource.data, request.resource.data)))
+          || authorEdit(resource.data, request.resource.data)
+        );
 
-      // No client delete: posts stay for review, and the console owner can remove them.
-      allow delete: if false;
+      // The author can delete their own post; the console owner can remove any post.
+      allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
 
       // One like per user: document id is the user's uid.
       // The parent likeCount must move by exactly 1 in the same transaction.

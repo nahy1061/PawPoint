@@ -25,22 +25,19 @@ import com.example.pawpoint.util.GuidePlanRules;
 import com.example.pawpoint.util.MoneyFormat;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.tabs.TabLayout;
 
 import java.util.List;
 import java.util.Set;
 
 /**
- * Stage 7: Guide dashboard. One pet-type tab controls the checklist, guide text,
- * calculator totals and the pet type passed to the rule-based plan.
+ * Stage 7: shared Guide dashboard. One generic checklist, guide text and cost
+ * calculator apply to every pet; plans still keep their own pet type.
  */
 public class GuideFragment extends Fragment implements GuideCostDialogFragment.Listener {
 
     private DBHelper db;
     private AppPrefs prefs;
-    private String selectedType = GuidePlanRules.PET_TYPES[0];
 
-    private TabLayout tabPetType;
     private LinearLayout checklistContainer;
     private TextView tvChecklistProgress;
     private TextView tvCostTotal;
@@ -60,9 +57,7 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         View view = inflater.inflate(R.layout.fragment_guide, container, false);
         db = DBHelper.getInstance(requireContext());
         prefs = new AppPrefs(requireContext());
-        selectedType = prefs.getGuidePetType();
 
-        tabPetType = view.findViewById(R.id.tab_guide_pet);
         checklistContainer = view.findViewById(R.id.checklist_container);
         tvChecklistProgress = view.findViewById(R.id.tv_checklist_progress);
         tvCostTotal = view.findViewById(R.id.tv_cost_total);
@@ -75,7 +70,6 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         tvGuideTip3 = view.findViewById(R.id.tv_guide_tip_3);
         tvGuideTip4 = view.findViewById(R.id.tv_guide_tip_4);
 
-        setupPetTabs();
         bindPakistanTips();
 
         AppCompatButton btnOpenPlan = view.findViewById(R.id.btn_open_plan);
@@ -84,13 +78,13 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         AppCompatButton btnResetChecklist = view.findViewById(R.id.btn_reset_checklist);
 
         btnOpenPlan.setOnClickListener(v -> startActivity(
-                GuidePlanActivity.intentFor(requireContext(), selectedType)));
+                GuidePlanActivity.intentFor(requireContext(), prefs.getGuidePetType())));
         btnOpenQuiz.setOnClickListener(v -> startActivity(
                 new Intent(requireContext(), AdoptionQuizActivity.class)));
         btnOpenCost.setOnClickListener(v -> openCostDialog());
         btnResetChecklist.setOnClickListener(v -> confirmResetChecklist());
 
-        renderPetType();
+        renderGuide();
         return view;
     }
 
@@ -105,56 +99,15 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         renderCostSummary();
     }
 
-    private void setupPetTabs() {
-        for (String type : GuidePlanRules.PET_TYPES) {
-            tabPetType.addTab(tabPetType.newTab().setText(GuideContent.typeLabelRes(type)));
-        }
-        int selectedIndex = 0;
-        for (int i = 0; i < GuidePlanRules.PET_TYPES.length; i++) {
-            if (GuidePlanRules.PET_TYPES[i].equals(selectedType)) {
-                selectedIndex = i;
-                break;
-            }
-        }
-        TabLayout.Tab tab = tabPetType.getTabAt(selectedIndex);
-        if (tab != null) {
-            tab.select();
-        }
-        tabPetType.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                int position = tab == null ? -1 : tab.getPosition();
-                if (position < 0 || position >= GuidePlanRules.PET_TYPES.length) {
-                    return;
-                }
-                String nextType = GuidePlanRules.PET_TYPES[position];
-                if (!nextType.equals(selectedType)) {
-                    selectedType = nextType;
-                    prefs.setGuidePetType(selectedType);
-                    renderPetType();
-                }
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-            }
-        });
-    }
-
-    private void renderPetType() {
+    private void renderGuide() {
         renderChecklist();
         renderCostSummary();
         renderGuideText();
     }
 
     private void renderGuideText() {
-        tvGuideTitle.setText(getString(R.string.guide_pet_guide_title,
-                getString(GuideContent.typeLabelRes(selectedType))));
-        int[] paragraphs = GuideContent.guideParagraphs(selectedType);
+        tvGuideTitle.setText(R.string.guide_general_title);
+        int[] paragraphs = GuideContent.generalGuideParagraphs();
         tvGuideP1.setText(paragraphs[0]);
         tvGuideP2.setText(paragraphs[1]);
         tvGuideP3.setText(paragraphs[2]);
@@ -172,7 +125,7 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         if (getView() == null || checklistContainer == null) {
             return;
         }
-        List<String> keys = GuidePlanRules.firstWeekKeys(selectedType);
+        List<String> keys = GuidePlanRules.sharedFirstWeekKeys();
         Set<String> doneKeys = db.getDoneChecklistKeys();
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         checklistContainer.removeAllViews();
@@ -202,8 +155,7 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
                 done++;
             }
         }
-        tvChecklistProgress.setText(getString(R.string.guide_checklist_progress,
-                getString(GuideContent.typeLabelRes(selectedType)),
+        tvChecklistProgress.setText(getString(R.string.guide_checklist_progress_general,
                 done, checklistContainer.getChildCount()));
     }
 
@@ -211,7 +163,8 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         if (tvCostTotal == null || prefs == null) {
             return;
         }
-        double total = GuidePlanRules.costTotal(prefs.getGuideCosts(selectedType));
+        double total = GuidePlanRules.costTotal(
+                prefs.getGuideCosts(GuidePlanRules.SHARED_COST_TYPE));
         if (total < 0) {
             total = 0;
         }
@@ -223,18 +176,17 @@ public class GuideFragment extends Fragment implements GuideCostDialogFragment.L
         if (getChildFragmentManager().findFragmentByTag(GuideCostDialogFragment.TAG) != null) {
             return;
         }
-        GuideCostDialogFragment.newInstance(selectedType)
+        GuideCostDialogFragment.newInstance(GuidePlanRules.SHARED_COST_TYPE)
                 .show(getChildFragmentManager(), GuideCostDialogFragment.TAG);
     }
 
     private void confirmResetChecklist() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.guide_checklist_reset_title)
-                .setMessage(getString(R.string.guide_checklist_reset_message,
-                        getString(GuideContent.typeLabelRes(selectedType))))
+                .setMessage(R.string.guide_checklist_reset_message_general)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.guide_checklist_reset_yes, (dialog, which) -> {
-                    db.clearChecklistForType(selectedType);
+                    db.clearChecklistForType(GuidePlanRules.SHARED_GUIDE_TYPE);
                     renderChecklist();
                     Toast.makeText(requireContext(), R.string.guide_checklist_reset_done,
                             Toast.LENGTH_SHORT).show();

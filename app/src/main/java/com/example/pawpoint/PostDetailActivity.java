@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.ScrollView;
@@ -11,6 +13,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
@@ -36,7 +41,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.List;
 
-/** Stage 8: one post with like, save, report and comments. */
+/** Stage 8: one post with like, save, report, author edit/delete and comments. */
 public class PostDetailActivity extends AppCompatActivity implements CommentAdapter.Listener {
 
     private static final String EXTRA_POST_ID = "extra_community_post_id";
@@ -80,8 +85,16 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
     private boolean reportedByMe;
     private boolean likeBusy;
     private boolean commentBusy;
+    private boolean deletingPost;
     private int loadToken;
     private int commentsToken;
+
+    private final ActivityResultLauncher<Intent> editPostLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && !isFinishing() && !isDestroyed()) {
+                    loadAll();
+                }
+            });
 
     public static Intent intentFor(Context context, String postId) {
         Intent intent = new Intent(context, PostDetailActivity.class);
@@ -162,6 +175,107 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
         }
     }
 
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_post_detail, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem edit = menu.findItem(R.id.action_post_edit);
+        if (edit != null) {
+            edit.setVisible(currentPost != null
+                    && CommunityRules.canEditPost(currentPost, currentUid));
+            edit.setEnabled(!deletingPost);
+        }
+        MenuItem delete = menu.findItem(R.id.action_post_delete);
+        if (delete != null) {
+            delete.setVisible(currentPost != null
+                    && CommunityRules.canDeletePost(currentPost, currentUid));
+            delete.setEnabled(!deletingPost);
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_post_edit) {
+            editPost();
+            return true;
+        }
+        if (id == R.id.action_post_delete) {
+            confirmDeletePost();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void editPost() {
+        if (currentPost == null || deletingPost
+                || !CommunityRules.canEditPost(currentPost, currentUid)) {
+            return;
+        }
+        if (!NetworkUtils.isOnline(this)) {
+            Toast.makeText(this, R.string.error_offline_write, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        editPostLauncher.launch(NewPostActivity.intentForEdit(this, currentPost));
+    }
+
+    private void confirmDeletePost() {
+        if (currentPost == null || deletingPost
+                || !CommunityRules.canDeletePost(currentPost, currentUid)) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.community_delete_post_title)
+                .setMessage(R.string.community_delete_post_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dialog, which) -> deletePost())
+                .show();
+    }
+
+    private void deletePost() {
+        if (currentPost == null || deletingPost) {
+            return;
+        }
+        if (!NetworkUtils.isOnline(this)) {
+            Toast.makeText(this, R.string.error_offline_write, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int token = loadToken;
+        deletingPost = true;
+        invalidateOptionsMenu();
+        CommunityRepository.deletePost(this, postId,
+                new CommunityRepository.ActionCallback() {
+                    @Override
+                    public void onSuccess() {
+                        if (token != loadToken || isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        deletingPost = false;
+                        prefs.setPostSaved(currentUid, postId, false);
+                        Toast.makeText(PostDetailActivity.this,
+                                R.string.community_post_deleted,
+                                Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (token != loadToken || isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        deletingPost = false;
+                        invalidateOptionsMenu();
+                        Toast.makeText(PostDetailActivity.this, message,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
     private void updateOfflineBanner() {
         tvOffline.setVisibility(NetworkUtils.isOnline(this) ? View.GONE : View.VISIBLE);
     }
@@ -174,7 +288,9 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
         layoutComposer.setVisibility(View.GONE);
         progressDetail.setVisibility(View.VISIBLE);
         currentPost = null;
+        deletingPost = false;
         stopCommentLoading();
+        invalidateOptionsMenu();
         updateOfflineBanner();
 
         if (postId.isEmpty()) {
@@ -196,6 +312,7 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
                 errorLayout.setVisibility(View.GONE);
                 scrollDetail.setVisibility(View.VISIBLE);
                 renderPost();
+                invalidateOptionsMenu();
                 showCommentsState();
                 loadComments();
             }
@@ -243,7 +360,7 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
                     currentPost.getReportCount(), CommunityRules.REPORTS_TO_HIDE));
         }
 
-        boolean canLike = !currentPost.isHidden() && !likeBusy;
+        boolean canLike = !currentPost.isHidden();
         int likeColor = ContextCompat.getColor(this,
                 likedByMe ? R.color.pp_rose_text : R.color.pp_text_secondary);
         ivLike.setImageResource(likedByMe
@@ -277,6 +394,14 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
         if (currentPost == null || currentPost.isHidden() || likeBusy) {
             return;
         }
+        final boolean wasLiked = likedByMe;
+        final int previousCount = currentPost.getLikeCount();
+        final boolean nowLiked = !wasLiked;
+        final int optimisticCount = Math.max(0, previousCount + (nowLiked ? 1 : -1));
+
+        // Update the heart immediately; the transaction result only confirms or rolls it back.
+        likedByMe = nowLiked;
+        currentPost.setLikeCount(optimisticCount);
         likeBusy = true;
         renderPost();
         final int token = loadToken;
@@ -300,6 +425,10 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
                     return;
                 }
                 likeBusy = false;
+                likedByMe = wasLiked;
+                if (currentPost != null) {
+                    currentPost.setLikeCount(previousCount);
+                }
                 renderPost();
                 Toast.makeText(PostDetailActivity.this, message, Toast.LENGTH_LONG).show();
             }

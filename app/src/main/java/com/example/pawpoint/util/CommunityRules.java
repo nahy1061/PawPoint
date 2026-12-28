@@ -158,6 +158,17 @@ public final class CommunityRules {
                 && !post.isOwnedBy(currentUid) && !post.isHidden();
     }
 
+    /** Only the author can delete their own post, even after it is hidden. */
+    public static boolean canDeletePost(Post post, String currentUid) {
+        return post != null && currentUid != null && !currentUid.isEmpty()
+                && post.isOwnedBy(currentUid);
+    }
+
+    /** Hidden posts stay read-only for review, so the author can only edit a visible post. */
+    public static boolean canEditPost(Post post, String currentUid) {
+        return canDeletePost(post, currentUid) && !post.isHidden();
+    }
+
     /** Filters the loaded visible posts and returns the newest matching post first. */
     public static List<Post> filterAndSort(List<Post> posts, String category, String petType,
                                            String city, boolean savedOnly,

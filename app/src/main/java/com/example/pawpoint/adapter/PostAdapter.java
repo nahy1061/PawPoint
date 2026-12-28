@@ -1,15 +1,18 @@
 package com.example.pawpoint.adapter;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pawpoint.R;
@@ -23,21 +26,28 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Stage 8: community post cards. Saving is local and lives in the three-dot menu;
- * likes and reports are handled on the detail screen.
+ * Stage 8: community post cards. Likes toggle on the card; saving is local
+ * and lives in the three-dot menu, together with edit/delete for the author.
  */
 public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder> {
 
     public interface Listener {
         void onPostClick(Post post);
 
+        void onToggleLike(Post post);
+
         void onToggleSave(Post post);
+
+        void onEditPost(Post post);
+
+        void onDeletePost(Post post);
 
         void onReport(Post post);
     }
 
     private final List<Post> items = new ArrayList<>();
     private final Set<String> savedIds = new HashSet<>();
+    private final Set<String> likedIds = new HashSet<>();
     private final Listener listener;
     private String currentUid = "";
 
@@ -56,12 +66,32 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         }
     }
 
+    public void setLikedIds(Set<String> ids) {
+        likedIds.clear();
+        if (ids != null) {
+            likedIds.addAll(ids);
+        }
+    }
+
     public void submit(List<Post> posts) {
         items.clear();
         if (posts != null) {
             items.addAll(posts);
         }
         notifyDataSetChanged();
+    }
+
+    /** Rebinds one card after an optimistic or confirmed like change. */
+    public void notifyPostChanged(String postId) {
+        if (postId == null) {
+            return;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            if (postId.equals(items.get(i).getId())) {
+                notifyItemChanged(i);
+                return;
+            }
+        }
     }
 
     @NonNull
@@ -84,11 +114,21 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         h.pet.setText(ctx.getString(CommunityFormat.petLabelRes(post.getPetType())));
         h.time.setText(CommunityFormat.timeAgo(ctx, post.getCreatedAt(),
                 System.currentTimeMillis()));
-        h.likes.setText(CommunityFormat.likeCount(ctx, post.getLikeCount()));
 
         boolean saved = post.getId() != null && savedIds.contains(post.getId());
+        boolean liked = post.getId() != null && likedIds.contains(post.getId());
+        int likeColor = ContextCompat.getColor(ctx, liked
+                ? R.color.pp_rose_text : R.color.pp_text_secondary);
+        h.likeIcon.setImageResource(liked
+                ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
+        h.likeIcon.setImageTintList(ColorStateList.valueOf(likeColor));
+        h.likes.setText(CommunityFormat.likeCount(ctx, post.getLikeCount()));
+        h.likes.setTextColor(likeColor);
+        h.likeButton.setContentDescription(ctx.getString(liked
+                ? R.string.community_unlike : R.string.community_like));
 
         h.itemView.setOnClickListener(v -> listener.onPostClick(post));
+        h.likeButton.setOnClickListener(v -> listener.onToggleLike(post));
         h.more.setOnClickListener(v -> showMenu(ctx, h.more, post, saved));
     }
 
@@ -99,6 +139,14 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         if (saveItem != null) {
             saveItem.setTitle(saved ? R.string.community_unsave_cd : R.string.community_save);
         }
+        MenuItem editItem = popup.getMenu().findItem(R.id.action_post_edit);
+        if (editItem != null) {
+            editItem.setVisible(CommunityRules.canEditPost(post, currentUid));
+        }
+        MenuItem deleteItem = popup.getMenu().findItem(R.id.action_post_delete);
+        if (deleteItem != null) {
+            deleteItem.setVisible(CommunityRules.canDeletePost(post, currentUid));
+        }
         MenuItem reportItem = popup.getMenu().findItem(R.id.action_post_report);
         if (reportItem != null) {
             reportItem.setVisible(CommunityRules.canReportPost(post, currentUid));
@@ -107,6 +155,14 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
             int id = item.getItemId();
             if (id == R.id.action_post_save) {
                 listener.onToggleSave(post);
+                return true;
+            }
+            if (id == R.id.action_post_edit) {
+                listener.onEditPost(post);
+                return true;
+            }
+            if (id == R.id.action_post_delete) {
+                listener.onDeletePost(post);
                 return true;
             }
             if (id == R.id.action_post_report) {
@@ -130,6 +186,8 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         final TextView text;
         final TextView pet;
         final TextView time;
+        final View likeButton;
+        final ImageView likeIcon;
         final TextView likes;
         final ImageButton more;
 
@@ -141,6 +199,8 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
             text = itemView.findViewById(R.id.tv_post_text);
             pet = itemView.findViewById(R.id.tv_post_pet);
             time = itemView.findViewById(R.id.tv_post_time);
+            likeButton = itemView.findViewById(R.id.btn_post_like);
+            likeIcon = itemView.findViewById(R.id.iv_post_like);
             likes = itemView.findViewById(R.id.tv_post_likes);
             more = itemView.findViewById(R.id.btn_post_more);
         }

@@ -22,15 +22,15 @@ Nearest vets, 24-hour first, one-tap dialler (ACTION_DIAL, no call permission).
 Hours are labelled "user-reported".
 
 ## Guide
-Adoption readiness quiz (budget, space, time, family), pet-type guides, first-week checklist (saved), first-month cost calculator (user can edit every amount), Pakistan tips such as summer heat.
-Rule-based plan: pet type + age + budget + city gives a checklist, estimate and nearby places.
-Done: works offline.
+Adoption readiness quiz (budget, space, time, family), one shared pet care guide, shared first-week checklist (saved), shared first-month cost calculator (user can edit every amount), Pakistan tips such as summer heat.
+Rule-based plan: pet type + age + budget + city gives a checklist, estimate using the shared cost calculator and nearby places.
+Done: works offline; Guide has no pet-type tabs.
 
 ## My Pets
 Profiles, vaccine/deworming reminders, scan vaccine card (OCR, user confirms the date), monthly spending tracker against a budget.
 Done: notification fires; reminders are restored after reboot.
 
 ## Community (text only)
-Categories: Advice, Questions, Experiences, Adoption stories. Pet-type and city tags. Comment, like, save, report.
+Categories: Advice, Questions, Experiences, Adoption stories. Pet-type and city tags. Like from cards or detail, comment, save, report. Authors can edit or delete their own posts.
 Show username only. No selling. A post with 3 reports is hidden; the owner reviews it in the Firebase console.
-"Vet verified" badge is set only from the console.
+"Vet verified" badge is set only from the console. Saved posts stay on this phone; the Saved tab is in Community.

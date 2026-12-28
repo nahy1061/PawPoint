@@ -23,22 +23,42 @@
   bottom Community tab loads visible posts from Firestore (`hidden == false`). It has category
   tabs (All, Advice, Questions, Experiences, Adoption stories, Saved), pet-type and city
   spinners, and a toolbar Refresh. Cards show a colour-coded category tag, optional
-  **Vet verified** badge, username and city, text, pet tag, relative time, a heart with like
-  count and a three-dot menu (save/remove from saved, report). Saving has no separate icon on
-  the card. Saved posts are stored locally on the phone per signed-in uid.
+  **Vet verified** badge, username and city, text, pet tag, relative time, a clickable heart
+  with like count and a three-dot menu (save/remove from saved, edit/delete own post, report).
+  The heart fills rose when liked; saving has no separate icon on the card. Saved posts are
+  stored locally on the phone per signed-in uid. A floating `+` button opens the composer.
+- **Feed and detail likes (`CommunityRepository.loadVisiblePosts`, `CommunityFragment.onToggleLike`,
+  `PostDetailActivity.toggleLike`):** the feed loads the signed-in user's like document for each
+  visible post and returns the liked ids with the posts. Tapping a heart changes it immediately
+  (optimistic update), blocks repeat taps while in flight, and rolls back with a toast if the
+  Firestore transaction fails. Detail does the same using the post's `likeBusy` guard.
+- **Own-post edit/delete (`NewPostActivity.intentForEdit`, `CommunityRepository.updatePost/deletePost`,
+  `PostDetailActivity.onPrepareOptionsMenu`):** only the author sees **Edit post** and
+  **Delete post** in the card and detail overflow menus. Edit reuses the composer with prefilled
+  category, pet type, city and text; saving writes only the four content fields. Delete asks for
+  confirmation, removes the post, clears its local saved id, and refreshes/removes the UI.
+  Hidden own posts can be deleted but not edited.
 - **New post (`NewPostActivity`, `activity_new_post.xml`):** text-only composer with category,
   pet type, city and optional detected/browsed city prefill. A health note says advice is not
   medical advice and **Needs vet review**. The form says posts are public and asks users not to
   share personal contact or private medical details. The draft and spinner choices survive
-  rotation.
+  rotation. The same activity handles edit mode with an edit title, **Save changes** button and
+  `updatePost` call.
 - **Post detail (`PostDetailActivity`, `activity_post_detail.xml`, `CommentAdapter`):** full
   post with its coloured category tag and a forum-style icon action row: heart (Like/Liked),
   bookmark (Save/Saved) and flag (Report). The heart fills rose when liked and the bookmark fills
-  green when saved. It also has a comments list with loading/empty/error/Retry states and a
-  comment composer. Comments are newest last. A user can delete only their own comments after a
-  confirmation. A report asks for a reason. On the third report the post is hidden; the author
-  can still open it and sees a notice, but likes and comments are disabled. Other readers no
-  longer get it from the feed.
+  green when saved. The toolbar overflow offers edit/delete for the post's author (editing
+  refreshes the detail when it returns). It also has a comments list with
+  loading/empty/error/Retry states and a comment composer. Comments are newest last. A user can
+  delete only their own comments after a confirmation. A report asks for a reason. On the third
+  report the post is hidden; the author can still open it and sees a notice, but likes and
+  comments are disabled. Other readers no longer get it from the feed.
+- **Shared Guide follow-up:** the Guide dashboard no longer has pet-type tabs. One shared pet
+  care guide, seven-item checklist (`first_week:General:*`) and one shared cost calculator scope
+  (`GuidePlanRules.SHARED_COST_TYPE`) are shown for everyone. The plan form still chooses a pet
+  type and saves the last built type in `AppPrefs`; every plan estimate uses the shared
+  calculator amounts. This change is documented here because it was requested after Stage 8 was
+  built.
 - **Offline behavior:** reads use Firestore's offline cache when the phone is offline and show
   an offline note. All Stage 8 writes (price, post, comment, like, report, delete) check
   `NetworkUtils.isOnline` first and show an offline message instead of queueing quietly.
@@ -56,7 +76,13 @@
 | Offline reads and blocked writes | `PriceBoardRepository.source`, `CommunityRepository.source`, `NetworkUtils.isOnline` | Firestore reads use `Source.SERVER` online and `Source.CACHE` offline. Firestore security rules only work on the server, so offline writes are refused in the app with a clear message instead of pretending to save. |
 | Firestore transactions | `CommunityRepository.toggleLike`, `reportPost` | A like or report changes two documents (the child document and the parent post's count). A transaction reads both, calculates the new values, and writes them together. Another phone cannot slip in between the read and the write. |
 | One like/report document per user | Collection `posts/{id}/likes/{uid}` and `.../reports/{uid}`, rules `likeIncrement`/`reportIncrement` | The document id is the user's uid. A user can create at most one like and one report per post. The rules check both the child document and the parent post in the same commit using `exists`, `existsAfter` and `getAfter`. |
-| Rules as the real gate | `firestore.rules` helpers `samePostContent`, `likeIncrement`, `likeDecrement`, `reportIncrement`, `validPost`, `validPrice` | The app checks inputs to give friendly errors, but a user can bypass the app. Rules repeat the limits and only allow the exact counter changes: content cannot be edited, likes are +1/-1, reports are +1 up to 3, and the third report sets `hidden = true`. |
+| Rules as the real gate | `firestore.rules` helpers `samePostContent`, `authorEdit`, `likeIncrement`, `likeDecrement`, `reportIncrement`, `validPost`, `validPrice` | The app checks inputs to give friendly errors, but a user can bypass the app. Rules repeat the limits: `authorEdit` allows only the author's visible post to change text/category/petType/city while counters and protected fields stay fixed; like/report updates allow only the exact counter changes, likes are +1/-1, reports are +1 up to 3, and the third report sets `hidden = true`. Delete is allowed only for the author. |
+| Optimistic UI and rollback | `CommunityFragment.onToggleLike`, `PostDetailActivity.toggleLike`, `likeBusyIds` / `likeBusy` | Waiting for a network transaction before moving the heart feels slow. The app updates the heart and count first, guards against double taps, uses the transaction result as the truth, and restores the previous state with a toast if it fails. |
+| Loading feed like state | `CommunityRepository.loadVisiblePosts` (`Tasks.whenAllComplete` on per-post like reads) | A like is stored as `posts/{id}/likes/{uid}`. Loading one document per visible post is simple and needs no collection-group index or wildcard rule. `whenAllComplete` waits for all reads and treats a missing/failed like read as "not liked" so the feed still appears. |
+| Reusing a composer for edit | `NewPostActivity.intentForEdit`, `editMode`, `updatePost`, `editPostLauncher` | One form keeps create and edit validation identical. Extra intent fields prefill the post; `RESULT_OK` tells detail to reload, and the feed already reloads on resume. |
+| Activity result for refresh | `PostDetailActivity.editPostLauncher`, `PriceBoardFragment.addLauncher` | The detail screen needs to know an edit succeeded. `ActivityResultLauncher` refreshes only when the form returns `RESULT_OK`, not when the user cancels. |
+| Hard delete and orphaned subcollections | `CommunityRepository.deletePost`, `firestore.rules` `posts` delete rule | Deleting a Firestore document does not delete its `comments`, `likes` or `reports` subcollections. Those documents become unreachable from the app because rules check the parent post exists. No recursive cleanup is implemented. |
+| Shared Guide scopes | `GuidePlanRules.SHARED_GUIDE_TYPE`, `sharedFirstWeekKeys`, `SHARED_COST_TYPE`, `GuideFragment`, `GuidePlanActivity.renderPlan` | Shared tasks and costs need stable keys that do not depend on a pet type, so the keys use `General` for checklist ticks and `Other` for saved calculator amounts. Plans still keep their own pet-type checklist keys and remember the last built type in `AppPrefs`. |
 | Hidden post visibility | `posts` read rule, `CommunityRepository.loadVisiblePosts`, `PostDetailActivity.renderPost` | The feed query asks for `hidden == false`. The rule allows hidden posts to be read only by their author. After the third report the post leaves other users' feeds; the author can still read it in detail with actions disabled. |
 | Local saved posts | `AppPrefs.getSavedPostIds/setPostSaved`, `CommunityFragment.onToggleSave` | A saved post is only the post id in this phone's SharedPreferences (`pawpoint_prefs`, key `saved_posts_<uid>`). Nothing is uploaded to Firestore, so saves do not follow the account to another phone and disappear if app data is cleared. The Saved tab filters the loaded feed by these ids. A defensive copy of the id set is returned, and ids are namespaced per uid so accounts on the same phone do not share saved lists. |
 | Colour-coded category tags | `CommunityFormat.categoryBackgroundRes/categoryTextColorRes/applyCategoryTag`, used by `PostAdapter` and `PostDetailActivity` | Each category tag uses its own soft tag colour from `colors.xml` and `values-night/colors.xml` (Advice sage, Questions honey, Experiences peach, Adoption stories rose). One helper decides the background and readable text colour, so the feed and detail screen always match and dark mode switches automatically. |
@@ -101,6 +127,18 @@
    appends it locally. `deleteComment` deletes a comment after confirming; the adapter shows the
    delete button only for `CommunityRules.canDeleteComment`. Rules allow create only on a
    visible post and delete only for the comment's author.
+8. **Like from the feed:** `loadVisiblePosts` first loads the visible posts, then starts one
+   like-document read per post and returns `onSuccess(posts, likedPostIds)`. `CommunityFragment`
+   paints the heart immediately on tap. `toggleLike` still runs the same Firestore transaction
+   as detail; the callback either confirms the server count or rolls the heart back.
+9. **Edit or delete an own post:** the adapter/detail menu shows those actions only when
+   `CommunityRules.canEditPost` or `canDeletePost` returns true. Edit opens `NewPostActivity`
+   with the post id and current fields; `updatePost` sends only the four editable fields. Delete
+   confirms, calls `deletePost`, clears the local saved id, and updates or closes the screen.
+   The rules check ownership again on the server.
+10. **Shared Guide:** `GuideFragment` reads `sharedFirstWeekKeys` and `SHARED_COST_TYPE` instead
+    of a selected pet-type tab. `GuidePlanActivity` still builds a pet-type checklist and saves
+    that pet type with `prefs.setGuidePetType`; its estimate reads the shared calculator amounts.
 
 ## Security rules and why they matter
 - **`prices/{priceId}`:** sign-in required to read. Create requires `ownerUid == auth.uid`,
@@ -110,18 +148,21 @@
   them.
 - **`posts/{postId}`:** create needs `authorUid == auth.uid`, zero like/report counts,
   `hidden == false` and `vetVerified == false`; the exact schema is checked. Update first
-  checks the full new document and `samePostContent` (author, username, text, category, pet
-  type, city, createdAt, vetVerified must not change). It is then allowed only if exactly one
-  valid case is true:
-  - `likeIncrement`: post was not hidden, like count +1, report count unchanged, the current
-    uid's like doc did not exist before and exists after the commit.
-  - `likeDecrement`: post was not hidden and had at least one like, like count -1, report count
-    unchanged, the like doc existed before and is gone after.
-  - `reportIncrement`: reporter is not the author, post was not hidden, like count unchanged,
-    report count +1 (never above 3), `hidden` equals `reportCount >= 3`, and the reporter's
-    report doc did not exist before and exists after.
-  Delete is false. The console owner can still edit or delete posts, including setting
-  `vetVerified = true` or `hidden`.
+  checks the full new document. It is allowed in either of these cases:
+  - `authorEdit`: the signed-in user is the author, the post was visible and stays visible,
+    like/report counts do not change, and authorUid, username, createdAt and vetVerified stay
+    fixed. `validPost` limits the changed content to valid text/category/petType/city fields.
+  - `samePostContent` (author, username, text, category, pet type, city, createdAt,
+    vetVerified must not change) plus exactly one transaction case:
+    - `likeIncrement`: post was not hidden, like count +1, report count unchanged, the current
+      uid's like doc did not exist before and exists after the commit.
+    - `likeDecrement`: post was not hidden and had at least one like, like count -1, report
+      count unchanged, the like doc existed before and is gone after.
+    - `reportIncrement`: reporter is not the author, post was not hidden, like count
+      unchanged, report count +1 (never above 3), `hidden` equals `reportCount >= 3`, and the
+      reporter's report doc did not exist before and exists after.
+  Delete is allowed only when `resource.data.authorUid == request.auth.uid`. The console owner
+  can still edit or delete any post, including setting `vetVerified = true` or `hidden`.
 - **`likes/{uid}` and `reports/{uid}`:** child writes must match the signed-in uid and exact
   keys. The like create rule checks the parent is visible and its like count rose by 1; delete
   checks it fell by 1. The report create rule checks the parent is visible, the reporter is not
@@ -134,25 +175,29 @@
 
 ## Tests and what they cover
 - Run `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`.
-- Result: **`assembleDebug` succeeds; 147 local JUnit tests pass in 22 suites, 0 failures.**
-- Stage 7 ended at 130 tests in 20 suites. Stage 8 adds **17 tests in 2 new suites**:
+- Result: **`assembleDebug` succeeds; 149 local JUnit tests pass in 22 suites, 0 failures.**
+- Stage 7 ended at 130 tests in 20 suites. Stage 8 originally added **17 tests in 2 new suites**:
   - `PriceBoardRulesTest` (8): strict positive decimal parsing (blanks, zero, negatives,
     scientific notation, too many decimals, over max), price per kg and invalid inputs, future
     date rejection, the 60-day old boundary (60 days is not old, 61 is), missing date/bad fields
     being skipped, cheapest-per-kg sorting with invalid rows removed, equal-price tie using the
     newer report, and text length limits.
-  - `CommunityRulesTest` (9): username cleaning, truncation and fallback; canonical categories
-    and pet types; draft validation; text limits; report reason validation; hiding at 3
-    reports; author-only comment deletion; owner/hidden/blank report restrictions; feed
-    filtering by category/pet/city/saved, newest-first sorting and hidden posts being excluded
-    even when their id is saved.
+  - `CommunityRulesTest` now has 10 tests: username cleaning, truncation and fallback;
+    canonical categories and pet types; draft validation; text limits; report reason
+    validation; hiding at 3 reports; author-only comment deletion; author-only edit/delete
+    (including hidden post rules); owner/hidden/blank report restrictions; feed filtering by
+    category/pet/city/saved, newest-first sorting and hidden posts being excluded even when
+    their id is saved.
+  - `GuidePlanRulesTest` now has 13 tests: the original 12 plus one for the seven
+    `first_week:General:*` shared Guide keys having no pet-specific item.
 - These are local JUnit tests only. They do not run Firebase or prove the Firestore rules
   deploy correctly. Still need a physical-device and Firebase console check: publish the rules;
-  online create/read/update/delete for prices/posts/comments/likes/reports; the third report
-  hiding a post for other accounts while the author still sees it; offline cache reads and
-  write-block messages; Add Price form keyboard, date picker, rotation and small screen; New
-  Post rotation and 1000-character counter; Post Detail comments, rotation and keyboard; dark
-  mode and accessibility.
+  online create/read/update/delete for prices/posts/comments/likes/reports, including author
+  edit/delete and deleting a post's orphaned child documents; the third report hiding a post
+  for other accounts while the author still sees it; feed/detail like toggles and rollback;
+  offline cache reads and write-block messages; floating `+` placement; Add Price/New Post/Edit
+  Post keyboard, rotation and small screen; shared Guide layout with no pet tabs; dark mode and
+  accessibility.
 
 ## Three small exercises (simple English)
 1. **Add a cheaper 4 kg pack.** In `PriceBoardRulesTest.visibleSortedCheapestPerKgFirstAndSkipsInvalidRows`,

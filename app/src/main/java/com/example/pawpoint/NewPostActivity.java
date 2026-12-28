@@ -17,6 +17,7 @@ import androidx.appcompat.widget.Toolbar;
 
 import com.example.pawpoint.data.local.AppPrefs;
 import com.example.pawpoint.data.repo.CommunityRepository;
+import com.example.pawpoint.model.Post;
 import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.CommunityFormat;
 import com.example.pawpoint.util.CommunityRules;
@@ -28,10 +29,14 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stage 8: text-only community post composer with category, pet type and city. */
+/** Stage 8: text-only community post composer, also reused to edit an own post. */
 public class NewPostActivity extends AppCompatActivity {
 
+    private static final String EXTRA_POST_ID = "extra_edit_post_id";
+    private static final String EXTRA_CATEGORY = "extra_new_post_category";
+    private static final String EXTRA_PET = "extra_new_post_pet";
     private static final String EXTRA_CITY = "extra_new_post_city";
+    private static final String EXTRA_TEXT = "extra_new_post_text";
     private static final String STATE_CATEGORY = "state_new_category";
     private static final String STATE_PET = "state_new_pet";
     private static final String STATE_CITY = "state_new_city";
@@ -47,10 +52,25 @@ public class NewPostActivity extends AppCompatActivity {
 
     private final List<String> cityValues = new ArrayList<>();
     private boolean saving;
+    private boolean editMode;
+    private String editPostId = "";
 
     public static Intent intentFor(Context context, String city) {
         Intent intent = new Intent(context, NewPostActivity.class);
         intent.putExtra(EXTRA_CITY, city);
+        return intent;
+    }
+
+    public static Intent intentForEdit(Context context, Post post) {
+        Intent intent = new Intent(context, NewPostActivity.class);
+        if (post == null) {
+            return intent;
+        }
+        intent.putExtra(EXTRA_POST_ID, post.getId());
+        intent.putExtra(EXTRA_CATEGORY, post.getCategory());
+        intent.putExtra(EXTRA_PET, post.getPetType());
+        intent.putExtra(EXTRA_CITY, post.getCity());
+        intent.putExtra(EXTRA_TEXT, post.getText());
         return intent;
     }
 
@@ -60,8 +80,12 @@ public class NewPostActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_new_post);
         UiUtils.applyInsets(findViewById(R.id.root));
+        Intent launchIntent = getIntent();
+        editPostId = launchIntent == null || launchIntent.getStringExtra(EXTRA_POST_ID) == null
+                ? "" : launchIntent.getStringExtra(EXTRA_POST_ID).trim();
+        editMode = !editPostId.isEmpty();
         UiUtils.setupBackToolbar(this, (Toolbar) findViewById(R.id.toolbar),
-                R.string.new_post_title);
+                editMode ? R.string.edit_post_title : R.string.new_post_title);
 
         spinnerCategory = findViewById(R.id.spinner_new_category);
         spinnerPet = findViewById(R.id.spinner_new_pet);
@@ -80,11 +104,30 @@ public class NewPostActivity extends AppCompatActivity {
             spinnerCity.setSelection(clamp(savedInstanceState.getInt(STATE_CITY, 0),
                     0, cityValues.size()));
             etText.setText(savedInstanceState.getString(STATE_TEXT, ""));
+        } else if (editMode) {
+            spinnerCategory.setSelection(indexOf(CommunityRules.CATEGORIES,
+                    launchIntent.getStringExtra(EXTRA_CATEGORY)));
+            spinnerPet.setSelection(indexOf(CommunityRules.PET_TYPES,
+                    launchIntent.getStringExtra(EXTRA_PET)));
+            spinnerCity.setSelection(initialCityPosition());
+            etText.setText(launchIntent.getStringExtra(EXTRA_TEXT));
         } else {
             spinnerCity.setSelection(initialCityPosition());
         }
 
+        btnPublish.setText(editMode ? R.string.edit_post_save : R.string.new_post_publish);
         btnPublish.setOnClickListener(v -> publish());
+    }
+
+    private int indexOf(String[] values, String wanted) {
+        if (wanted != null) {
+            for (int i = 0; i < values.length; i++) {
+                if (values[i].equalsIgnoreCase(wanted.trim())) {
+                    return i;
+                }
+            }
+        }
+        return 0;
     }
 
     private int clamp(int value, int min, int max) {
@@ -188,28 +231,34 @@ public class NewPostActivity extends AppCompatActivity {
         }
 
         setSaving(true);
-        CommunityRepository.createPost(this, category, petType, city, text,
-                new CommunityRepository.ActionCallback() {
-                    @Override
-                    public void onSuccess() {
-                        if (isFinishing() || isDestroyed()) {
-                            return;
-                        }
-                        setSaving(false);
-                        UiUtils.toast(NewPostActivity.this, R.string.new_post_published);
-                        setResult(RESULT_OK);
-                        finish();
-                    }
+        CommunityRepository.ActionCallback callback = new CommunityRepository.ActionCallback() {
+            @Override
+            public void onSuccess() {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                setSaving(false);
+                UiUtils.toast(NewPostActivity.this, editMode
+                        ? R.string.edit_post_saved : R.string.new_post_published);
+                setResult(RESULT_OK);
+                finish();
+            }
 
-                    @Override
-                    public void onError(String message) {
-                        if (isFinishing() || isDestroyed()) {
-                            return;
-                        }
-                        setSaving(false);
-                        showError(message);
-                    }
-                });
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                setSaving(false);
+                showError(message);
+            }
+        };
+        if (editMode) {
+            CommunityRepository.updatePost(this, editPostId, category, petType, city, text,
+                    callback);
+        } else {
+            CommunityRepository.createPost(this, category, petType, city, text, callback);
+        }
     }
 
     private void showError(String message) {
@@ -220,7 +269,8 @@ public class NewPostActivity extends AppCompatActivity {
     private void setSaving(boolean busy) {
         saving = busy;
         btnPublish.setEnabled(!busy);
-        btnPublish.setText(busy ? R.string.saving : R.string.new_post_publish);
+        btnPublish.setText(busy ? R.string.saving
+                : (editMode ? R.string.edit_post_save : R.string.new_post_publish));
     }
 
     @Override

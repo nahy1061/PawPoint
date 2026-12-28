@@ -17,7 +17,7 @@ import java.util.Set;
  * SharedPreferences (Stage 2): small user choices that are not rows in SQLite.
  * Stage 5: the city is detected from the phone location and kept read-only; the
  * Explore radius is saved here too.
- * Stage 7: the selected Guide pet type and editable cost amounts live here.
+ * Stage 7: the last plan pet type and shared editable Guide cost amounts live here.
  */
 public class AppPrefs {
 
@@ -192,7 +192,7 @@ public class AppPrefs {
 
     // ------------------------------------------------------- Guide (Stage 7)
 
-    /** Last pet-type tab chosen in Guide; survives switching bottom-bar tabs. */
+    /** Last pet type chosen in a plan; used as the next plan's starting choice. */
     public String getGuidePetType() {
         String saved = prefs.getString(KEY_GUIDE_PET_TYPE, GuidePlanRules.PET_TYPES[0]);
         return GuidePlanRules.normalizeType(saved);
@@ -203,7 +203,7 @@ public class AppPrefs {
                 GuidePlanRules.normalizeType(petType)).apply();
     }
 
-    /** One saved calculator line for a pet type, or the sample default if not edited yet. */
+    /** One saved calculator line for a scope, or the sample default if not edited yet. */
     public double getGuideCost(String petType, String costKey, double fallback) {
         String raw = prefs.getString(guideCostKey(petType, costKey), null);
         if (raw == null) {

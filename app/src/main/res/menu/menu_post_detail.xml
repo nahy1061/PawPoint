@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_post_edit"
+        android:title="@string/community_edit_post"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_post_delete"
+        android:title="@string/community_delete_post"
+        app:showAsAction="never" />
+</menu>

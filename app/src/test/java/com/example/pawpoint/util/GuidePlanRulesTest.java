@@ -57,6 +57,20 @@ public class GuidePlanRulesTest {
     }
 
     @Test
+    public void sharedFirstWeekKeysHaveTheSevenCommonTasksOnly() {
+        List<String> shared = GuidePlanRules.sharedFirstWeekKeys();
+        assertEquals(7, shared.size());
+        assertEquals(shared.size(), new HashSet<>(shared).size());
+        assertTrue(shared.contains("first_week:General:space"));
+        assertTrue(shared.contains("first_week:General:vet_check"));
+        assertTrue(shared.contains("first_week:General:budget"));
+        for (String key : shared) {
+            assertFalse(key.contains("_id_tag"));
+            assertFalse(key.contains("cat_litter"));
+        }
+    }
+
+    @Test
     public void planChecklistAddsAgePromptAndBudgetPrompt() {
         List<String> youngDog = GuidePlanRules.planChecklistKeys(Pet.TYPE_DOG, 2);
         List<String> juniorCat = GuidePlanRules.planChecklistKeys(Pet.TYPE_CAT, 6);

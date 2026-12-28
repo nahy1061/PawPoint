@@ -121,6 +121,24 @@ public class CommunityRulesTest {
     }
 
     @Test
+    public void onlyTheAuthorCanEditOrDeleteAPost() {
+        Post visible = post("p1", "Advice", Pet.TYPE_DOG, "Lahore", 100, false);
+        visible.setAuthorUid("owner");
+        assertTrue(CommunityRules.canEditPost(visible, "owner"));
+        assertTrue(CommunityRules.canDeletePost(visible, "owner"));
+        assertFalse(CommunityRules.canEditPost(visible, "reader"));
+        assertFalse(CommunityRules.canDeletePost(visible, "reader"));
+        assertFalse(CommunityRules.canEditPost(visible, ""));
+        assertFalse(CommunityRules.canDeletePost(visible, null));
+        assertFalse(CommunityRules.canEditPost(null, "owner"));
+        assertFalse(CommunityRules.canDeletePost(null, "owner"));
+
+        visible.setHidden(true);
+        assertFalse(CommunityRules.canEditPost(visible, "owner"));
+        assertTrue(CommunityRules.canDeletePost(visible, "owner"));
+    }
+
+    @Test
     public void ownOrHiddenPostsCannotBeReported() {
         Post post = post("p1", "Advice", Pet.TYPE_DOG, "Lahore", 100, false);
         post.setAuthorUid("owner");

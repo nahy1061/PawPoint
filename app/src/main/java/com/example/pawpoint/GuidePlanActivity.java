@@ -45,7 +45,7 @@ import java.util.Set;
 /**
  * Stage 7: rule-based pet plan.
  * Takes pet type, age, first-month budget and city, then shows a checklist,
- * a first-month estimate from the saved calculator amounts, and nearby places.
+ * a first-month estimate from the shared saved calculator amounts, and nearby places.
  * The plan itself works offline from saved data; nearby places can also be
  * refreshed from OpenStreetMap when the phone is online.
  */
@@ -303,6 +303,7 @@ public class GuidePlanActivity extends AppCompatActivity {
         builtAge = age;
         builtBudget = budget;
         builtCity = selectedCity();
+        prefs.setGuidePetType(builtType);
         hasPlan = true;
 
         renderPlan();
@@ -323,11 +324,11 @@ public class GuidePlanActivity extends AppCompatActivity {
         tvAgeBand.setText(getString(R.string.guide_plan_age_band,
                 getString(GuideContent.ageBandLabelRes(GuidePlanRules.ageBand(builtAge)))));
 
-        double[] costs = prefs.getGuideCosts(builtType);
+        double[] costs = prefs.getGuideCosts(GuidePlanRules.SHARED_COST_TYPE);
         double total = GuidePlanRules.costTotal(costs);
         if (total < 0) {
             // Defensive fallback; AppPrefs normally always returns valid amounts.
-            costs = GuidePlanRules.defaultCosts(builtType);
+            costs = GuidePlanRules.defaultCosts(GuidePlanRules.SHARED_COST_TYPE);
             total = GuidePlanRules.costTotal(costs);
         }
         tvEstimateTotal.setText(MoneyFormat.pkr(total));

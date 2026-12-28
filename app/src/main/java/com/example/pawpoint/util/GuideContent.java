@@ -122,30 +122,11 @@ public final class GuideContent {
         return R.string.category_place;
     }
 
-    public static int[] guideParagraphs(String petType) {
-        String type = GuidePlanRules.normalizeType(petType);
-        if (Pet.TYPE_DOG.equals(type)) {
-            return new int[]{
-                    R.string.guide_dog_p1, R.string.guide_dog_p2, R.string.guide_dog_p3
-            };
-        }
-        if (Pet.TYPE_CAT.equals(type)) {
-            return new int[]{
-                    R.string.guide_cat_p1, R.string.guide_cat_p2, R.string.guide_cat_p3
-            };
-        }
-        if (Pet.TYPE_BIRD.equals(type)) {
-            return new int[]{
-                    R.string.guide_bird_p1, R.string.guide_bird_p2, R.string.guide_bird_p3
-            };
-        }
-        if (Pet.TYPE_RABBIT.equals(type)) {
-            return new int[]{
-                    R.string.guide_rabbit_p1, R.string.guide_rabbit_p2, R.string.guide_rabbit_p3
-            };
-        }
+    public static int[] generalGuideParagraphs() {
         return new int[]{
-                R.string.guide_other_p1, R.string.guide_other_p2, R.string.guide_other_p3
+                R.string.guide_general_p1,
+                R.string.guide_general_p2,
+                R.string.guide_general_p3
         };
     }
 

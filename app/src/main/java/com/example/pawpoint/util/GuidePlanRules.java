@@ -18,6 +18,12 @@ public final class GuidePlanRules {
             Pet.TYPE_DOG, Pet.TYPE_CAT, Pet.TYPE_BIRD, Pet.TYPE_RABBIT, Pet.TYPE_OTHER
     };
 
+    /** Shared Guide dashboard scope; plans keep their own pet-type scopes. */
+    public static final String SHARED_GUIDE_TYPE = "General";
+
+    /** Shared calculator preference scope; AppPrefs normalizes this to Other. */
+    public static final String SHARED_COST_TYPE = Pet.TYPE_OTHER;
+
     public static final int MIN_AGE_MONTHS = 0;
     public static final int MAX_AGE_MONTHS = 600;
     public static final double MAX_AMOUNT = 99999999.99;
@@ -71,6 +77,15 @@ public final class GuidePlanRules {
             keys.add("first_week:" + type + ":" + code);
         }
         keys.add("first_week:" + type + ":" + typeItemCode(type));
+        return keys;
+    }
+
+    /** Seven common first-week tasks shown on the shared Guide dashboard. */
+    public static List<String> sharedFirstWeekKeys() {
+        List<String> keys = new ArrayList<>();
+        for (String code : COMMON_FIRST_WEEK_CODES) {
+            keys.add("first_week:" + SHARED_GUIDE_TYPE + ":" + code);
+        }
         return keys;
     }
 

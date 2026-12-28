@@ -24,8 +24,10 @@ import com.google.firebase.firestore.Transaction;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Stage 8: Firestore access for posts, comments, likes and reports.
@@ -35,7 +37,7 @@ import java.util.Map;
 public final class CommunityRepository {
 
     public interface PostsCallback {
-        void onSuccess(List<Post> posts);
+        void onSuccess(List<Post> posts, Set<String> likedPostIds);
 
         void onError(String message);
     }
@@ -88,12 +90,15 @@ public final class CommunityRepository {
 
     public static void loadVisiblePosts(Context context, PostsCallback cb) {
         final Context app = context.getApplicationContext();
-        if (!signedIn(app)) {
+        SessionManager session = new SessionManager(app);
+        final String uid = session.getUid();
+        if (!session.isLoggedIn() || uid.isEmpty()) {
             cb.onError(app.getString(R.string.error_signin_required));
             return;
         }
-        Source source = source(app);
-        FirebaseFirestore.getInstance().collection("posts")
+        final Source source = source(app);
+        final FirebaseFirestore db = FirebaseFirestore.getInstance();
+        db.collection("posts")
                 .whereEqualTo("hidden", false)
                 .get(source)
                 .addOnCompleteListener(task -> {
@@ -112,7 +117,31 @@ public final class CommunityRepository {
                             }
                         }
                     }
-                    cb.onSuccess(CommunityRules.filterAndSort(posts, "", "", "", false, null));
+                    final List<Post> visible = CommunityRules.filterAndSort(
+                            posts, "", "", "", false, null);
+                    if (visible.isEmpty()) {
+                        cb.onSuccess(visible, new HashSet<>());
+                        return;
+                    }
+                    // Load this user's like document for each visible post so feed hearts start filled.
+                    final List<String> postIds = new ArrayList<>();
+                    final List<Task<DocumentSnapshot>> likeTasks = new ArrayList<>();
+                    for (Post post : visible) {
+                        postIds.add(post.getId());
+                        likeTasks.add(db.collection("posts").document(post.getId())
+                                .collection("likes").document(uid).get(source));
+                    }
+                    Tasks.whenAllComplete(likeTasks).addOnCompleteListener(allTask -> {
+                        Set<String> likedIds = new HashSet<>();
+                        for (int i = 0; i < likeTasks.size(); i++) {
+                            Task<DocumentSnapshot> likeTask = likeTasks.get(i);
+                            if (likeTask.isSuccessful() && likeTask.getResult() != null
+                                    && likeTask.getResult().exists()) {
+                                likedIds.add(postIds.get(i));
+                            }
+                        }
+                        cb.onSuccess(visible, likedIds);
+                    });
                 });
     }
 
@@ -228,6 +257,78 @@ public final class CommunityRepository {
         data.put("vetVerified", false);
         data.put("createdAt", System.currentTimeMillis());
         FirebaseFirestore.getInstance().collection("posts").add(data)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        cb.onSuccess();
+                    } else {
+                        cb.onError(errorMessage(app, task.getException()));
+                    }
+                });
+    }
+
+    /** Updates only the editable content fields of an author's own visible post. */
+    public static void updatePost(Context context, String postId, String category,
+                                  String petType, String city, String text,
+                                  ActionCallback cb) {
+        final Context app = context.getApplicationContext();
+        SessionManager session = new SessionManager(app);
+        String uid = session.getUid();
+        if (!session.isLoggedIn() || uid.isEmpty()) {
+            cb.onError(app.getString(R.string.error_signin_required));
+            return;
+        }
+        if (!NetworkUtils.isOnline(app)) {
+            cb.onError(app.getString(R.string.error_offline_write));
+            return;
+        }
+        if (postId == null || postId.trim().isEmpty()) {
+            cb.onError(app.getString(R.string.community_error_post_not_found));
+            return;
+        }
+        String safeCategory = category == null ? "" : category.trim();
+        String safePetType = petType == null ? "" : petType.trim();
+        String safeCity = CityCoords.normalize(city);
+        String safeText = text == null ? "" : text.trim();
+        if (!CommunityRules.isValidPostDraft(safeCategory, safePetType,
+                safeCity == null ? "" : safeCity, safeText)) {
+            cb.onError(app.getString(R.string.community_error_invalid_post));
+            return;
+        }
+        Map<String, Object> changes = new HashMap<>();
+        changes.put("category", safeCategory);
+        changes.put("petType", safePetType);
+        changes.put("city", safeCity);
+        changes.put("text", safeText);
+        FirebaseFirestore.getInstance().collection("posts").document(postId.trim())
+                .update(changes)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        cb.onSuccess();
+                    } else {
+                        cb.onError(errorMessage(app, task.getException()));
+                    }
+                });
+    }
+
+    /** Deletes the author's own post document. */
+    public static void deletePost(Context context, String postId, ActionCallback cb) {
+        final Context app = context.getApplicationContext();
+        SessionManager session = new SessionManager(app);
+        String uid = session.getUid();
+        if (!session.isLoggedIn() || uid.isEmpty()) {
+            cb.onError(app.getString(R.string.error_signin_required));
+            return;
+        }
+        if (!NetworkUtils.isOnline(app)) {
+            cb.onError(app.getString(R.string.error_offline_write));
+            return;
+        }
+        if (postId == null || postId.trim().isEmpty()) {
+            cb.onError(app.getString(R.string.community_error_post_not_found));
+            return;
+        }
+        FirebaseFirestore.getInstance().collection("posts").document(postId.trim())
+                .delete()
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         cb.onSuccess();

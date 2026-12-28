@@ -347,30 +347,33 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 
 ## Stage 7: Guide and rule-based plan
 - **Guide tab (`fragment/GuideFragment`, `fragment_guide.xml`):** the bottom `nav_guide` tab now
-  opens a real dashboard instead of a shell. It has a permanent general-guidance disclaimer, pet
-  type tabs (Dog, Cat, Bird, Rabbit, Other) and cards for the plan, quiz, first-week checklist,
-  cost calculator, pet guide and Pakistan tips. The selected pet-type tab is saved in `AppPrefs`,
-  and the cards below the tabs change with it.
-- **First-week checklist:** 8 items per pet type - 7 shared tasks plus one type-specific task
-  (for example a dog ID tag, cat litter tray, bird cage or rabbit pen). Ticks save immediately
-  in the existing SQLite `checklist` table (`DBHelper.getDoneChecklistKeys/setChecklistDone`), so
-  the database stays at version 4. Keys are scoped as `first_week:<type>:<item>`; plan-only ticks
-  use `plan:<type>:<item>`. Reset asks for confirmation and clears both groups for the current
-  pet type only (`clearChecklistForType`). Guide reloads ticks in `onResume`, so changes made in a
-  plan are reflected when returning.
+  opens a real dashboard instead of a shell. It has a permanent general-guidance disclaimer and
+  cards for the plan, quiz, shared first-week checklist, shared cost calculator, pet care guide
+  and Pakistan tips. A later Stage 8 follow-up removed the per-pet dashboard tabs: the Guide
+  dashboard now shows one generic guide, checklist and calculator total. The plan form still
+  chooses a pet type and remembers the last built type in `AppPrefs`.
+- **First-week checklist:** the shared Guide dashboard has 7 common tasks under
+  `first_week:General:<item>` (`GuidePlanRules.sharedFirstWeekKeys`). A rule-based plan keeps 8
+  items for its chosen pet type - the 7 common tasks plus one type-specific task (for example a
+  dog ID tag, cat litter tray, bird cage or rabbit pen). Ticks save immediately in the existing
+  SQLite `checklist` table (`DBHelper.getDoneChecklistKeys/setChecklistDone`), so the database
+  stays at version 4. Plan-only ticks use `plan:<type>:<item>`. Reset asks for confirmation and
+  clears only the shared Guide ticks (`first_week:General:*`) on the dashboard. Guide reloads
+  ticks in `onResume`, so changes made in a plan are reflected when returning.
 - **Cost calculator (`dialog/GuideCostDialogFragment`, `dialog_guide_cost.xml`):** six editable
-  PKR lines per pet type (food, bedding/litter, vet fund, carrier/cage, bowls/toys and
-  grooming/other). It starts from clearly labelled **Sample** amounts that are planning
-  placeholders, not real shop prices. `GuidePlanRules.parseAmount` accepts whole amounts and up
-  to two decimals from 0 to 99,999,999.99; the dialog shows a live total, marks invalid fields
-  with errors and blocks Save until all six are valid. Reset to Sample refills the fields but
-  only changes saved values after Save. Saved amounts live in `AppPrefs` per pet type, and the
-  dialog survives rotation with unsaved edits. It is shown on `GuideFragment`'s child fragment
-  manager so its `Listener` callback updates the Guide total after Save.
-- **Guide content (`util/GuideContent`, Stage 7 strings in `strings.xml`):** three short
-  paragraphs per pet type plus four Pakistan tips (summer heat, power cuts, monsoon and emergency
-  readiness). Health-related lines carry **Needs vet review**, and the screen states that this is
-  general guidance, not a replacement for a vet.
+  PKR lines (food, bedding/litter, vet fund, carrier/cage, bowls/toys and grooming/other) in one
+  shared Guide scope (`GuidePlanRules.SHARED_COST_TYPE`, stored under `Other`). It starts from
+  clearly labelled **Sample** amounts that are planning placeholders, not real shop prices.
+  `GuidePlanRules.parseAmount` accepts whole amounts and up to two decimals from 0 to
+  99,999,999.99; the dialog shows a live total, marks invalid fields with errors and blocks Save
+  until all six are valid. Reset to Sample refills the fields but only changes saved values after
+  Save. Saved amounts live in `AppPrefs`, survive rotation with unsaved edits, and are reused by
+  every Guide plan estimate. The dialog is shown on `GuideFragment`'s child fragment manager so
+  its `Listener` callback updates the Guide total after Save.
+- **Guide content (`util/GuideContent`, Stage 7 strings in `strings.xml`):** one shared pet care
+  guide with three short paragraphs (`guide_general_*`), plus four Pakistan tips (summer heat,
+  power cuts, monsoon and emergency readiness). Health-related lines carry **Needs vet review**,
+  and the screen states that this is general guidance, not a replacement for a vet.
 - **Adoption readiness check (`AdoptionQuizActivity`, `activity_adoption_quiz.xml`):** four
   questions about budget, space, time and family support. Each answer scores 2 (most supportive),
   1 or 0; total 0-2 suggests preparing first, 3-5 is almost ready and 6-8 looks ready.
@@ -379,10 +382,11 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   Nothing is sent to a server.
 - **Rule-based plan (`GuidePlanActivity`, `activity_plan.xml`):** the form takes pet type, age in
   whole months (0-600), first-month budget above 0 and a city from the supported list, starting
-  with the Guide pet type and detected city (or the first supported city if none is detected).
+  with the last built plan pet type and detected city (or the first supported city if none is
+  detected). Building saves that pet type in `AppPrefs`, so reopening the plan starts with it.
   `GuidePlanRules.ageBand` groups ages as under 6 months, 6-11 months, 1-6 years and 7 years or
   older (rough planning groups, not health advice). Build validates the fields, then shows a
-  summary, age group, first-month estimate using the saved calculator amounts, within/over
+  summary, age group, first-month estimate using the shared saved calculator amounts, within/over
   budget text and a checklist of the first-week items plus an age prompt and budget review.
   Building is the only action that updates the result; editing the inputs leaves the shown plan
   alone until Build is tapped again, and form inputs plus the built plan survive rotation.
@@ -427,56 +431,83 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   city filters, and manual **Refresh** in the toolbar. Feed filters run on the loaded posts.
   Each post card shows a colour-coded category tag (Advice sage, Questions honey, Experiences
   peach, Adoption stories rose), optional console-only **Vet verified** badge, username and city,
-  text, pet tag, relative time, a heart with like count and a three-dot menu (save/remove from
-  saved, report). There is no separate save icon on cards. No email addresses are shown. A report
-  asks for a reason; your own posts cannot be reported. The third report hides a post for
-  everyone except its author.
+  text, pet tag, relative time, a clickable heart with like count and a three-dot menu
+  (save/remove from saved, edit/delete own post, report). The heart fills rose when the signed-in
+  user has liked the post. There is no separate save icon on cards. No email addresses are shown.
+  A report asks for a reason; your own posts cannot be reported. The third report hides a post
+  for everyone except its author. A floating `+` button opens the composer.
+- **Feed likes:** `CommunityRepository.loadVisiblePosts` loads the signed-in user's like document
+  for each visible post (direct per-post reads, no collection-group index) and returns the liked
+  ids with the posts. Tapping a card heart updates the heart and count immediately, blocks a
+  second tap while that toggle is in flight, and rolls back with a toast if the transaction
+  fails. Like writes still require internet; offline reads keep cached posts and cached likes.
+- **Own-post edit/delete:** only the author sees **Edit post** and **Delete post** in the feed
+  card and detail overflow menus. Edit reuses `NewPostActivity` in edit mode with the post's
+  category, pet type, city and text prefilled; saving calls `CommunityRepository.updatePost` and
+  refreshes the feed/detail. Delete asks for confirmation, calls `CommunityRepository.deletePost`,
+  removes the local saved id, and removes the card/finishes the detail screen. Hidden own posts
+  can be deleted but not edited. Firestore deletes the post document only; nested comments,
+  likes and reports are not recursively removed and become inaccessible orphan documents.
 - **Local saved posts (`AppPrefs.getSavedPostIds/setPostSaved`):** saved post ids are stored only
   on the phone in SharedPreferences (`pawpoint_prefs`, key `saved_posts_<uid>`), not in Firestore,
   so they do not sync to another device and are lost if app data is cleared. The Saved tab shows
-  only saved posts that are still visible; hidden saved posts stay out of the feed.
+  only saved posts that are still visible; hidden saved posts stay out of the feed. No Profile
+  shortcut was added; Saved remains in the Community feed tabs.
 - **New post (`NewPostActivity`, `activity_new_post.xml`):** text-only composer (up to 1000
   characters) with category, pet type, city and health disclaimer marked **Needs vet review**.
   It explains posts are public and asks users not to share personal contact details or private
   medical information. Selections and draft text survive rotation; publishing needs internet and
-  uses the signed-in profile name as the public username.
+  uses the signed-in profile name as the public username. The same activity is reused for editing
+  an own post, with edit title/button copy and `updatePost` instead of `createPost`.
 - **Post detail (`PostDetailActivity`, `activity_post_detail.xml`, `CommentAdapter`):** shows
-  the full post with its coloured category tag, like count and a forum-style icon action row:
-  heart (Like/Liked), bookmark (Save/Saved) and flag (Report). Active actions fill their icon and
-  change label/tint; report is hidden when unavailable. Comments have a 200-comment limit,
+  the full post with its coloured category tag, like count and a forum-style icon action row: heart
+  (Like/Liked), bookmark (Save/Saved) and flag (Report). Active actions fill their icon and
+  change label/tint; report is hidden when unavailable. The detail heart is also optimistic:
+  it changes immediately, ignores repeat taps while busy, and rolls back on error. The toolbar
+  overflow shows edit/delete for the author. Comments have a 200-comment limit,
   loading/empty/error states and Retry. The like action is disabled on hidden posts; the comment
   composer is hidden on hidden posts. Comment authors can delete their own comments after a
   confirmation. Offline reads use Firestore's cache and show an offline note; likes, reports,
-  comments, posts and price writes are blocked while offline with a clear message.
+  comments, edits, deletes, posts and price writes are blocked while offline with a clear message.
+- **Shared Guide follow-up:** `GuidePlanRules.sharedFirstWeekKeys` adds the seven common tasks
+  as `first_week:General:*`; `GuidePlanRules.SHARED_COST_TYPE` (`Other`) is the single cost
+  calculator scope used by `GuideFragment` and `GuidePlanActivity`. Removed the pet-type
+  `TabLayout` and per-type guide paragraphs from the Guide dashboard; generic shared copy lives
+  in `guide_general_*` strings.
 - **Security rules (`firestore.rules`):** Stage 8 rewrites `prices` and community rules:
   - `prices/{id}` accepts only the exact price fields; `ownerUid` matches the signed-in user,
     values are range-checked, `updatedAt == createdAt` on create, and only the owner can update
     or delete. Reads need sign-in.
   - `posts/{id}` accepts the exact post schema with no `commentCount`; only the author creates
-    it with zero counters, `hidden == false` and `vetVerified == false`. Content is immutable;
-    the only updates allowed are +1/-1 `likeCount` paired with the user's like document, or +1
-    `reportCount` (max 3) paired with the user's report document and `hidden = reportCount >= 3`.
-    Hidden posts are readable only by their author; posts cannot be deleted from the client.
+    it with zero counters, `hidden == false` and `vetVerified == false`. An author may edit
+    `text`, `category`, `petType` and `city` on a visible own post while counters, `hidden`,
+    identity and `vetVerified` stay fixed (`authorEdit`). Otherwise the only updates allowed are
+    +1/-1 `likeCount` paired with the user's like document, or +1 `reportCount` (max 3) paired
+    with the user's report document and `hidden = reportCount >= 3`. Hidden posts are readable
+    only by their author; the author can delete their own post.
   - `posts/{id}/likes/{uid}` allows only the matching uid to create or delete; the transaction
     must change the parent count by exactly one in the same commit. `reports/{uid}` is
     one-per-user, needs a 1-500 character reason, forbids reporting your own or hidden posts,
     and cannot be edited or deleted. `comments` allow signed-in reads only for visible posts or
-    the post author, author-owned create within limits, and author-only delete.
+    the post author, author-owned create within limits, and author-only delete. Orphan child
+    documents under a deleted post are not removed by Firestore.
   - The Firebase console still bypasses rules, so **Vet verified** is set only there. Publish
     the updated `firestore.rules` in the Firebase console before testing Stage 8 on a phone.
 - **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon` passes
-  **147 local JUnit tests in 22 suites**, 0 failures. Stage 8 adds **17 tests in 2 new suites**:
-  `PriceBoardRulesTest` (8) covers strict positive-number parsing, price per kg, future-date
-  rejection, the 60-day old-badge boundary, missing/bad fields, cheapest-per-kg sorting with
-  tie-breaking and text limits. `CommunityRulesTest` (9) covers username cleaning/fallback,
-  fixed categories and pet types, draft validation, text limits, report reasons, hiding at
-  three reports, author-only comment deletion, report restrictions and feed
-  filtering/sorting/saved-post behavior.
-- **Still needs a phone and Firebase console check:** publishing the rules, live
-  create/read/update/delete against Firestore, third-report hiding on the feed and author view,
-  two-account like/report uniqueness, offline cache reads/writes, rotation, dark mode, keyboard
-  and small-screen layout. No emulator or live Firebase project was available during these
-  local changes.
+  **149 local JUnit tests in 22 suites**, 0 failures. Stage 8 originally added **17 tests in 2
+  new suites**: `PriceBoardRulesTest` (8) covers strict positive-number parsing, price per kg,
+  future-date rejection, the 60-day old-badge boundary, missing/bad fields, cheapest-per-kg
+  sorting with tie-breaking and text limits. `CommunityRulesTest` now has 10 tests and covers
+  username cleaning/fallback, fixed categories and pet types, draft validation, text limits,
+  report reasons, hiding at three reports, author-only edit/delete/comment rules, report
+  restrictions and feed filtering/sorting/saved-post behavior. `GuidePlanRulesTest` now has 13
+  tests, adding the seven shared Guide checklist keys.
+- **Still needs a phone and Firebase console check:** republishing the rules, live
+  create/read/update/delete against Firestore (including author edit/delete and like toggle),
+  third-report hiding on the feed and author view, two-account like/report uniqueness, offline
+  cache reads/writes, feed/detail optimistic like rollback, FAB placement, edit-form rotation,
+  shared Guide layout/no tabs, rotation, dark mode, keyboard and small-screen layout. No emulator
+  or live Firebase project was available during these local changes.
 
 ## Project structure
 ```

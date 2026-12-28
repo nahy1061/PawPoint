@@ -1,5 +1,11 @@
 # Stage 7 learning notes: Guide and rule-based plan
 
+> **Later change (Stage 8 follow-up):** the Guide dashboard now uses one shared pet care guide,
+> one shared seven-item checklist (`first_week:General:*`) and one shared cost calculator scope
+> (`Other`), with no pet-type tabs. The rule-based plan still asks for a pet type and remembers
+> the last built type. The notes below describe the original Stage 7 build; see
+> `learning/stage8.md` for the current Guide behavior.
+
 ## What this stage does
 - **Guide tab (`fragment/GuideFragment`):** the bottom `nav_guide` tab now opens a real dashboard
   instead of the Stage 1 shell. It has a permanent general-guidance disclaimer, five pet-type
