@@ -29,6 +29,8 @@
 
     <color name="pp_rose_soft">#46222D</color>
     <color name="pp_rose_text">#FFB3C9</color>
+    <!-- Like heart + like count: soft light red for dark surfaces. -->
+    <color name="pp_heart">#FF8A80</color>
     <color name="pp_sun_soft">#3D3117</color>
     <color name="pp_sun_text">#FFD680</color>
     <color name="pp_sage_soft">#25321F</color>

@@ -130,6 +130,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"

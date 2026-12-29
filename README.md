@@ -516,7 +516,11 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   tap itself** (feed: `PostAdapter.popLike` from `CommunityFragment.onToggleLike`;
   detail: `PostDetailActivity.toggleLike` right after `renderPost()`), so it never waits
   for the network. Firestore confirms the like in the background; if the write fails, the
-  heart rolls back instead of celebrating.
+  heart rolls back instead of celebrating. Liked hearts and like counts use their own
+  lighter red, `@color/pp_heart` (`#DC2626`, night `#FF8A80`), so the rose tag ink stays
+  unchanged. The feed rebinds one row with a payload (`PostAdapter.PAYLOAD_REBIND`), which
+  makes RecyclerView skip its default cross-fade - otherwise the old row (old empty heart)
+  was drawn over the popping one and looked like a cut through the heart.
 - **Instant like sync (desired state):** the screen always shows the state the user last
   asked for (`likedIds` / `likedByMe`). A tap flips the heart immediately, then one
   background request per post makes the server match it: `CommunityRepository.setLike`

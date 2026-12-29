@@ -35,6 +35,9 @@
          interactive tabs, chips and buttons stay green. -->
     <color name="pp_rose_soft">#FFE3EA</color>
     <color name="pp_rose_text">#8C3652</color>
+    <!-- Like heart + like count: a clear mid-red, lighter than pp_rose_text.
+         Kept separate so rose tags stay readable on their soft pink chips. -->
+    <color name="pp_heart">#DC2626</color>
     <color name="pp_sun_soft">#FFF0CF</color>
     <color name="pp_sun_text">#75510A</color>
     <color name="pp_sage_soft">#E8F0DF</color>

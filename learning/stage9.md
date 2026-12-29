@@ -6,6 +6,10 @@
   (`CommunityFragment.onToggleLike` calls `adapter.popLike`, `PostDetailActivity.toggleLike`
   calls `MotionUtils.popHeart(ivLike)` right after rendering) - it never waits for
   Firestore, so it appears immediately instead of seconds later on a slow connection.
+  Liked hearts use their own red, `@color/pp_heart` (`#DC2626`, night `#FF8A80`), lighter
+  than the rose tag ink. The feed rebinds the row with a payload
+  (`PostAdapter.PAYLOAD_REBIND`) so RecyclerView skips its cross-fade change animation,
+  which used to draw the old empty heart on top of the popping one (the "cut" on the right).
 - **Motion setting (`MotionUtils.animationsEnabled`):** every pop first checks the phone's
   animator duration scale (`Settings.Global.ANIMATOR_DURATION_SCALE`). When the user turns
   system animations off, the scale is 0 and the pop is skipped - the DESIGN.md rule
@@ -44,6 +48,7 @@
 | State-list animator | `res/animator/button_squish.xml`, `android:stateListAnimator` in `themes.xml` | A `<selector>` picks the animator for `state_pressed` and the default case. One file gives every button the same press feedback, instead of Java touch listeners in dozens of screens. |
 | Animators follow the motion setting for free | `button_squish.xml` ObjectAnimators | ObjectAnimator reads the same animator duration scale. At 0 it jumps to the end value instantly, so the button still works but does not visibly squish. No extra check is needed. |
 | One-time animation on rebind | `PostAdapter.popLike`, `popLikeIds` set in `onBindViewHolder` | RecyclerView reuses views, so starting an animation directly is fragile. The adapter remembers which id should pop, rebinds that row, plays the pop while binding and forgets the id - it can only fire once. |
+| Payload rebind skips the change animation | `notifyItemChanged(i, PAYLOAD_REBIND)` in `PostAdapter.popLike`/`notifyPostChanged` | `notifyItemChanged(i)` alone makes RecyclerView cross-fade the old row over the new one for 250 ms. The old empty heart sat on top of the popping filled heart and looked like a cut. Passing a payload tells RecyclerView to just rebind the row. |
 | Optimistic UI + desired-state sync | `CommunityFragment.onToggleLike`/`syncLike`, `PostDetailActivity.toggleLike`/`syncLike` | The UI flips on the tap (desired state) and never blocks re-taps. A single-flight sync per post pushes that state to Firestore; `LikeSyncRules.needsResync` decides whether a follow-up request is needed. The user feels no network delay at all. |
 | Idempotent transaction (set, don't flip) | `CommunityRepository.setLike`, `LikeSyncRules.nextAction` | A blind "toggle" breaks when taps queue up, so the transaction sets the state the screen wants. If the server already matches it returns NOOP and writes nothing - important because the security rules only allow a likeCount change of exactly +1/-1, which a same-value update would fail. |
 | Cache-first two-phase read | `CommunityRepository.loadVisiblePosts`/`loadPost`/`loadComments` (`Source.CACHE` then `Source.SERVER`) | Firestore keeps a local copy of everything this phone has read or written. Reading it first paints the screen in milliseconds; the server read then refreshes it. A failed server read after a cache paint keeps the stale screen instead of showing an error. |

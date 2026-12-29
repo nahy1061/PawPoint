@@ -32,6 +32,9 @@ import java.util.Set;
  */
 public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder> {
 
+    /** Any non-empty payload skips the change animation (plain rebind). */
+    private static final String PAYLOAD_REBIND = "rebind";
+
     public interface Listener {
         void onPostClick(Post post);
 
@@ -83,22 +86,27 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         notifyDataSetChanged();
     }
 
-    /** Rebinds one card after an optimistic or confirmed like change. */
+    /**
+     * Rebinds one card after an optimistic or confirmed like change.
+     * The payload tells RecyclerView to just rebind the row: without it the
+     * default cross-fade draws the old row (old empty heart) on top of the
+     * new one and cuts through the heart pop animation.
+     */
     public void notifyPostChanged(String postId) {
         if (postId == null) {
             return;
         }
         for (int i = 0; i < items.size(); i++) {
             if (postId.equals(items.get(i).getId())) {
-                notifyItemChanged(i);
+                notifyItemChanged(i, PAYLOAD_REBIND);
                 return;
             }
         }
     }
 
     /**
-     * Rebinds one card and pops its heart icon. Called after Firestore confirms
-     * a like; the pop runs once during the rebind, then the id is forgotten.
+     * Rebinds one card and pops its heart icon. Called on the tap itself
+     * (Stage 9); the pop runs once during the rebind, then the id is forgotten.
      */
     public void popLike(String postId) {
         if (postId == null) {
@@ -107,7 +115,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         for (int i = 0; i < items.size(); i++) {
             if (postId.equals(items.get(i).getId())) {
                 popLikeIds.add(postId);
-                notifyItemChanged(i);
+                notifyItemChanged(i, PAYLOAD_REBIND);
                 return;
             }
         }
@@ -137,7 +145,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         boolean saved = post.getId() != null && savedIds.contains(post.getId());
         boolean liked = post.getId() != null && likedIds.contains(post.getId());
         int likeColor = ContextCompat.getColor(ctx, liked
-                ? R.color.pp_rose_text : R.color.pp_text_secondary);
+                ? R.color.pp_heart : R.color.pp_text_secondary);
         h.likeIcon.setImageResource(liked
                 ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
         h.likeIcon.setImageTintList(ColorStateList.valueOf(likeColor));

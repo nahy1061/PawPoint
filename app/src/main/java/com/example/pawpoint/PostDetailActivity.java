@@ -385,7 +385,7 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
 
         boolean canLike = !currentPost.isHidden();
         int likeColor = ContextCompat.getColor(this,
-                likedByMe ? R.color.pp_rose_text : R.color.pp_text_secondary);
+                likedByMe ? R.color.pp_heart : R.color.pp_text_secondary);
         ivLike.setImageResource(likedByMe
                 ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
         ivLike.setImageTintList(ColorStateList.valueOf(likeColor));
