@@ -571,7 +571,7 @@ com.example.pawpoint
   data/repo/AuthRepository, SyncRepository, OverpassRepository, PlaceReportRepository,
             PriceBoardRepository, CommunityRepository
   dialog/PetEditDialogFragment, GuideCostDialogFragment
-  fragment/HomeFragment, ExploreFragment, PlaceholderFragment, PlacesFragment,
+  fragment/HomeFragment, ExploreFragment, PlacesFragment,
            MyPetsFragment, RemindersFragment, SpendingFragment, GuideFragment,
            PriceBoardFragment, CommunityFragment
   model/Pet, Reminder, Expense, ReminderWithPet, PriceReport, Post, Comment
