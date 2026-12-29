@@ -32,6 +32,7 @@ import com.example.pawpoint.model.Post;
 import com.example.pawpoint.util.CommunityFormat;
 import com.example.pawpoint.util.CommunityReportDialog;
 import com.example.pawpoint.util.CommunityRules;
+import com.example.pawpoint.util.MotionUtils;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.SessionManager;
 import com.example.pawpoint.util.UiUtils;
@@ -417,6 +418,10 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
                     currentPost.setLikeCount(likeCount);
                 }
                 renderPost();
+                if (liked) {
+                    // Stage 9: pop the heart only when the like really saved.
+                    MotionUtils.popHeart(ivLike);
+                }
             }
 
             @Override

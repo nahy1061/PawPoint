@@ -510,7 +510,12 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
                             current.setLikeCount(likeCount);
                         }
                         adapter.setLikedIds(likedIds);
-                        adapter.notifyPostChanged(postId);
+                        if (liked) {
+                            // Stage 9: pop the heart only when the like really saved.
+                            adapter.popLike(postId);
+                        } else {
+                            adapter.notifyPostChanged(postId);
+                        }
                     }
 
                     @Override

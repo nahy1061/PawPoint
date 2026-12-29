@@ -19,6 +19,7 @@ import com.example.pawpoint.R;
 import com.example.pawpoint.model.Post;
 import com.example.pawpoint.util.CommunityFormat;
 import com.example.pawpoint.util.CommunityRules;
+import com.example.pawpoint.util.MotionUtils;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -48,6 +49,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
     private final List<Post> items = new ArrayList<>();
     private final Set<String> savedIds = new HashSet<>();
     private final Set<String> likedIds = new HashSet<>();
+    private final Set<String> popLikeIds = new HashSet<>();
     private final Listener listener;
     private String currentUid = "";
 
@@ -94,6 +96,23 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         }
     }
 
+    /**
+     * Rebinds one card and pops its heart icon. Called after Firestore confirms
+     * a like; the pop runs once during the rebind, then the id is forgotten.
+     */
+    public void popLike(String postId) {
+        if (postId == null) {
+            return;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            if (postId.equals(items.get(i).getId())) {
+                popLikeIds.add(postId);
+                notifyItemChanged(i);
+                return;
+            }
+        }
+    }
+
     @NonNull
     @Override
     public PostViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -126,6 +145,11 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         h.likes.setTextColor(likeColor);
         h.likeButton.setContentDescription(ctx.getString(liked
                 ? R.string.community_unlike : R.string.community_like));
+
+        // Stage 9: pop the heart once after a confirmed like (no-op if motion is off).
+        if (post.getId() != null && popLikeIds.remove(post.getId())) {
+            MotionUtils.popHeart(h.likeIcon);
+        }
 
         h.itemView.setOnClickListener(v -> listener.onPostClick(post));
         h.likeButton.setOnClickListener(v -> listener.onToggleLike(post));

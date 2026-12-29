@@ -509,6 +509,52 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   shared Guide layout/no tabs, rotation, dark mode, keyboard and small-screen layout. No emulator
   or live Firebase project was available during these local changes.
 
+## Stage 9: motion, dark-mode audit and release APK
+- **Heart pop:** `res/anim/heart_pop.xml` scales the like icon 1 → 1.3 → 1 over about 260 ms.
+  `util/MotionUtils.popHeart(view)` runs it only when the phone's animator duration scale is
+  above 0, so motion turns off with the system setting (DESIGN.md). The feed pops after
+  Firestore really confirms a like (`PostAdapter.popLike`, called from
+  `CommunityFragment.onToggleLike`'s success callback only when `liked == true`); the detail
+  screen pops `ivLike` in `PostDetailActivity`'s success callback. A failed like never pops,
+  and the optimistic heart change from Stage 8 still happens first.
+- **Button squish:** `res/animator/button_squish.xml` is a state-list animator (scale to 0.96
+  while pressed, back to 1 on release) attached to `PawPoint.Button`,
+  `PawPoint.Button.Material` and `PawPoint.Button.Outlined` in `values/themes.xml`, so every
+  primary/soft/peach/outlined button gets the same press feedback. ObjectAnimators jump
+  straight to their end values when the animator duration scale is 0, so the squish respects
+  the system animation setting without extra code. Compact card actions
+  (Call/WhatsApp/Directions) intentionally keep no animator.
+- **Dark-mode audit:** every interactive and semantic colour goes through `@color/...` and has
+  a night value in `values-night/colors.xml`. The only hardcoded hexes left are intentional:
+  the always-dark splash brand screen (`activity_splash*.xml`, `bg_splash_*`), Google
+  sign-in brand colours (`ic_google_g.xml`), white glyph icons and the launcher background.
+  No Java code calls `Color.parseColor`. Light/dark/system is chosen in Settings and applied
+  by `AppPrefs.setTheme` → `AppCompatDelegate.setDefaultNightMode`; actual rendering still
+  needs a phone check.
+- **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`
+  passes **151 local JUnit tests in 23 suites**, 0 failures. Stage 9 adds `MotionUtilsTest`
+  (2 tests): animations run when the animator duration scale is above 0 and stop when it is 0
+  or negative. `lintDebug` passes with the same pre-existing warnings as before.
+- **Release APK:** `.\gradlew.bat assembleRelease` builds a signed, R8-minified
+  `app\build\outputs\apk\release\app-release.apk` (about 48.8 MB - ML Kit's bundled text
+  model is the bulk of it).
+  - **Signing:** the keystore is `keystore/pawpoint-release.jks`, ignored by `*.jks` in
+    `.gitignore`. Credentials live only in `local.properties` (also gitignored) as
+    `release.storeFile`, `release.keyAlias`, `release.storePassword`, `release.keyPassword`;
+    `app/build.gradle.kts` reads them into the `release` signing config. The password was
+    generated locally and is stored only in that file - never commit either file. If the
+    entries are missing, the release build falls back to unsigned instead of failing.
+  - **Minify:** `isMinifyEnabled = true` with `proguard-android-optimize.txt` plus
+    `proguard-rules.pro`, which keeps `model/**` and `data/remote/**` (Gson maps the Overpass
+    DTOs by reflection) and keeps line numbers so release crash reports show real source
+    lines. Firestore mapping is manual (`CommunityRepository.parsePost`), so R8 cannot break
+    it. Verify with `apksigner verify --print-certs app\build\outputs\apk\release\app-release.apk`.
+- **Still needs a phone check:** heart pop and button squish with system animations both on
+  and off (Settings → Accessibility → Remove animations), light/dark/system theme across every
+  screen, and installing + running the signed release APK end to end (R8 runtime, Firebase
+  login, Google Sign-In, reminders, OCR, price board, community, maps). No emulator or device
+  was available here; only local builds, 151 unit tests and lint were run.
+
 ## Project structure
 ```
 com.example.pawpoint
@@ -535,9 +581,11 @@ com.example.pawpoint
        OverpassQuery, PlaceFilter, PlaceBadges, EmergencyOrder, LocationHelper, WebAddress,
        OsmTileSource, PetFormat, PetDeletion, PetPickerDialog, ReminderDialog, ReminderRules,
        ReminderFormat, VaccineCardParser, OcrConfirmDialog, ExpenseDialog, BudgetDialog,
-       ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete,
-       ReminderDeckMath, GuidePlanRules, AdoptionQuizRules, GuideContent, PriceBoardRules,
-       CommunityRules, CommunityFormat, CommunityReportDialog
+        ExpenseRules, MonthUtils, MoneyFormat, PetAge, PetAvatar, SwipeToDelete,
+        ReminderDeckMath, GuidePlanRules, AdoptionQuizRules, GuideContent, PriceBoardRules,
+        CommunityRules, CommunityFormat, CommunityReportDialog, MotionUtils
+res/anim/heart_pop.xml, res/animator/button_squish.xml (Stage 9 motion)
+keystore/pawpoint-release.jks (local only, gitignored) + signing keys in local.properties
 postman/PawPoint-Overpass.postman_collection.json
 ```
 
@@ -554,7 +602,7 @@ Firebase config (`app/google-services.json`) is owned by the app owner and is gi
 commit it.
 
 ## Planned (next stages)
-`docs/STAGES.md` holds the stage list. Stages 0-8 are done (last: Community, price board and
-tightened Firestore rules). Next: Stage 9, animations, dark-mode polish, tests, README and
-release APK. Publish the updated `firestore.rules` in the Firebase console before testing Stage 8
-on a phone.
+`docs/STAGES.md` holds the stage list. All stages 0-9 are done (last: motion, dark-mode audit,
+tests, README and the signed release APK). Before grading on a phone: publish the updated
+`firestore.rules` in the Firebase console, run the Stage 8/9 phone checks listed above, and
+rebuild the release APK with `.\gradlew.bat assembleRelease`.

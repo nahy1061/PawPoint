@@ -118,7 +118,8 @@
         <item name="android:minHeight">52dp</item>
         <item name="android:paddingStart">24dp</item>
         <item name="android:paddingEnd">24dp</item>
-        <item name="android:stateListAnimator">@null</item>
+        <!-- Stage 9: squish on press, spring back on release (res/animator/button_squish.xml) -->
+        <item name="android:stateListAnimator">@animator/button_squish</item>
     </style>
 
     <!-- Fallback for any MaterialButton (still a pill) -->
@@ -131,6 +132,8 @@
         <item name="cornerRadius">28dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <!-- Stage 9: same squish press feedback as PawPoint.Button -->
+        <item name="android:stateListAnimator">@animator/button_squish</item>
     </style>
 
     <style name="PawPoint.Button.Peach">
@@ -153,7 +156,8 @@
         <item name="android:minHeight">52dp</item>
         <item name="android:paddingStart">24dp</item>
         <item name="android:paddingEnd">24dp</item>
-        <item name="android:stateListAnimator">@null</item>
+        <!-- Stage 9: same squish feedback as the primary button -->
+        <item name="android:stateListAnimator">@animator/button_squish</item>
     </style>
 
     <!-- Compact card action button (Call / WhatsApp / Directions) -->
