@@ -32,6 +32,7 @@ import com.example.pawpoint.model.Post;
 import com.example.pawpoint.util.CommunityFormat;
 import com.example.pawpoint.util.CommunityReportDialog;
 import com.example.pawpoint.util.CommunityRules;
+import com.example.pawpoint.util.LikeSyncRules;
 import com.example.pawpoint.util.MotionUtils;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.SessionManager;
@@ -82,9 +83,17 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
     private String currentUid = "";
     private String postId = "";
     private Post currentPost;
+    /** What the screen shows: the like state the user last asked for. */
     private boolean likedByMe;
     private boolean reportedByMe;
-    private boolean likeBusy;
+    /** One setLike request in flight at a time (Stage 9 desired-state sync). */
+    private boolean likeSyncing;
+    /** Last like state/count the server confirmed, used to roll back on errors. */
+    private boolean serverLiked;
+    private int serverCount;
+    /** Like taps since the current load started; loads must not overwrite them. */
+    private int likeEdits;
+    private boolean commentsStarted;
     private boolean commentBusy;
     private boolean deletingPost;
     private int loadToken;
@@ -284,6 +293,8 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
     private void loadAll() {
         final int token = ++loadToken;
         commentsToken++;
+        commentsStarted = false;
+        likeEdits = 0;
         scrollDetail.setVisibility(View.GONE);
         errorLayout.setVisibility(View.GONE);
         layoutComposer.setVisibility(View.GONE);
@@ -305,17 +316,28 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
                     return;
                 }
                 currentPost = post;
-                likedByMe = liked;
+                if (likeEdits == 0 && !likeSyncing) {
+                    // Nothing was tapped during this load: adopt the read.
+                    likedByMe = liked;
+                    serverLiked = liked;
+                    serverCount = post.getLikeCount();
+                } else {
+                    // The user liked while loading (or a sync is still
+                    // running): the screen owns the like, so keep our state
+                    // and only re-apply the last server-confirmed count.
+                    currentPost.setLikeCount(serverCount);
+                }
                 reportedByMe = reported;
-                likeBusy = false;
-                commentBusy = false;
                 progressDetail.setVisibility(View.GONE);
                 errorLayout.setVisibility(View.GONE);
                 scrollDetail.setVisibility(View.VISIBLE);
                 renderPost();
                 invalidateOptionsMenu();
                 showCommentsState();
-                loadComments();
+                if (!commentsStarted) {
+                    commentsStarted = true;
+                    loadComments();
+                }
             }
 
             @Override
@@ -392,52 +414,79 @@ public class PostDetailActivity extends AppCompatActivity implements CommentAdap
     }
 
     private void toggleLike() {
-        if (currentPost == null || currentPost.isHidden() || likeBusy) {
+        if (currentPost == null || currentPost.isHidden()) {
             return;
         }
-        final boolean wasLiked = likedByMe;
-        final int previousCount = currentPost.getLikeCount();
-        final boolean nowLiked = !wasLiked;
-        final int optimisticCount = Math.max(0, previousCount + (nowLiked ? 1 : -1));
+        if (!NetworkUtils.isOnline(this)) {
+            Toast.makeText(this, R.string.error_offline_write, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final boolean nowLiked = !likedByMe;
 
-        // Update the heart immediately; the transaction result only confirms or rolls it back.
+        // Stage 9: flip and pop on the tap itself; Firestore confirms behind
+        // the scenes. No busy lock, so a second tap undoes it immediately.
         likedByMe = nowLiked;
-        currentPost.setLikeCount(optimisticCount);
-        likeBusy = true;
+        likeEdits++;
+        currentPost.setLikeCount(Math.max(0,
+                currentPost.getLikeCount() + (nowLiked ? 1 : -1)));
         renderPost();
-        final int token = loadToken;
-        CommunityRepository.toggleLike(this, postId, new CommunityRepository.LikeCallback() {
-            @Override
-            public void onSuccess(boolean liked, int likeCount) {
-                if (token != loadToken || isFinishing() || isDestroyed()) {
-                    return;
-                }
-                likeBusy = false;
-                likedByMe = liked;
-                if (currentPost != null) {
-                    currentPost.setLikeCount(likeCount);
-                }
-                renderPost();
-                if (liked) {
-                    // Stage 9: pop the heart only when the like really saved.
-                    MotionUtils.popHeart(ivLike);
-                }
-            }
+        if (nowLiked) {
+            MotionUtils.popHeart(ivLike);
+        }
 
-            @Override
-            public void onError(String message) {
-                if (token != loadToken || isFinishing() || isDestroyed()) {
-                    return;
-                }
-                likeBusy = false;
-                likedByMe = wasLiked;
-                if (currentPost != null) {
-                    currentPost.setLikeCount(previousCount);
-                }
-                renderPost();
-                Toast.makeText(PostDetailActivity.this, message, Toast.LENGTH_LONG).show();
-            }
-        });
+        if (likeSyncing) {
+            // One request at a time; it re-syncs to the screen when it finishes.
+            return;
+        }
+        syncLike(nowLiked);
+    }
+
+    /** Makes the server match the state the screen shows for this post. */
+    private void syncLike(boolean target) {
+        likeSyncing = true;
+        CommunityRepository.setLike(this, postId, target,
+                new CommunityRepository.LikeCallback() {
+                    @Override
+                    public void onSuccess(boolean liked, int likeCount) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        // A sync that finishes during this load is newer than
+                        // any read that started before it, so count it as a
+                        // tap and keep the screen's like state (likeEdits > 0).
+                        likeEdits++;
+                        serverLiked = liked;
+                        serverCount = likeCount;
+                        if (!LikeSyncRules.needsResync(likedByMe, liked)) {
+                            likeSyncing = false;
+                            if (currentPost != null) {
+                                currentPost.setLikeCount(likeCount);
+                            }
+                            renderPost();
+                        } else {
+                            // The user tapped again while this ran: catch up
+                            // to whatever the screen shows now.
+                            syncLike(likedByMe);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        likeEdits++;
+                        likeSyncing = false;
+                        // Roll back to the last state the server confirmed.
+                        likedByMe = serverLiked;
+                        if (currentPost != null) {
+                            currentPost.setLikeCount(serverCount);
+                        }
+                        renderPost();
+                        Toast.makeText(PostDetailActivity.this, message,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void toggleSave() {

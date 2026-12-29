@@ -8,6 +8,7 @@ import com.example.pawpoint.model.Post;
 import com.example.pawpoint.util.AuthErrorMapper;
 import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.CommunityRules;
+import com.example.pawpoint.util.LikeSyncRules;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.PriceBoardRules;
 import com.example.pawpoint.util.SessionManager;
@@ -96,53 +97,76 @@ public final class CommunityRepository {
             cb.onError(app.getString(R.string.error_signin_required));
             return;
         }
-        final Source source = source(app);
+        final boolean online = NetworkUtils.isOnline(app);
         final FirebaseFirestore db = FirebaseFirestore.getInstance();
-        db.collection("posts")
-                .whereEqualTo("hidden", false)
-                .get(source)
-                .addOnCompleteListener(task -> {
-                    if (!task.isSuccessful()) {
-                        cb.onError(errorMessage(app, task.getException()));
-                        return;
-                    }
-                    QuerySnapshot snapshot = task.getResult();
-                    List<Post> posts = new ArrayList<>();
-                    if (snapshot != null) {
-                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
-                            Post post = parsePost(doc);
-                            if (post != null && !post.isHidden()
-                                    && CommunityRules.isDisplayablePost(post)) {
-                                posts.add(post);
-                            }
-                        }
-                    }
-                    final List<Post> visible = CommunityRules.filterAndSort(
-                            posts, "", "", "", false, null);
-                    if (visible.isEmpty()) {
-                        cb.onSuccess(visible, new HashSet<>());
-                        return;
-                    }
-                    // Load this user's like document for each visible post so feed hearts start filled.
-                    final List<String> postIds = new ArrayList<>();
-                    final List<Task<DocumentSnapshot>> likeTasks = new ArrayList<>();
-                    for (Post post : visible) {
-                        postIds.add(post.getId());
-                        likeTasks.add(db.collection("posts").document(post.getId())
-                                .collection("likes").document(uid).get(source));
-                    }
-                    Tasks.whenAllComplete(likeTasks).addOnCompleteListener(allTask -> {
-                        Set<String> likedIds = new HashSet<>();
-                        for (int i = 0; i < likeTasks.size(); i++) {
-                            Task<DocumentSnapshot> likeTask = likeTasks.get(i);
-                            if (likeTask.isSuccessful() && likeTask.getResult() != null
-                                    && likeTask.getResult().exists()) {
-                                likedIds.add(postIds.get(i));
-                            }
-                        }
-                        cb.onSuccess(visible, likedIds);
-                    });
-                });
+        final Query query = db.collection("posts").whereEqualTo("hidden", false);
+
+        // Stage 9 speed fix: two phases. Phase 1 reads Firestore's local cache,
+        // which already holds every write this phone has seen, so the feed can
+        // paint in milliseconds instead of waiting for the server.
+        query.get(Source.CACHE).addOnCompleteListener(cacheTask -> {
+            boolean delivered = cacheTask.isSuccessful();
+            if (delivered) {
+                deliverFeed(cacheTask.getResult(), uid, Source.CACHE, db, cb);
+            }
+            if (!online) {
+                // Offline: the cache is all we get. Report only if it failed.
+                if (!delivered) {
+                    cb.onError(errorMessage(app, cacheTask.getException()));
+                }
+                return;
+            }
+            // Phase 2: ask the server for the fresh truth. If it fails but the
+            // cache already painted, keep the stale feed and the offline banner
+            // instead of replacing it with an error screen.
+            query.get(Source.SERVER).addOnCompleteListener(serverTask -> {
+                if (serverTask.isSuccessful()) {
+                    deliverFeed(serverTask.getResult(), uid, Source.SERVER, db, cb);
+                } else if (!delivered) {
+                    cb.onError(errorMessage(app, serverTask.getException()));
+                }
+            });
+        });
+    }
+
+    /** Parses one query result, fires onSuccess, then fills the feed hearts. */
+    private static void deliverFeed(QuerySnapshot snapshot, String uid, Source source,
+                                    FirebaseFirestore db, PostsCallback cb) {
+        List<Post> posts = new ArrayList<>();
+        if (snapshot != null) {
+            for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                Post post = parsePost(doc);
+                if (post != null && !post.isHidden()
+                        && CommunityRules.isDisplayablePost(post)) {
+                    posts.add(post);
+                }
+            }
+        }
+        final List<Post> visible = CommunityRules.filterAndSort(
+                posts, "", "", "", false, null);
+        if (visible.isEmpty()) {
+            cb.onSuccess(visible, new HashSet<>());
+            return;
+        }
+        // Load this user's like document for each visible post so feed hearts start filled.
+        final List<String> postIds = new ArrayList<>();
+        final List<Task<DocumentSnapshot>> likeTasks = new ArrayList<>();
+        for (Post post : visible) {
+            postIds.add(post.getId());
+            likeTasks.add(db.collection("posts").document(post.getId())
+                    .collection("likes").document(uid).get(source));
+        }
+        Tasks.whenAllComplete(likeTasks).addOnCompleteListener(allTask -> {
+            Set<String> likedIds = new HashSet<>();
+            for (int i = 0; i < likeTasks.size(); i++) {
+                Task<DocumentSnapshot> likeTask = likeTasks.get(i);
+                if (likeTask.isSuccessful() && likeTask.getResult() != null
+                        && likeTask.getResult().exists()) {
+                    likedIds.add(postIds.get(i));
+                }
+            }
+            cb.onSuccess(visible, likedIds);
+        });
     }
 
     public static void loadPost(Context context, String postId, PostStateCallback cb) {
@@ -157,32 +181,57 @@ public final class CommunityRepository {
             cb.onError(app.getString(R.string.community_error_post_not_found));
             return;
         }
-        final Source source = source(app);
+        final boolean online = NetworkUtils.isOnline(app);
         final DocumentReference postRef = FirebaseFirestore.getInstance()
                 .collection("posts").document(postId);
-        postRef.get(source).addOnCompleteListener(postTask -> {
-            if (!postTask.isSuccessful()) {
-                cb.onError(errorMessage(app, postTask.getException()));
+
+        // Phase 1: paint from the local cache the moment it is on disk.
+        postRef.get(Source.CACHE).addOnCompleteListener(cacheTask -> {
+            final boolean delivered = cacheTask.isSuccessful()
+                    && deliverPost(postRef, cacheTask.getResult(),
+                    uid, Source.CACHE, cb);
+            if (!online) {
+                if (!delivered) {
+                    cb.onError(cacheTask.isSuccessful()
+                            ? app.getString(R.string.community_error_post_not_found)
+                            : errorMessage(app, cacheTask.getException()));
+                }
                 return;
             }
-            Post post = parsePost(postTask.getResult());
-            if (post == null || !CommunityRules.isDisplayablePost(post)
-                    || (post.isHidden() && !post.isOwnedBy(uid))) {
-                cb.onError(app.getString(R.string.community_error_post_not_found));
-                return;
-            }
-            final Task<DocumentSnapshot> likeTask = postRef.collection("likes")
-                    .document(uid).get(source);
-            final Task<DocumentSnapshot> reportTask = postRef.collection("reports")
-                    .document(uid).get(source);
-            Tasks.whenAllComplete(likeTask, reportTask).addOnCompleteListener(allTask -> {
-                boolean liked = likeTask.isSuccessful() && likeTask.getResult() != null
-                        && likeTask.getResult().exists();
-                boolean reported = reportTask.isSuccessful() && reportTask.getResult() != null
-                        && reportTask.getResult().exists();
-                cb.onSuccess(post, liked, reported);
+            // Phase 2: the server has the final word (fresh edits, deletions).
+            postRef.get(Source.SERVER).addOnCompleteListener(serverTask -> {
+                if (serverTask.isSuccessful()) {
+                    if (!deliverPost(postRef, serverTask.getResult(),
+                            uid, Source.SERVER, cb)) {
+                        cb.onError(app.getString(R.string.community_error_post_not_found));
+                    }
+                } else if (!delivered) {
+                    cb.onError(errorMessage(app, serverTask.getException()));
+                }
             });
         });
+    }
+
+    /** Renders one post read (post + this user's like/report docs) from one source. */
+    private static boolean deliverPost(DocumentReference postRef, DocumentSnapshot doc,
+                                       String uid, Source source, PostStateCallback cb) {
+        Post post = parsePost(doc);
+        if (post == null || !CommunityRules.isDisplayablePost(post)
+                || (post.isHidden() && !post.isOwnedBy(uid))) {
+            return false;
+        }
+        final Task<DocumentSnapshot> likeTask = postRef.collection("likes")
+                .document(uid).get(source);
+        final Task<DocumentSnapshot> reportTask = postRef.collection("reports")
+                .document(uid).get(source);
+        Tasks.whenAllComplete(likeTask, reportTask).addOnCompleteListener(allTask -> {
+            boolean liked = likeTask.isSuccessful() && likeTask.getResult() != null
+                    && likeTask.getResult().exists();
+            boolean reported = reportTask.isSuccessful() && reportTask.getResult() != null
+                    && reportTask.getResult().exists();
+            cb.onSuccess(post, liked, reported);
+        });
+        return true;
     }
 
     public static void loadComments(Context context, String postId, CommentsCallback cb) {
@@ -195,29 +244,46 @@ public final class CommunityRepository {
             cb.onError(app.getString(R.string.community_error_comments));
             return;
         }
-        Source source = source(app);
-        FirebaseFirestore.getInstance().collection("posts").document(postId)
+        final boolean online = NetworkUtils.isOnline(app);
+        final Query query = FirebaseFirestore.getInstance()
+                .collection("posts").document(postId)
                 .collection("comments")
                 .orderBy("createdAt", Query.Direction.ASCENDING)
-                .limit(200)
-                .get(source)
-                .addOnCompleteListener(task -> {
-                    if (!task.isSuccessful()) {
-                        cb.onError(errorMessage(app, task.getException()));
-                        return;
-                    }
-                    QuerySnapshot snapshot = task.getResult();
-                    List<Comment> comments = new ArrayList<>();
-                    if (snapshot != null) {
-                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
-                            Comment comment = parseComment(doc);
-                            if (comment != null) {
-                                comments.add(comment);
-                            }
-                        }
-                    }
-                    cb.onSuccess(comments);
-                });
+                .limit(200);
+
+        // Phase 1: cached comments paint instantly; phase 2 refreshes them.
+        query.get(Source.CACHE).addOnCompleteListener(cacheTask -> {
+            boolean delivered = cacheTask.isSuccessful();
+            if (delivered) {
+                deliverComments(cacheTask.getResult(), cb);
+            }
+            if (!online) {
+                if (!delivered) {
+                    cb.onError(errorMessage(app, cacheTask.getException()));
+                }
+                return;
+            }
+            query.get(Source.SERVER).addOnCompleteListener(serverTask -> {
+                if (serverTask.isSuccessful()) {
+                    deliverComments(serverTask.getResult(), cb);
+                } else if (!delivered) {
+                    cb.onError(errorMessage(app, serverTask.getException()));
+                }
+            });
+        });
+    }
+
+    private static void deliverComments(QuerySnapshot snapshot, CommentsCallback cb) {
+        List<Comment> comments = new ArrayList<>();
+        if (snapshot != null) {
+            for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                Comment comment = parseComment(doc);
+                if (comment != null) {
+                    comments.add(comment);
+                }
+            }
+        }
+        cb.onSuccess(comments);
     }
 
     // ------------------------------------------------------------- writing
@@ -411,8 +477,14 @@ public final class CommunityRepository {
                 });
     }
 
-    /** Adds or removes this user's like and changes likeCount by exactly one. */
-    public static void toggleLike(Context context, String postId, LikeCallback cb) {
+    /**
+     * Stage 9: makes the server match desiredLiked instead of blindly flipping
+     * it. Taps can queue up while a request is in flight, so a call that finds
+     * the server already correct does nothing (LikeSyncRules.NOOP) and a call
+     * that lost the race can simply be repeated.
+     */
+    public static void setLike(Context context, String postId, boolean desiredLiked,
+                               LikeCallback cb) {
         final Context app = context.getApplicationContext();
         SessionManager session = new SessionManager(app);
         final String uid = session.getUid();
@@ -435,29 +507,31 @@ public final class CommunityRepository {
             @Override
             public LikeState apply(Transaction transaction) throws FirebaseFirestoreException {
                 DocumentSnapshot post = transaction.get(postRef);
-                if (!post.exists() || Boolean.TRUE.equals(post.getBoolean("hidden"))) {
+                DocumentSnapshot like = transaction.get(likeRef);
+                LikeSyncRules.Action action = LikeSyncRules.nextAction(
+                        post.exists(),
+                        Boolean.TRUE.equals(post.getBoolean("hidden")),
+                        like.exists(),
+                        desiredLiked);
+                if (action == LikeSyncRules.Action.REJECT) {
                     throw new FirebaseFirestoreException("Post is not available",
                             FirebaseFirestoreException.Code.NOT_FOUND);
                 }
-                DocumentSnapshot like = transaction.get(likeRef);
-                int count = intValue(post.get("likeCount"));
                 LikeState state = new LikeState();
-                if (like.exists()) {
-                    int next = Math.max(0, count - 1);
-                    transaction.delete(likeRef);
-                    transaction.update(postRef, "likeCount", next);
-                    state.liked = false;
-                    state.count = next;
-                } else {
+                state.liked = desiredLiked;
+                state.count = LikeSyncRules.nextCount(intValue(post.get("likeCount")), action);
+                if (action == LikeSyncRules.Action.CREATE) {
                     Map<String, Object> likeData = new HashMap<>();
                     likeData.put("uid", uid);
                     likeData.put("createdAt", System.currentTimeMillis());
-                    int next = count + 1;
                     transaction.set(likeRef, likeData);
-                    transaction.update(postRef, "likeCount", next);
-                    state.liked = true;
-                    state.count = next;
+                    transaction.update(postRef, "likeCount", state.count);
+                } else if (action == LikeSyncRules.Action.DELETE) {
+                    transaction.delete(likeRef);
+                    transaction.update(postRef, "likeCount", state.count);
                 }
+                // NOOP writes nothing: the rules reject a same-value update,
+                // and the server state we just read is already the truth.
                 return state;
             }
         }).addOnCompleteListener(task -> {
@@ -530,10 +604,6 @@ public final class CommunityRepository {
     private static boolean signedIn(Context app) {
         SessionManager session = new SessionManager(app);
         return session.isLoggedIn() && !session.getUid().isEmpty();
-    }
-
-    private static Source source(Context app) {
-        return NetworkUtils.isOnline(app) ? Source.SERVER : Source.CACHE;
     }
 
     private static Post parsePost(DocumentSnapshot doc) {

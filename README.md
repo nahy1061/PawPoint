@@ -512,13 +512,30 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 ## Stage 9: motion, dark-mode audit and release APK
 - **Heart pop:** `res/anim/heart_pop.xml` scales the like icon 1 → 1.3 → 1 over about 260 ms.
   `util/MotionUtils.popHeart(view)` runs it only when the phone's animator duration scale is
-  above 0, so motion turns off with the system setting (DESIGN.md). The feed pops after
-  Firestore really confirms a like (`PostAdapter.popLike`, called from
-  `CommunityFragment.onToggleLike`'s success callback only when `liked == true`); the detail
-  screen pops `ivLike` in `PostDetailActivity`'s success callback. A failed like never pops,
-  and the optimistic heart change from Stage 8 still happens first.
-- **Button squish:** `res/animator/button_squish.xml` is a state-list animator (scale to 0.96
-  while pressed, back to 1 on release) attached to `PawPoint.Button`,
+  above 0, so motion turns off with the system setting (DESIGN.md). The pop runs **on the
+  tap itself** (feed: `PostAdapter.popLike` from `CommunityFragment.onToggleLike`;
+  detail: `PostDetailActivity.toggleLike` right after `renderPost()`), so it never waits
+  for the network. Firestore confirms the like in the background; if the write fails, the
+  heart rolls back instead of celebrating.
+- **Instant like sync (desired state):** the screen always shows the state the user last
+  asked for (`likedIds` / `likedByMe`). A tap flips the heart immediately, then one
+  background request per post makes the server match it: `CommunityRepository.setLike`
+  runs an idempotent transaction decided by `util/LikeSyncRules` (CREATE / DELETE /
+  NOOP / REJECT - NOOP writes nothing, because the security rules only allow a likeCount
+  change of exactly +1/-1). Taps that land while a request is in flight are not blocked -
+  when it finishes, `LikeSyncRules.needsResync` starts one follow-up request, so like,
+  undo, undo-undo all feel instant. On an error the UI rolls back to the last
+  server-confirmed state (`serverLiked` / `serverCount`) and shows the toast.
+- **Cache-first loads:** `loadVisiblePosts`, `loadPost` and `loadComments` read in two
+  phases - `Source.CACHE` first (paints in milliseconds from the local copy Firestore
+  keeps of every write this phone has seen), then `Source.SERVER` when online (fresh
+  truth; a server failure after a cache paint keeps the stale screen plus the offline
+  banner instead of an error screen). A refresh that overlaps a like tap never overwrites
+  it: `tappedSinceLoad`/`syncingIds` in the feed and `likeEdits`/`likeSyncing` in the
+  detail screen mark posts whose local like state is newer than the read.
+- **Button squish:** `res/animator/button_squish.xml` is a state-list animator (scale to
+  0.94 while pressed for 120 ms, back to 1 over 160 ms on release - strengthened after
+  phone testing found 0.96/90 ms too subtle) attached to `PawPoint.Button`,
   `PawPoint.Button.Material` and `PawPoint.Button.Outlined` in `values/themes.xml`, so every
   primary/soft/peach/outlined button gets the same press feedback. ObjectAnimators jump
   straight to their end values when the animator duration scale is 0, so the squish respects
@@ -532,9 +549,11 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
   by `AppPrefs.setTheme` → `AppCompatDelegate.setDefaultNightMode`; actual rendering still
   needs a phone check.
 - **Tests:** `.\gradlew.bat assembleDebug testDebugUnitTest --console=plain --no-daemon`
-  passes **151 local JUnit tests in 23 suites**, 0 failures. Stage 9 adds `MotionUtilsTest`
-  (2 tests): animations run when the animator duration scale is above 0 and stop when it is 0
-  or negative. `lintDebug` passes with the same pre-existing warnings as before.
+  passes **159 local JUnit tests in 24 suites**, 0 failures. Stage 9 adds `MotionUtilsTest`
+  (2 tests: animations run when the animator duration scale is above 0 and stop when it is 0
+  or negative) and `LikeSyncRulesTest` (8 tests: CREATE/DELETE/NOOP/REJECT decisions, count
+  arithmetic clamped at 0, and the resync check). `lintDebug` passes with the same
+  pre-existing warnings as before.
 - **Release APK:** `.\gradlew.bat assembleRelease` builds a signed, R8-minified
   `app\build\outputs\apk\release\app-release.apk` (about 48.8 MB - ML Kit's bundled text
   model is the bulk of it).
@@ -552,8 +571,11 @@ Login -> Register, Login -> Forgot password -> Firebase sends a reset email -> b
 - **Still needs a phone check:** heart pop and button squish with system animations both on
   and off (Settings → Accessibility → Remove animations), light/dark/system theme across every
   screen, and installing + running the signed release APK end to end (R8 runtime, Firebase
-  login, Google Sign-In, reminders, OCR, price board, community, maps). No emulator or device
-  was available here; only local builds, 151 unit tests and lint were run.
+  login, Google Sign-In, reminders, OCR, price board, community, maps). Speed feel to verify
+  on a real phone: like/undo reacts on the tap, the heart pops immediately, feed and detail
+  paint from cache before the server answers, and a new/edited/deleted post shows right after
+  returning to the screen. No emulator or device was available here; only local builds, 159
+  unit tests and lint were run.
 
 ## Project structure
 ```

@@ -30,6 +30,7 @@ import com.example.pawpoint.util.CityCoords;
 import com.example.pawpoint.util.CommunityFormat;
 import com.example.pawpoint.util.CommunityReportDialog;
 import com.example.pawpoint.util.CommunityRules;
+import com.example.pawpoint.util.LikeSyncRules;
 import com.example.pawpoint.util.NetworkUtils;
 import com.example.pawpoint.util.SessionManager;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -38,8 +39,10 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -86,8 +89,15 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
     private final List<Post> allPosts = new ArrayList<>();
     private final List<String> petValues = new ArrayList<>();
     private final List<String> cityValues = new ArrayList<>();
+    /** What the screen shows: the like state the user last asked for. */
     private final Set<String> likedIds = new HashSet<>();
-    private final Set<String> likeBusyIds = new HashSet<>();
+    /** Posts with one setLike request in flight (one at a time per post). */
+    private final Set<String> syncingIds = new HashSet<>();
+    /** Posts tapped since the current refresh started; refreshes must not overwrite them. */
+    private final Set<String> tappedSinceLoad = new HashSet<>();
+    /** Last like state/count the server confirmed, used to roll back on errors. */
+    private final Map<String, Boolean> serverLiked = new HashMap<>();
+    private final Map<String, Integer> serverCount = new HashMap<>();
     private final Set<String> deletingIds = new HashSet<>();
     private String activeTab = TAB_ALL;
     private String categoryFilter = "";
@@ -282,6 +292,7 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
             return;
         }
         final int token = ++loadToken;
+        tappedSinceLoad.clear();
         updateOfflineBanner();
         if (showProgress || !hasLoaded) {
             progress.setVisibility(View.VISIBLE);
@@ -303,9 +314,30 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
                         if (posts != null) {
                             allPosts.addAll(posts);
                         }
-                        likedIds.clear();
-                        if (likedPostIds != null) {
-                            likedIds.addAll(likedPostIds);
+                        // Adopt the server's like state, but never overwrite a
+                        // heart the user changed while this refresh was in
+                        // flight (Stage 9: a tap wins over a stale read).
+                        Set<String> loaded = likedPostIds == null
+                                ? new HashSet<>() : likedPostIds;
+                        for (Post p : allPosts) {
+                            String id = p.getId();
+                            boolean locallyChanged = tappedSinceLoad.contains(id)
+                                    || syncingIds.contains(id);
+                            if (locallyChanged) {
+                                Integer confirmed = serverCount.get(id);
+                                if (confirmed != null) {
+                                    p.setLikeCount(confirmed);
+                                }
+                                continue;
+                            }
+                            boolean wasLiked = loaded.contains(id);
+                            if (wasLiked) {
+                                likedIds.add(id);
+                            } else {
+                                likedIds.remove(id);
+                            }
+                            serverLiked.put(id, wasLiked);
+                            serverCount.put(id, p.getLikeCount());
                         }
                         adapter.setLikedIds(likedIds);
                         render();
@@ -468,70 +500,92 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
             return;
         }
         final String postId = post.getId();
-        if (likeBusyIds.contains(postId)) {
-            return;
-        }
         if (!NetworkUtils.isOnline(requireContext())) {
             Toast.makeText(requireContext(), R.string.error_offline_write,
                     Toast.LENGTH_SHORT).show();
             return;
         }
-        final boolean wasLiked = likedIds.contains(postId);
-        final int previousCount = post.getLikeCount();
-        final boolean nowLiked = !wasLiked;
-        final int optimisticCount = Math.max(0, previousCount + (nowLiked ? 1 : -1));
+        final boolean nowLiked = !likedIds.contains(postId);
+        final int optimisticCount = Math.max(0,
+                post.getLikeCount() + (nowLiked ? 1 : -1));
 
-        // Change the card first so the heart feels instant; roll back if Firestore rejects it.
+        // Stage 9: the heart flips and pops on the tap itself. Firestore only
+        // confirms it in the background, so nothing has to wait for the network.
         if (nowLiked) {
             likedIds.add(postId);
         } else {
             likedIds.remove(postId);
         }
+        tappedSinceLoad.add(postId);
         post.setLikeCount(optimisticCount);
-        likeBusyIds.add(postId);
         adapter.setLikedIds(likedIds);
-        adapter.notifyPostChanged(postId);
+        if (nowLiked) {
+            adapter.popLike(postId);
+        } else {
+            adapter.notifyPostChanged(postId);
+        }
 
-        CommunityRepository.toggleLike(requireContext(), postId,
+        if (syncingIds.contains(postId)) {
+            // One request per post at a time; it re-syncs when it finishes.
+            return;
+        }
+        syncLike(postId, nowLiked);
+    }
+
+    /** Makes the server match the state the screen shows for this post. */
+    private void syncLike(final String postId, boolean target) {
+        syncingIds.add(postId);
+        CommunityRepository.setLike(requireContext(), postId, target,
                 new CommunityRepository.LikeCallback() {
                     @Override
                     public void onSuccess(boolean liked, int likeCount) {
-                        if (!isAdded() || !viewReady) {
+                        // Bookkeeping runs even if the view is gone, so a like
+                        // finishing in the background never sticks the flag.
+                        syncingIds.remove(postId);
+                        serverLiked.put(postId, liked);
+                        serverCount.put(postId, likeCount);
+                        // This post now has newer local knowledge than any
+                        // read that started before the write landed, so the
+                        // next refresh must not overwrite it.
+                        tappedSinceLoad.add(postId);
+                        boolean desired = likedIds.contains(postId);
+                        if (LikeSyncRules.needsResync(desired, liked)) {
+                            // The user tapped again while this ran: catch up
+                            // to whatever the screen shows now.
+                            if (isAdded()) {
+                                syncLike(postId, desired);
+                            }
                             return;
                         }
-                        likeBusyIds.remove(postId);
-                        if (liked) {
-                            likedIds.add(postId);
-                        } else {
-                            likedIds.remove(postId);
+                        if (!isAdded() || !viewReady) {
+                            return;
                         }
                         Post current = findPostById(postId);
                         if (current != null) {
                             current.setLikeCount(likeCount);
                         }
                         adapter.setLikedIds(likedIds);
-                        if (liked) {
-                            // Stage 9: pop the heart only when the like really saved.
-                            adapter.popLike(postId);
-                        } else {
-                            adapter.notifyPostChanged(postId);
-                        }
+                        adapter.notifyPostChanged(postId);
                     }
 
                     @Override
                     public void onError(String message) {
-                        if (!isAdded() || !viewReady) {
-                            return;
-                        }
-                        likeBusyIds.remove(postId);
-                        if (wasLiked) {
+                        // Roll back to the last state the server confirmed.
+                        syncingIds.remove(postId);
+                        tappedSinceLoad.add(postId);
+                        boolean trueLiked = Boolean.TRUE.equals(serverLiked.get(postId));
+                        if (trueLiked) {
                             likedIds.add(postId);
                         } else {
                             likedIds.remove(postId);
                         }
                         Post current = findPostById(postId);
-                        if (current != null && current.getLikeCount() == optimisticCount) {
-                            current.setLikeCount(previousCount);
+                        Integer trueCount = serverCount.get(postId);
+                        if (current != null && trueCount != null) {
+                            current.setLikeCount(trueCount);
+                        }
+                        if (!isAdded() || !viewReady) {
+                            return;
                         }
                         adapter.setLikedIds(likedIds);
                         adapter.notifyPostChanged(postId);
@@ -641,7 +695,10 @@ public class CommunityFragment extends Fragment implements PostAdapter.Listener 
             }
         }
         likedIds.remove(postId);
-        likeBusyIds.remove(postId);
+        syncingIds.remove(postId);
+        tappedSinceLoad.remove(postId);
+        serverLiked.remove(postId);
+        serverCount.remove(postId);
         prefs.setPostSaved(currentUid, postId, false);
         render();
     }

@@ -1,29 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stage 9: button squish. Scales down slightly while pressed and springs
-     back on release. ObjectAnimators jump straight to their end values when
-     the phone's animator duration scale is 0, so this automatically respects
-     DESIGN.md ("turn off when system animations are disabled"). -->
+<!-- Stage 9: button squish. Scales down while pressed and springs back on
+     release. Made clearly visible after phone testing (0.94 for 120 ms).
+     ObjectAnimators jump straight to their end values when the phone's
+     animator duration scale is 0, so this automatically respects DESIGN.md
+     ("turn off when system animations are disabled"). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <objectAnimator
-            android:duration="90"
+            android:duration="120"
             android:propertyName="scaleX"
-            android:valueTo="0.96"
+            android:valueTo="0.94"
             android:valueType="floatType" />
         <objectAnimator
-            android:duration="90"
+            android:duration="120"
             android:propertyName="scaleY"
-            android:valueTo="0.96"
+            android:valueTo="0.94"
             android:valueType="floatType" />
     </item>
     <item>
         <objectAnimator
-            android:duration="140"
+            android:duration="160"
             android:propertyName="scaleX"
             android:valueTo="1"
             android:valueType="floatType" />
         <objectAnimator
-            android:duration="140"
+            android:duration="160"
             android:propertyName="scaleY"
             android:valueTo="1"
             android:valueType="floatType" />
